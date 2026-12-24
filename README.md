@@ -21,7 +21,7 @@ The interface and the screenshots below are in German.
 
 ## Run locally
 
-In the extracted release directory, use Docker Compose v2, OpenSSL and a POSIX shell. The configured image reference is `ghcr.io/struexio/kaba:0.108.2`.
+In the extracted release directory, use Docker Compose v2, OpenSSL and a POSIX shell. The configured image reference is `ghcr.io/struexio/kaba:0.108.3`.
 
     sh tools/init-env.sh
     docker compose up -d

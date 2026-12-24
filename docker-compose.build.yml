@@ -115,6 +115,8 @@ services:
       - kaba-backups:/backups
       - kaba-data:/data:ro
     depends_on:
+      app:
+        condition: service_healthy
       postgres:
         condition: service_healthy
     entrypoint: ["/bin/sh", "-c"]

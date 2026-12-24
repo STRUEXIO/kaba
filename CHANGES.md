@@ -1,3 +1,7 @@
+# KaBa 0.108.3 · 2026-12-24
+
+The first backup now waits for the application to finish database initialization. Update your Compose file as well as the image.
+
 # KaBa 0.108.2 · 2026-12-24
 
 See the public release comparison for product changes.
