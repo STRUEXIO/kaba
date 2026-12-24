@@ -26,6 +26,12 @@ Speichere wiederkehrende Strukturen als Vorlagen. Nutze für die Wochenkarte ein
 
 Lösche den Link nach der Prüfung. Das Entfernen eines einzelnen Gastes lässt den Link weiter nutzbar. Prüfe, dass ein neuer Aufruf scheitert. Kontrolliere separate Mitgliedschaften und Besitzer gesondert.
 
+## Mehrere Projekte organisieren
+
+Lege in der Übersicht mit **Neuer Bereich** einen Bereich für die Abteilung an. Wähle eine Farbe, erstelle einen Ordner für die Kampagne und verschiebe das Bäckerei-Board dorthin. Prüfe Bereichsmitglieder und Rollen und teste den Boardzugriff als Mitglied. Soll ein Lieferant lediglich auf der Karte genannt werden, nutze **Beteiligte ohne Konto**, trage die Organisation ein und ordne der Person auf der Karte eine Rolle zu. Der Eintrag gewährt keinen Zugang.
+
+Öffne in der Spalte In Arbeit das Spaltenmenü. Setze das **WIP-Limit** auf 3 und versuche, eine vierte Testkarte hineinzuschieben. Besprich die Anzeige mit dem Team. Lege für die Budgetkontrolle ein Zahlenfeld an, trage zwei Kartenwerte ein und vergleiche die Spaltensumme mit deinem Budget. Prüfe die Spaltenregeln vor dem Verschieben echter Aufgaben.
+
 ---
 
 [Installation und erste Anmeldung](install.de.md) · [Ansichten, Planung und Berichte](planning.de.md)

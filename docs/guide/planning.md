@@ -30,6 +30,12 @@ Open **Karten suchen**. Combine words from the title, comments, description, lab
 
 Start with **Meine Karten** and the inbox. Review reminders and notification preferences in your profile. Add a chart and calendar to a dashboard, select boards and filter by team or status. Open the underlying cards to explain a count. Compare the board metrics for the same period. Export a dashboard PDF for a meeting or a single card PDF for a handover. Review the file for confidential fields before sharing.
 
+## Report only the work you intend to share
+
+Select two sample cards, open **Karten exportieren**, choose the selection and export a CSV. Compare the rows with your selection. For a team report apply a board filter and use the filtered scope instead. A report template can replace the active filter. Check the scope again before generating the PDF. If no selection or filter is active, expect the whole board.
+
+For a new library asset choose a folder and publish a sample file. Open its versions and compare the latest preview with an earlier revision. Check the selected version before attaching it to a card. Preserve a separate backup before deleting any revision.
+
 ---
 
 [Boards, people and cards](boards.md) · [Forms, rules and imports](intake.md)

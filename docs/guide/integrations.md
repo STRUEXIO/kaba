@@ -49,6 +49,12 @@ To create a card use a dedicated write token and POST to `/api/boards/{boardId}/
 
 In the board menu select **Webhooks**, choose events and register an HTTPS receiver. Store the signing secret privately. Verify X-KaBa-Signature against sha256= followed by the HMAC-SHA256 hex digest of X-KaBa-Timestamp, a period and the original request body. Use a constant-time comparison. Reject stale timestamps and deduplicate X-KaBa-Delivery before acting on X-KaBa-Event.
 
+## Notifications and mobile access
+
+In your profile select email or push for each event. Set quiet hours, allow browser notifications for this site and test an assignment from a second account outside quiet hours. If the event reaches the inbox only, check the selected channel, device permissions and SMTP delivery history.
+
+The Docker image serves the web application and API. The native client is a separate build from [apps/mobile](../../apps/mobile/package.json). If you have that build, add the HTTPS address of your instance. For browser sign-in verify the host and confirm **App verbinden**. Open a board, check **Mein Tag** and confirm the active connection before editing. When switching between servers, return to the original connection to synchronize pending edits before removing it.
+
 ---
 
 [Forms, rules and imports](intake.md) · [Backup, recovery and troubleshooting](operations.md)

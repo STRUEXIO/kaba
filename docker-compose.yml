@@ -4,29 +4,29 @@ services:
     image: ${KABA_IMAGE:-ghcr.io/struexio/kaba:0.108.1}
     restart: unless-stopped
     environment:
-      # Öffentliche Adresse, unter der KaBa erreichbar ist (für Login-Cookies und Links)
-      KABA_URL: ${KABA_URL:?KABA_URL muss gesetzt sein, z. B. https://kaba.example.org}
-      # Langer Zufallswert, z. B. mit: openssl rand -base64 48
-      KABA_SECRET: ${KABA_SECRET:?KABA_SECRET muss gesetzt sein}
-      # Persönliche Kalender: unabhängig vom Anmeldeschlüssel, 32 Zufallsbytes als Hex.
+      # Public KaBa URL used for login cookies and links.
+      KABA_URL: ${KABA_URL:?KABA_URL is required, e.g. https://kaba.example.org}
+      # Generate a long random secret with openssl rand -hex 48.
+      KABA_SECRET: ${KABA_SECRET:?KABA_SECRET is required}
+      # Personal calendars can use a separate 32-byte key encoded as hex.
       KABA_PLAN_KEY: ${KABA_PLAN_KEY:-}
       KABA_PLAN_GOOGLE_CLIENT_ID: ${KABA_PLAN_GOOGLE_CLIENT_ID:-}
       KABA_PLAN_GOOGLE_CLIENT_SECRET: ${KABA_PLAN_GOOGLE_CLIENT_SECRET:-}
       KABA_PLAN_MICROSOFT_CLIENT_ID: ${KABA_PLAN_MICROSOFT_CLIENT_ID:-}
       KABA_PLAN_MICROSOFT_CLIENT_SECRET: ${KABA_PLAN_MICROSOFT_CLIENT_SECRET:-}
       KABA_PLAN_ALLOW_HOSTS: ${KABA_PLAN_ALLOW_HOSTS:-}
-      # invite = nur Eingeladene dürfen sich registrieren; open = alle
+      # invite restricts sign-up to invited users. open allows anyone to register.
       KABA_SIGNUP: ${KABA_SIGNUP:-invite}
-      # Optional: fester Einrichtungsschlüssel (sonst zufällig, steht im Log)
+      # Optional fixed setup key. Otherwise a random key appears in the private log.
       KABA_SETUP_KEY: ${KABA_SETUP_KEY:-}
-      # Optional: nur diese Adresse darf das Admin-Konto anlegen
+      # Optionally restrict the first administrator to this email address.
       KABA_ADMIN_EMAIL: ${KABA_ADMIN_EMAIL:-}
       TZ: ${TZ:-Europe/Berlin}
       KABA_MAX_UPLOAD_MB: ${KABA_MAX_UPLOAD_MB:-50}
-      # Optional: Virenprüfung für Dateien in öffentlichen Formularen –
-      # clamav:3310 (eigener Scanner, Profil „virenscan“) oder kaba-clamav:3310 (gemeinsamer Scanner)
+      # Optional malware scanning for uploads through public forms.
+      # Use clamav:3310 with the virenscan profile or the address of a shared scanner.
       KABA_CLAMAV: ${KABA_CLAMAV:-}
-      # Weitere Betriebseinstellungen: vollständig beschrieben in .env.example
+      # See .env.example for the remaining settings.
       KABA_INSTANCE_NAME: ${KABA_INSTANCE_NAME:-KaBa}
       KABA_TRUSTED_ORIGINS: ${KABA_TRUSTED_ORIGINS:-}
       KABA_WEBHOOKS_ALLOW_PRIVATE: ${KABA_WEBHOOKS_ALLOW_PRIVATE:-false}
@@ -54,22 +54,22 @@ services:
       DB_PORT: 5432
       DB_DATABASE: ${DB_DATABASE:-kaba}
       DB_USERNAME: ${DB_USERNAME:-kaba}
-      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD muss gesetzt sein}
-    # Fester Host-Port (Default 8080). Hinter Reverse-Proxy (Traefik/Caddy/NPM) kann das
-    # Mapping entfallen – dann auf Container-Port 3000 routen. WebSockets müssen durchgereicht werden.
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    # The host port defaults to 8080. A container proxy on a shared network can
+    # route directly to app:3000 without this mapping. Forward WebSocket upgrades.
     ports:
       - "127.0.0.1:${KABA_PORT:-8080}:3000"
     volumes:
       - kaba-data:/data
-      # Nur lesend: zeigt den Stand der Sicherung im Admin-Bereich
+      # Read-only access for the backup status in administration.
       - kaba-backups:/backups:ro
     depends_on:
       postgres:
         condition: service_healthy
 
-  # Eigener Virenscanner (Weg a): startet nur mit COMPOSE_PROFILES=virenscan.
-  # Kein „ports:“ – clamd hat keine Anmeldung und ist nur für den app-Dienst erreichbar.
-  # Bedarf etwa 1,5 GB Arbeitsspeicher; der erste Start lädt die Signaturen (einige Minuten).
+  # Start the bundled scanner with COMPOSE_PROFILES=virenscan.
+  # Never publish the clamd port. The scanner has no authentication.
+  # Allow about 1.5 GB of memory and a few minutes for the first signature download.
   clamav:
     image: clamav/clamav:stable
     profiles: ["virenscan"]
@@ -85,7 +85,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_DATABASE:-kaba}
       POSTGRES_USER: ${DB_USERNAME:-kaba}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD muss gesetzt sein}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -95,8 +95,8 @@ services:
       retries: 10
       start_period: 30s
 
-  # Tägliche Sicherung: Datenbank (pg_dump -Fc) + Dateien (tar.gz) ins Volume kaba-backups.
-  # Einmal beim Start, danach täglich um BACKUP_TIME. Ältere als BACKUP_KEEP_DAYS werden gelöscht.
+  # Store the PostgreSQL dump and compressed files in the kaba-backups volume.
+  # Run at startup and daily at BACKUP_TIME. Remove backups older than BACKUP_KEEP_DAYS.
   # Keep a tested off-host copy of these backups.
   backup:
     image: postgres:16-alpine
@@ -106,7 +106,7 @@ services:
       PGHOST: postgres
       PGDATABASE: ${DB_DATABASE:-kaba}
       PGUSER: ${DB_USERNAME:-kaba}
-      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD muss gesetzt sein}
+      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       BACKUP_TIME: ${BACKUP_TIME:-02:30}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
     volumes:
@@ -131,12 +131,12 @@ services:
             find /backups/db /backups/files -type f -mtime +$$BACKUP_KEEP_DAYS -delete
             printf '{"ok":true,"time":"%s","database":"%s","databaseBytes":%s,"files":"%s","filesBytes":%s,"keepDays":%s,"schedule":"%s"}\n' \
               "$$now" "$$db" "$$(stat -c %s /backups/$$db)" "$$fl" "$$(stat -c %s /backups/$$fl)" "$$BACKUP_KEEP_DAYS" "$$BACKUP_TIME" > /backups/status.json.tmp
-            echo "Sicherung ok: $$db, $$fl"
+            echo "Backup complete: $$db, $$fl"
           else
             rm -f /backups/db/*.tmp /backups/files/*.tmp
-            printf '{"ok":false,"time":"%s","error":"Sicherung fehlgeschlagen, siehe Log des Backup-Containers","keepDays":%s,"schedule":"%s"}\n' \
+            printf '{"ok":false,"time":"%s","error":"Backup failed. See the backup container logs.","keepDays":%s,"schedule":"%s"}\n' \
               "$$now" "$$BACKUP_KEEP_DAYS" "$$BACKUP_TIME" > /backups/status.json.tmp
-            echo "Sicherung FEHLGESCHLAGEN" >&2
+            echo "Backup FAILED" >&2
           fi
           mv /backups/status.json.tmp /backups/status.json
         }

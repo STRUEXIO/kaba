@@ -66,6 +66,17 @@ openssl rand -hex 32
 
 Ein Proxy in einem anderen Container braucht ein gemeinsames Netzwerk mit app. Behalte das Standardnetz für die Datenbank, ergänze das Proxy-Netz nur bei app und verwende app:3000 als Ziel. Veröffentliche keine Ports für PostgreSQL oder ClamAV.
 
+## Fertiges Image ohne Kompilieren verwenden
+
+Lade nach einem Release die zugehörigen Dateien docker-compose.yml, .env.example und tools/init-env.sh herunter. Behalte den Ordner tools bei. Alternativ nutze den Portainer-Editor wie oben beschrieben. Die Release-Datei enthält keinen Build-Schritt. Lass KABA_IMAGE für die feste Version ungesetzt oder setze `KABA_IMAGE=ghcr.io/struexio/kaba:latest` für die neueste stabile Version beim nächsten Pull. Dadurch werden keine automatischen Updates geplant. Lade das Image auf einem AMD64- oder ARM64-Host und prüfe anschließend die laufende Version.
+
+```sh
+docker compose config --images
+docker compose pull app
+docker compose up -d
+docker compose images app
+```
+
 ---
 
 [KaBa-Handbuch](README.de.md) · [Boards, Personen und Karten](boards.de.md)

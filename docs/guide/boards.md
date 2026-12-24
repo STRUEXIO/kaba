@@ -26,6 +26,12 @@ As owner open **Mitglieder → Gastzugang per Link**. Name a link for one partne
 
 Delete the link when the review ends. Removing one guest alone leaves the link usable. Verify that reopening it fails. Check separate memberships and owners independently.
 
+## Organize multiple projects
+
+In the overview create an area (**Neuer Bereich**) for a department. Pick a colour, add a folder for the campaign and move the bakery board there. Check the area members and their roles, then test access to the board as a member. For a supplier you only want to name on a task, use **Beteiligte ohne Konto**, enter the organization and assign a role on the card. This record does not grant access.
+
+Open the column menu for In progress. Set **WIP-Limit** to 3, then try moving a fourth sample card into it. Review the limit indicator with your team. To track the value of work, add a numeric field, enter values on two cards and compare the column sum with your budget. Review column rules before moving real work.
+
 ---
 
 [Installation and first login](install.md) · [Views, planning and reporting](planning.md)

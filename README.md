@@ -46,7 +46,7 @@ Create a Docker Standalone stack from [docker-compose.yml](docker-compose.yml). 
 
 Review [settings](.env.example) before enabling mail or calendar integrations. Public file uploads require a scanner. For the included scanner set COMPOSE_PROFILES=virenscan and KABA_CLAMAV=clamav:3310. Back up PostgreSQL, files and secrets off-host and test restoration before upgrading. Keep the same Compose project name. Pull the new release with `docker compose pull`, then run `docker compose up -d`.
 
-Managed hosting is available by subscription from [STRUEX](https://kaba.struex.com).
+Managed hosting is available by subscription from [STRUEX](https://kaba-app.de).
 
 ## Source and licenses
 

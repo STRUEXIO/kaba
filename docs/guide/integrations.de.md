@@ -49,6 +49,12 @@ Nutze zum Anlegen einen eigenen Schreibtoken und POST an `/api/boards/{boardId}/
 
 Wähle im Board-Menü **Webhooks**, Ereignisse und einen HTTPS-Empfänger. Verwahre das Signaturgeheimnis vertraulich. Prüfe X-KaBa-Signature gegen sha256= gefolgt vom HMAC-SHA256-Hexwert über X-KaBa-Timestamp, einen Punkt und den unveränderten Anfrageinhalt. Vergleiche in konstanter Zeit. Weise veraltete Zeitstempel ab und vermeide über X-KaBa-Delivery doppelte Verarbeitung von X-KaBa-Event.
 
+## Benachrichtigungen und mobiler Zugriff
+
+Wähle im Profil für jedes Ereignis E-Mail oder Push. Stelle die Ruhezeiten ein, erlaube Browserbenachrichtigungen für die Seite und teste außerhalb der Ruhezeiten eine Zuweisung über ein Zweitkonto. Kommt das Ereignis nur im Posteingang an, prüfe Kanal, Geräteberechtigung und SMTP-Versandverlauf.
+
+Das Docker-Image liefert Webanwendung und API. Der native Client wird separat aus [apps/mobile](../../apps/mobile/package.json) gebaut. Falls du diese App hast, füge die HTTPS-Adresse deiner Instanz hinzu. Prüfe bei der Browseranmeldung den Host und bestätige **App verbinden**. Öffne ein Board, prüfe **Mein Tag** und kontrolliere vor Änderungen die aktive Verbindung. Wechsle bei mehreren Servern zur ursprünglichen Verbindung zurück und synchronisiere ausstehende Änderungen, bevor du sie entfernst.
+
 ---
 
 [Formulare, Regeln und Import](intake.de.md) · [Sicherung, Wiederherstellung und Fehlersuche](operations.de.md)

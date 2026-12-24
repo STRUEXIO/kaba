@@ -1,12 +1,12 @@
-# KaBa – ein Image mit API, Echtzeit und Frontend.
-# Build-Stufe prüft Typen und Tests; das Laufzeit-Image enthält nur Produktionsabhängigkeiten.
+# KaBa bundles the API, real-time service and web interface in one image.
+# The build runs type checks and tests. The final image uses production dependencies.
 
 FROM node:22-bookworm-slim AS build
 WORKDIR /src
 ENV CI=true
 RUN corepack enable
 
-# Abhängigkeiten zuerst (Layer-Cache)
+# Install dependencies first to reuse cached layers.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/mobile/package.json apps/mobile/
 COPY apps/server/package.json apps/server/
@@ -35,9 +35,9 @@ ENV KABA_CHROMIUM_PATH=/usr/bin/chromium KABA_OFFICE=/usr/bin/soffice
 CMD ["pnpm","--filter","@kaba/server","test"]
 
 FROM node:22-bookworm-slim
-# PDF-Berichte: Chromium aus Debian (feste Paketquelle, keine Laufzeit-Downloads) und eingebettete Schriften.
-# HEIC-Fotos (0.92): libheif mit libde265 (heif-convert), weil das libvips von sharp kein HEVC dekodiert.
-# Office-Vorschau (0.91): LibreOffice ohne Oberfläche und ohne Java; Carlito/Caladea ersetzen Calibri/Cambria maßgleich.
+# Use Debian Chromium and local fonts for PDF reports without runtime downloads.
+# Decode HEIC with heif-convert because the bundled libvips lacks HEVC decoding.
+# Use headless LibreOffice with Carlito and Caladea as metric-compatible fonts.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-dejavu-core \
       libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui libreoffice-draw-nogui \
@@ -59,9 +59,9 @@ COPY docs/licenses/ /app/licenses/
 RUN dpkg-query -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' > /app/licenses/debian-runtime.tsv
 COPY --from=build /src/apps/web/dist /app/public
 COPY --from=build /src/kaba-source.tar.gz /app/public/kaba-source.tar.gz
-# Rauchtest: Chromium und playwright-core passen zusammen und erzeugen ein PDF
+# Smoke test PDF creation with Chromium and playwright-core.
 RUN node -e "import('playwright-core').then(async ({ chromium }) => { const b = await chromium.launch({ executablePath: process.env.KABA_CHROMIUM_PATH, args: ['--no-sandbox', '--disable-dev-shm-usage'] }); const p = await b.newPage(); await p.setContent('<p>Prüfung äöü</p>'); const pdf = await p.pdf(); await b.close(); if (pdf.length < 500) process.exit(1); console.log('PDF ok', pdf.length); })"
-# Rauchtest: LibreOffice wandelt eine Tabelle mit den Filteroptionen der Office-Vorschau um
+# Smoke test spreadsheet conversion with the Office preview settings.
 RUN cd /tmp && printf 'Posten,Betrag\nBühne,1200\n' > t.csv \
  && soffice -env:UserInstallation=file:///tmp/lo --headless --convert-to 'pdf:calc_pdf_Export:{"SinglePageSheets":{"type":"boolean","value":"true"}}' --outdir /tmp/out t.csv \
  && test -s /tmp/out/t.pdf && rm -rf /tmp/lo /tmp/out /tmp/t.csv
@@ -75,5 +75,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=5 \
 CMD ["node", "--enable-source-maps", "dist/index.js"]
 
 LABEL org.opencontainers.image.title="KaBa" \
-      org.opencontainers.image.description="Kanban für Teams" \
+      org.opencontainers.image.description="Kanban for teams" \
       org.opencontainers.image.licenses="AGPL-3.0-only"

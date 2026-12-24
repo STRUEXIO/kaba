@@ -46,7 +46,7 @@ Erstelle einen Docker-Standalone-Stack mit [docker-compose.yml](docker-compose.y
 
 Prüfe die [Einstellungen](.env.example) für Mail und Kalender. Für öffentliche Datei-Uploads brauchst du einen Scanner. Den enthaltenen Scanner aktivierst du mit COMPOSE_PROFILES=virenscan und KABA_CLAMAV=clamav:3310. Sichere Datenbank, Dateien und Geheimnisse extern und teste die Wiederherstellung vor Updates. Behalte den Compose-Projektnamen bei. Aktualisiere die Release-Dateien und führe `docker compose pull` und `docker compose up -d` aus.
 
-KaBa gibt es auch als [gehostetes Abo bei STRUEX](https://kaba.struex.com).
+KaBa gibt es auch als [gehostetes Abo bei STRUEX](https://kaba-app.de).
 
 ## Quellcode und Lizenzen
 

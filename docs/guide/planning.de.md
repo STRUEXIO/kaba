@@ -30,6 +30,12 @@ Wechsle zwischen Tag, Arbeitswoche, Woche und Liste. Fehlen freie Zeitfenster, p
 
 Beginne mit **Meine Karten** und dem Posteingang. Prüfe Erinnerungen und Benachrichtigungen im Profil. Ergänze ein Diagramm und einen Kalender im Dashboard, wähle Boards und filtere nach Team oder Status. Öffne die zugrunde liegenden Karten, um eine Zahl nachzuvollziehen. Vergleiche die Board-Kennzahlen im selben Zeitraum. Erzeuge für die Besprechung ein Dashboard-PDF oder für eine Übergabe ein Karten-PDF. Prüfe vor dem Teilen vertrauliche Felder.
 
+## Nur die gewünschten Aufgaben weitergeben
+
+Markiere zwei Testkarten, öffne **Karten exportieren**, wähle die Auswahl und exportiere eine CSV-Datei. Vergleiche die Zeilen mit der Auswahl. Für einen Teambericht setze einen Boardfilter und wähle den gefilterten Umfang. Eine Berichtsvorlage kann den aktiven Filter ersetzen. Prüfe den Umfang vor der PDF-Erzeugung erneut. Ohne Auswahl und Filter ist mit dem gesamten Board zu rechnen.
+
+Wähle für eine neue Bibliotheksdatei einen Ordner und stelle eine Beispieldatei bereit. Öffne die Fassungen und vergleiche die aktuelle Vorschau mit einem älteren Stand. Prüfe die gewählte Fassung beim Anhängen an eine Karte. Sichere die Daten getrennt, bevor du eine Fassung löschst.
+
 ---
 
 [Boards, Personen und Karten](boards.de.md) · [Formulare, Regeln und Import](intake.de.md)

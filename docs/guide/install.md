@@ -66,6 +66,17 @@ openssl rand -hex 32
 
 A proxy in another container needs a network shared with app. Retain the default network for database access, add the proxy network only to app and target app:3000. Never publish PostgreSQL or ClamAV ports.
 
+## Use a published image without compiling
+
+After a release, download its docker-compose.yml and .env.example together with tools/init-env.sh, preserving the tools directory. Alternatively use the Portainer editor above. The release file contains no build step. Leave KABA_IMAGE unset for the exact release, or set `KABA_IMAGE=ghcr.io/struexio/kaba:latest` to follow the latest stable image on your next pull. This does not schedule automatic upgrades. Pull on an AMD64 or ARM64 host, then verify the running image.
+
+```sh
+docker compose config --images
+docker compose pull app
+docker compose up -d
+docker compose images app
+```
+
 ---
 
 [KaBa handbook](README.md) · [Boards, people and cards](boards.md)

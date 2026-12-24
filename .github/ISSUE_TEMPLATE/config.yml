@@ -6,6 +6,9 @@ contact_links:
   - name: Handbook
     url: https://github.com/STRUEXIO/kaba/blob/main/docs/guide/README.md
     about: Installation, everyday use and troubleshooting in English and German.
+  - name: Community Q&A
+    url: https://github.com/STRUEXIO/kaba/discussions/categories/q-a
+    about: Ask setup and usage questions in English or German.
   - name: STRUEX hosting
-    url: https://kaba.struex.com
+    url: https://kaba-app.de
     about: Contact STRUEX privately about your subscription.
