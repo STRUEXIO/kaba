@@ -21,7 +21,7 @@ Das Beispiel zeigt den Website-Relaunch einer fiktiven Bäckerei.
 
 ## Lokal starten
 
-Im entpackten Release-Verzeichnis benötigst du Docker Compose v2, OpenSSL und eine POSIX-Shell. Die Compose-Datei verweist auf `ghcr.io/struexio/kaba:0.108.1`.
+Im entpackten Release-Verzeichnis benötigst du Docker Compose v2, OpenSSL und eine POSIX-Shell. Die Compose-Datei verweist auf `ghcr.io/struexio/kaba:0.108.2`.
 
     sh tools/init-env.sh
     docker compose up -d

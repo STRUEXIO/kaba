@@ -1,7 +1,7 @@
 {
   "name": "kaba",
   "private": true,
-  "version": "0.108.1",
+  "version": "0.108.2",
   "description": "KaBa – Kanban für Teams",
   "packageManager": "pnpm@10.28.0",
   "engines": {
