@@ -3,6 +3,7 @@
 .env.example
 .gitattributes
 .gitignore
+CHANGES.md
 CONTRIBUTING.md
 Dockerfile
 LICENSE
@@ -604,7 +605,19 @@ apps/web/sw-template.js
 apps/web/tsconfig.json
 apps/web/vite.config.ts
 dependencies.json
+docker-compose.build.yml
 docker-compose.yml
+docs/images/board.png
+docs/images/card.png
+docs/images/timeline.png
+docs/licenses/README.md
+docs/licenses/debian-amd64.tsv
+docs/licenses/debian-copyright.sha256
+docs/licenses/debian-sources.tsv
+docs/licenses/libvips-notices.md
+docs/licenses/libvips-sources.txt
+docs/licenses/libvips-versions.json
+docs/licenses/server-amd64.tsv
 package.json
 packages/shared/package.json
 packages/shared/src/aggregate.test.ts

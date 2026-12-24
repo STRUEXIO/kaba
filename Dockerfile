@@ -55,6 +55,8 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build /runtime/ /app/
 COPY LICENSE THIRD_PARTY_NOTICES.txt SUPPLEMENTAL_NOTICES.txt /app/licenses/
+COPY docs/licenses/ /app/licenses/
+RUN dpkg-query -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' > /app/licenses/debian-runtime.tsv
 COPY --from=build /src/apps/web/dist /app/public
 COPY --from=build /src/kaba-source.tar.gz /app/public/kaba-source.tar.gz
 # Rauchtest: Chromium und playwright-core passen zusammen und erzeugen ein PDF

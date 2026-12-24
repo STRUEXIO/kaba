@@ -1,13 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, expect, it } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 import type { FormDetail, FormFillState, FormSummary } from '@kaba/shared';
 import { client, createUser, dbDescribe, makeApp, resetDatabase } from './helpers';
 
 type App = Awaited<ReturnType<typeof makeApp>>;
-const PNG = Buffer.from(
-  '89504e470d0a1a0a0000000d4948445200000001000000010806000000' + '1f15c4890000000d49444154789c6300010000050001' + '0d0a2db40000000049454e44ae426082',
-  'hex',
-);
+const PNG = readFileSync(new URL('../../web/public/icon-192.png', import.meta.url));
 
 /** Korrekturen zum Prüfbericht 0.41 (F01–F05 und angrenzende Punkte) */
 dbDescribe('Prüfbericht 0.41', () => {

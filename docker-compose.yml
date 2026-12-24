@@ -1,9 +1,7 @@
-# Local source build. Set the three required values in .env first.
+# Release image for Docker Compose and Portainer. See README.md.
 services:
   app:
-    image: ${KABA_IMAGE:-kaba:local}
-    build: .
-    pull_policy: build
+    image: ${KABA_IMAGE:-ghcr.io/struexio/kaba:0.108.1}
     restart: unless-stopped
     environment:
       # Öffentliche Adresse, unter der KaBa erreichbar ist (für Login-Cookies und Links)

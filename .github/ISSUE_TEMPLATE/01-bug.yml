@@ -1,0 +1,56 @@
+name: Bug report
+description: Help us reproduce a problem in KaBa. English or German welcome.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Vulnerability?** Email security@struex.com privately. Use synthetic data here.
+  - type: input
+    id: version
+    attributes:
+      label: KaBa version
+      description: Image tag or release version
+      placeholder: "0.108.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Installation
+      options:
+        - Docker Compose
+        - STRUEX hosting
+        - Other
+        - Unknown
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and operating system
+      placeholder: Firefox, Linux
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the role and board view.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Remove secrets, customer data and private URLs.
+    validations:
+      required: true

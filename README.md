@@ -1,25 +1,51 @@
-<h1 align="center"><img src="apps/web/public/icon.svg" width="72" alt="KaBa"><br>KaBa</h1>
+<h1 align="center"><img src="apps/web/public/icon.svg" width="78" alt=""><br>KaBa</h1>
 
-<p align="center"><strong>Self-hosted Kanban boards for teams</strong></p>
+<p align="center"><strong>Self-hosted Kanban boards for teams</strong><br>Turn requests into cards, plan dependencies and review files together.</p>
 
-Plan work on boards, share cards, collect requests through forms and keep files and discussions together. The application interface is primarily German. This source package includes the web client, API, shared code and Expo mobile project.
+<p align="center"><a href="README.de.md">Deutsch</a> · <a href="#run-locally">Install</a> · <a href="#portainer">Portainer</a> · <a href="SECURITY.md">Security</a> · <a href="LICENSE">AGPL-3.0-only</a></p>
 
-[Deutsch](README.de.md) · [Settings](.env.example) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [AGPL-3.0-only](LICENSE)
+![Bakery website project from idea to completion](docs/images/board.png)
 
-## Local installation
+The interface and the screenshots below are in German.
 
-Use Docker Compose v2, OpenSSL and a POSIX shell in the project root.
+## From a request to a finished task
+
+1. **Collect requests.** Connect a form to a board, map answers to fields and choose a destination column.
+2. **Plan the work.** Assign owners and dates. Switch between board, table, calendar and timeline to check dependencies.
+3. **Review a card.** Keep checklists, comments and attachments together. Preview Office documents and PDFs without leaving the card.
+4. **Automate follow-up.** Use rules to add labels or move cards when a deadline arrives. Filter dashboards by team or status.
+
+| Card details | Timeline and dependencies |
+|---|---|
+| [![KaBa card](docs/images/card.png)](docs/images/card.png) | [![KaBa timeline](docs/images/timeline.png)](docs/images/timeline.png) |
+
+## Run locally
+
+In the extracted release directory, use Docker Compose v2, OpenSSL and a POSIX shell. The release image is `ghcr.io/struexio/kaba:0.108.1`.
 
     sh tools/init-env.sh
-    docker compose up -d --build
+    docker compose up -d
     docker compose logs app
 
-Visit http://localhost:8080 and use the initial setup key in the private app log to create the administrator. Check /api/health. Keep the key and .env private. The setup script refuses to overwrite an existing .env.
+Open http://localhost:8080 and enter the setup key from the private app log to create the first administrator. Keep the log and .env private. Check /api/health. To change the host port, set KABA_PORT=8090 and KABA_URL=http://localhost:8090 in .env and run Compose again. The container port stays 3000.
 
-This configuration builds locally. To change the host port, set KABA_PORT and update KABA_URL in .env. The container listens on port 3000. The host binding is loopback only. For remote use, configure an HTTPS reverse proxy with WebSocket support, set the exact public KABA_URL and recreate the containers. Review SMTP, backup retention and file scanning in [.env.example](.env.example). Keep copies of PostgreSQL, files and secrets off the host and test recovery before upgrades.
+Before the first published image or for development, replace both Compose commands above with the following.
 
-## Source and dependencies
+    docker compose -f docker-compose.build.yml up -d --build
+    docker compose -f docker-compose.build.yml logs app
 
-The Docker build creates /kaba-source.tar.gz from SOURCE.txt. The sign-in screen and board list menu link to it. Keep the manifest in sync with all source and build files. Never add private configuration or keys. For a manual build run node tools/source.mjs and copy the archive into the web distribution directory after building.
+## Portainer
 
-See [license inventory](dependencies.json) and [third-party notices](THIRD_PARTY_NOTICES.txt). Dependencies and system packages retain their own licenses. Review notices and source obligations before redistributing binaries.
+Create a Docker Standalone stack from [docker-compose.yml](docker-compose.yml). Set KABA_URL, KABA_SECRET and DB_PASSWORD as stack variables. Generate separate values using `openssl rand -hex 48` and `openssl rand -hex 32`. Preserve these values during upgrades. The default binding is loopback only. For remote use, configure an HTTPS proxy with WebSocket support on the host or join a shared proxy network and route to app:3000. Set KABA_URL to the exact public URL.
+
+## Operations
+
+Review [settings](.env.example) before enabling mail or calendar integrations. Public file uploads require a scanner. For the included scanner set COMPOSE_PROFILES=virenscan and KABA_CLAMAV=clamav:3310. Back up PostgreSQL, files and secrets off-host and test restoration before upgrading. Keep the same Compose project name. Pull the new release with `docker compose pull`, then run `docker compose up -d`.
+
+Managed hosting is available by subscription from [STRUEX](https://kaba.struex.com).
+
+## Source and licenses
+
+The login screen and board menu link to `/kaba-source.tar.gz`. For manual builds run `node tools/source.mjs` and copy the archive into apps/web/dist after building.
+
+[AGPL-3.0-only](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt) · [Container sources](docs/licenses/README.md) · [Contributing](CONTRIBUTING.md)
