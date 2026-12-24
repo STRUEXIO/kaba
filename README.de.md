@@ -2,7 +2,7 @@
 
 <p align="center"><strong>Kanban für Teams auf dem eigenen Server</strong><br>Aus Anfragen werden Karten. Plant Abhängigkeiten und prüft Dateien direkt im Board.</p>
 
-<p align="center"><a href="README.md">English</a> · <a href="#lokal-starten">Installation</a> · <a href="#portainer">Portainer</a> · <a href="SECURITY.md">Security</a> · <a href="LICENSE">AGPL-3.0-only</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="#lokal-starten">Installation</a> · <a href="docs/guide/README.de.md">Handbuch</a> · <a href="#portainer">Portainer</a> · <a href="SECURITY.md">Security</a> · <a href="LICENSE">AGPL-3.0-only</a></p>
 
 ![Website-Projekt einer Bäckerei von der Idee bis zur Fertigstellung](docs/images/board.png)
 
@@ -17,11 +17,11 @@ Das Beispiel zeigt den Website-Relaunch einer fiktiven Bäckerei.
 
 | Kartendetails | Zeitleiste und Abhängigkeiten |
 |---|---|
-| [![KaBa card](docs/images/card.png)](docs/images/card.png) | [![KaBa timeline](docs/images/timeline.png)](docs/images/timeline.png) |
+| [![KaBa-Karte](docs/images/card.png)](docs/images/card.png) | [![KaBa-Zeitachse](docs/images/timeline.png)](docs/images/timeline.png) |
 
 ## Lokal starten
 
-Im entpackten Release-Verzeichnis benötigst du Docker Compose v2, OpenSSL und eine POSIX-Shell. Das Release verwendet `ghcr.io/struexio/kaba:0.108.1`.
+Im entpackten Release-Verzeichnis benötigst du Docker Compose v2, OpenSSL und eine POSIX-Shell. Die Compose-Datei verweist auf `ghcr.io/struexio/kaba:0.108.1`.
 
     sh tools/init-env.sh
     docker compose up -d
@@ -33,6 +33,10 @@ Vor dem ersten veröffentlichten Image oder zur Entwicklung ersetze die beiden C
 
     docker compose -f docker-compose.build.yml up -d --build
     docker compose -f docker-compose.build.yml logs app
+
+## Dokumentation
+
+[Installation und erste Anmeldung](docs/guide/install.de.md) · [Boards, Personen und Karten](docs/guide/boards.de.md) · [Ansichten, Planung und Berichte](docs/guide/planning.de.md) · [Formulare, Regeln und Import](docs/guide/intake.de.md) · [Konten, E-Mail, Kalender und API](docs/guide/integrations.de.md) · [Sicherung, Wiederherstellung und Fehlersuche](docs/guide/operations.de.md) · [Konfigurationsreferenz](docs/guide/settings.de.md)
 
 ## Portainer
 

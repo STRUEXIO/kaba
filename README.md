@@ -2,7 +2,7 @@
 
 <p align="center"><strong>Self-hosted Kanban boards for teams</strong><br>Turn requests into cards, plan dependencies and review files together.</p>
 
-<p align="center"><a href="README.de.md">Deutsch</a> · <a href="#run-locally">Install</a> · <a href="#portainer">Portainer</a> · <a href="SECURITY.md">Security</a> · <a href="LICENSE">AGPL-3.0-only</a></p>
+<p align="center"><a href="README.de.md">Deutsch</a> · <a href="#run-locally">Install</a> · <a href="docs/guide/README.md">Handbook</a> · <a href="#portainer">Portainer</a> · <a href="SECURITY.md">Security</a> · <a href="LICENSE">AGPL-3.0-only</a></p>
 
 ![Bakery website project from idea to completion](docs/images/board.png)
 
@@ -21,7 +21,7 @@ The interface and the screenshots below are in German.
 
 ## Run locally
 
-In the extracted release directory, use Docker Compose v2, OpenSSL and a POSIX shell. The release image is `ghcr.io/struexio/kaba:0.108.1`.
+In the extracted release directory, use Docker Compose v2, OpenSSL and a POSIX shell. The configured image reference is `ghcr.io/struexio/kaba:0.108.1`.
 
     sh tools/init-env.sh
     docker compose up -d
@@ -33,6 +33,10 @@ Before the first published image or for development, replace both Compose comman
 
     docker compose -f docker-compose.build.yml up -d --build
     docker compose -f docker-compose.build.yml logs app
+
+## Documentation
+
+[Installation and first login](docs/guide/install.md) · [Boards, people and cards](docs/guide/boards.md) · [Views, planning and reporting](docs/guide/planning.md) · [Forms, rules and imports](docs/guide/intake.md) · [Accounts, email, calendars and API](docs/guide/integrations.md) · [Backup, recovery and troubleshooting](docs/guide/operations.md) · [Configuration reference](docs/guide/settings.md)
 
 ## Portainer
 

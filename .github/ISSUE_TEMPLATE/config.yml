@@ -3,9 +3,9 @@ contact_links:
   - name: Security
     url: https://github.com/STRUEXIO/kaba/security/policy
     about: Report vulnerabilities privately.
-  - name: Questions
-    url: https://github.com/STRUEXIO/kaba/discussions
-    about: Ask the community about setup and usage.
+  - name: Handbook
+    url: https://github.com/STRUEXIO/kaba/blob/main/docs/guide/README.md
+    about: Installation, everyday use and troubleshooting in English and German.
   - name: STRUEX hosting
     url: https://kaba.struex.com
     about: Contact STRUEX privately about your subscription.
