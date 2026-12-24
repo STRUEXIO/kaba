@@ -22,7 +22,17 @@ RUN node tools/source.mjs && pnpm --filter @kaba/shared build \
  && pnpm -r test \
  && pnpm --filter @kaba/web build \
  && pnpm --filter @kaba/server build \
- && pnpm --filter @kaba/server deploy --prod --legacy /out
+ && pnpm --filter @kaba/server deploy --prod --legacy /out \
+ && node tools/runtime.mjs /out /runtime
+
+# Optional integration test target. No test dependencies enter the final image.
+FROM build AS integration
+RUN apt-get update && apt-get install -y --no-install-recommends chromium poppler-utils libheif-examples \
+    libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui libreoffice-draw-nogui \
+    fonts-liberation fonts-dejavu-core fonts-crosextra-carlito fonts-crosextra-caladea \
+ && rm -rf /var/lib/apt/lists/*
+ENV KABA_CHROMIUM_PATH=/usr/bin/chromium KABA_OFFICE=/usr/bin/soffice
+CMD ["pnpm","--filter","@kaba/server","test"]
 
 FROM node:22-bookworm-slim
 # PDF-Berichte: Chromium aus Debian (feste Paketquelle, keine Laufzeit-Downloads) und eingebettete Schriften.
@@ -43,7 +53,8 @@ ENV NODE_ENV=production \
     KABA_CHROMIUM_PATH=/usr/bin/chromium \
     KABA_OFFICE=/usr/bin/soffice
 WORKDIR /app
-COPY --from=build /out/ /app/
+COPY --from=build /runtime/ /app/
+COPY LICENSE THIRD_PARTY_NOTICES.txt SUPPLEMENTAL_NOTICES.txt /app/licenses/
 COPY --from=build /src/apps/web/dist /app/public
 COPY --from=build /src/kaba-source.tar.gz /app/public/kaba-source.tar.gz
 # Rauchtest: Chromium und playwright-core passen zusammen und erzeugen ein PDF

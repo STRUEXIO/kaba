@@ -10,6 +10,7 @@ README.de.md
 README.md
 SECURITY.md
 SOURCE.txt
+SUPPLEMENTAL_NOTICES.txt
 THIRD_PARTY_NOTICES.txt
 apps/mobile/README.md
 apps/mobile/app.config.ts
@@ -705,5 +706,6 @@ pnpm-lock.yaml
 pnpm-workspace.yaml
 tools/generate-symbols.mjs
 tools/init-env.sh
+tools/runtime.mjs
 tools/source.mjs
 tsconfig.base.json

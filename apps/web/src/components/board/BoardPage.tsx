@@ -76,7 +76,7 @@ const PRIMARY_DESKTOP: View[] = ['board', 'list', 'table'];
 const PRIMARY_PHONE: View[] = ['board', 'list'];
 
 export function BoardPage({ boardId }: { boardId: string }) {
-  const { data: snapshot, isLoading, error } = useBoard(boardId);
+  const { data: snapshot, isLoading, error, refetch, isPaused } = useBoard(boardId);
   const { data: me } = useMe();
   const { query } = useLocation();
   useBoardRealtime(boardId, !!snapshot);
@@ -206,8 +206,23 @@ export function BoardPage({ boardId }: { boardId: string }) {
   // 0.107: Blättern in den Kartendetails – in der Reihenfolge der Ansicht dahinter
   const [tableOrder, setTableOrder] = useState<string[]>([]);
   const cardIds = useMemo(() => new Set((snapshot?.cards ?? []).map((c) => c.id)), [snapshot?.cards]);
+  // A deep link can open against an old offline snapshot. Join the initial
+  // request before freezing the order, but keep offline navigation available.
+  const [openingLink, setOpeningLink] = useState(() => !!openCardId && navigator.onLine);
+  useEffect(() => {
+    if (!openingLink) return;
+    if (!openCardId || isPaused) {
+      setOpeningLink(false);
+      return;
+    }
+    let active = true;
+    void refetch({ cancelRefetch: false }).finally(() => {
+      if (active) setOpeningLink(false);
+    });
+    return () => { active = false; };
+  }, [openingLink, openCardId, isPaused, refetch]);
   const steps = useCardSteps(
-    openCardId,
+    openingLink ? null : openCardId,
     () => (layout === 'table' ? tableOrder : (layout === 'board' || layout === 'list') && snapshot ? boardOrder([...snapshot.columns].sort(byPosition), visibleCards, config.sort, lanes) : []),
     (id) => cardIds.has(id),
   );
