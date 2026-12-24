@@ -158,4 +158,3 @@ volumes:
   postgres-data:
   kaba-backups:
   clamav-db:
-
