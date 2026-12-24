@@ -1,0 +1,119 @@
+{
+  "id": "5f1a2b3c4d5e6f7a8b9c0d1e",
+  "name": "Sommerfest 2026",
+  "desc": "Planung des **Sommerfests**",
+  "closed": false,
+  "members": [
+    { "id": "aaaaaaaaaaaaaaaaaaaaaaa1", "fullName": "Anna Agentur", "username": "anna" },
+    { "id": "bbbbbbbbbbbbbbbbbbbbbbb2", "fullName": "Bernd Extern", "username": "bernd" }
+  ],
+  "labels": [
+    { "id": "lab000000000000000000001", "name": "Dringend", "color": "red" },
+    { "id": "lab000000000000000000002", "name": "Catering", "color": "green_dark" },
+    { "id": "lab000000000000000000003", "name": "", "color": null }
+  ],
+  "lists": [
+    { "id": "lst000000000000000000002", "name": "In Arbeit", "closed": false, "pos": 32768 },
+    { "id": "lst000000000000000000001", "name": "Ideen", "closed": false, "pos": 16384 },
+    { "id": "lst000000000000000000003", "name": "Altes Zeug", "closed": true, "pos": 65536 }
+  ],
+  "cards": [
+    {
+      "id": "65a0f00000000000000000a1",
+      "name": "Getränke bestellen",
+      "desc": "Bei **Brauerei** anfragen.\n\n- Bier\n- Saft\n\n<script>alert(1)</script>",
+      "idList": "lst000000000000000000002",
+      "closed": false,
+      "pos": 2,
+      "due": "2026-06-20T10:00:00.000Z",
+      "dueComplete": false,
+      "start": null,
+      "idLabels": ["lab000000000000000000002", "lab000000000000000000001"],
+      "idMembers": ["aaaaaaaaaaaaaaaaaaaaaaa1"],
+      "attachments": [{ "name": "Angebot.pdf", "url": "https://trello.com/1/cards/x/attachments/y/download/Angebot.pdf", "isUpload": true }]
+    },
+    {
+      "id": "65a0f00000000000000000a2",
+      "name": "Zelt mieten",
+      "desc": "",
+      "idList": "lst000000000000000000002",
+      "closed": false,
+      "pos": 1,
+      "due": "2026-05-01T08:00:00.000Z",
+      "dueComplete": true,
+      "idLabels": [],
+      "idMembers": ["aaaaaaaaaaaaaaaaaaaaaaa1", "bbbbbbbbbbbbbbbbbbbbbbb2"],
+      "attachments": []
+    },
+    {
+      "id": "65a0f00000000000000000a3",
+      "name": "Band fragen",
+      "desc": "",
+      "idList": "lst000000000000000000001",
+      "closed": false,
+      "pos": 1,
+      "idLabels": ["lab000000000000000000003"],
+      "idMembers": [],
+      "attachments": []
+    },
+    {
+      "id": "65a0f00000000000000000a4",
+      "name": "Alte Idee",
+      "desc": "",
+      "idList": "lst000000000000000000001",
+      "closed": true,
+      "pos": 2,
+      "idLabels": [],
+      "idMembers": []
+    },
+    {
+      "id": "65a0f00000000000000000a5",
+      "name": "In geschlossener Liste",
+      "desc": "",
+      "idList": "lst000000000000000000003",
+      "closed": false,
+      "pos": 1,
+      "idLabels": [],
+      "idMembers": []
+    }
+  ],
+  "checklists": [
+    {
+      "id": "chk000000000000000000001",
+      "idCard": "65a0f00000000000000000a1",
+      "name": "Getränke",
+      "pos": 1,
+      "checkItems": [
+        { "id": "i1", "name": "Bier", "state": "complete", "pos": 1 },
+        { "id": "i2", "name": "Wasser", "state": "incomplete", "pos": 2 }
+      ]
+    },
+    {
+      "id": "chk000000000000000000002",
+      "idCard": "65a0f00000000000000000a1",
+      "name": "Logistik",
+      "pos": 2,
+      "checkItems": [{ "id": "i3", "name": "Kühlwagen", "state": "incomplete", "pos": 1 }]
+    }
+  ],
+  "actions": [
+    {
+      "id": "act1",
+      "type": "commentCard",
+      "date": "2026-04-02T09:00:00.000Z",
+      "idMemberCreator": "aaaaaaaaaaaaaaaaaaaaaaa1",
+      "memberCreator": { "id": "aaaaaaaaaaaaaaaaaaaaaaa1", "fullName": "Anna Agentur" },
+      "data": { "text": "Brauerei hat zugesagt.", "card": { "id": "65a0f00000000000000000a1" } }
+    },
+    {
+      "id": "act2",
+      "type": "commentCard",
+      "date": "2026-04-01T09:00:00.000Z",
+      "idMemberCreator": "bbbbbbbbbbbbbbbbbbbbbbb2",
+      "memberCreator": { "id": "bbbbbbbbbbbbbbbbbbbbbbb2", "fullName": "Bernd Extern" },
+      "data": { "text": "Wer kümmert sich?", "card": { "id": "65a0f00000000000000000a1" } }
+    },
+    { "id": "act3", "type": "updateCard", "date": "2026-04-03T09:00:00.000Z", "data": { "card": { "id": "65a0f00000000000000000a1" } } }
+  ],
+  "customFields": []
+}

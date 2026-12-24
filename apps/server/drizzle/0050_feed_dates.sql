@@ -1,0 +1,1 @@
+ALTER TABLE "feed_token" ADD COLUMN "dates" text DEFAULT 'due' NOT NULL;

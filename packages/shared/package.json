@@ -1,0 +1,33 @@
+{
+  "name": "@kaba/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./native": {
+      "types": "./src/native.ts",
+      "default": "./dist/native.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run && TZ=America/New_York vitest run src/dates.test.ts && TZ=Pacific/Kiritimati vitest run src/dates.test.ts"
+  },
+  "dependencies": {
+    "fractional-indexing": "^3.2.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "@types/node": "^22.18.0"
+  },
+  "license": "AGPL-3.0-only"
+}

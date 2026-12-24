@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "navigation_prefs" jsonb DEFAULT '{}'::jsonb NOT NULL;

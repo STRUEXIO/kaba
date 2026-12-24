@@ -1,0 +1,1 @@
+ALTER TABLE "card" ADD COLUMN "start_has_time" boolean DEFAULT false NOT NULL;

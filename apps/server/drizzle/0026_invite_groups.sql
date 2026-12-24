@@ -1,0 +1,1 @@
+ALTER TABLE "team_invitation" ADD COLUMN "group_ids" uuid[] DEFAULT '{}'::uuid[] NOT NULL;
