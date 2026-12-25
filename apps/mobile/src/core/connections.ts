@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import type { MobileConfig } from '@kaba/shared/native';
 import type { LoginResult } from './auth';
 import type { Connection, ConnectionRepo, Fetch, SecretStore } from './types';
@@ -64,10 +65,10 @@ export class ConnectionManager {
   /** Erneute Anmeldung einer bestehenden Verbindung: nur dasselbe Konto (ausstehende Daten gehören ihm) */
   async reSignIn(id: string, config: MobileConfig, login: LoginResult): Promise<Connection> {
     const c = await this.get(id);
-    if (!c) throw new ConnectionError('Verbindung nicht gefunden.');
-    if (config.instanceId !== c.instanceId) throw new ConnectionError('Unter dieser Adresse läuft inzwischen eine andere KaBa-Installation.');
+    if (!c) throw new ConnectionError(trK("Verbindung nicht gefunden."));
+    if (config.instanceId !== c.instanceId) throw new ConnectionError(trK("Unter dieser Adresse läuft inzwischen eine andere KaBa-Installation."));
     if (login.user.id !== c.account.id) {
-      throw new ConnectionError(`Diese Verbindung gehört zu ${c.account.email}. Für ein anderes Konto bitte „Weiteres Konto hinzufügen“ wählen.`);
+      throw new ConnectionError(trK("Diese Verbindung gehört zu {0}. Für ein anderes Konto bitte „Weiteres Konto hinzufügen“ wählen.", c.account.email));
     }
     await this.d.secrets.set(tokenKey(id), login.token);
     const next = { ...c, account: login.user, signedIn: true, lastUsedAt: this.now() };
@@ -77,7 +78,7 @@ export class ConnectionManager {
 
   async activate(id: string): Promise<void> {
     const c = await this.get(id);
-    if (!c) throw new ConnectionError('Verbindung nicht gefunden.');
+    if (!c) throw new ConnectionError(trK("Verbindung nicht gefunden."));
     await this.d.repo.put({ ...c, lastUsedAt: this.now() });
     await this.d.repo.setActiveId(id);
   }

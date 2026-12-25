@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Profil (0.35): freiwillige Angaben, Profilbild und die Profilansicht anderer Personen.
  * Profilbilder werden beim Hochladen quadratisch zugeschnitten, verkleinert (64/256 px) und ohne
@@ -46,18 +47,18 @@ export const people = new Hono<AppEnv>()
   .post('/me/avatar', async (c) => {
     const user = c.get('user');
     const len = Number(c.req.header('content-length') ?? 0);
-    if (len > MAX_AVATAR_BYTES + 64 * 1024) throw new HTTPException(413, { message: 'Das Foto ist zu groß (max. 10 MB).' });
+    if (len > MAX_AVATAR_BYTES + 64 * 1024) throw new HTTPException(413, { message: trK("Das Foto ist zu groß (max. 10 MB).") });
     const body = await c.req.parseBody();
     const file = body.file;
-    if (!(file instanceof File)) throw new HTTPException(400, { message: 'Datei fehlt' });
-    if (file.size > MAX_AVATAR_BYTES) throw new HTTPException(413, { message: 'Das Foto ist zu groß (max. 10 MB).' });
+    if (!(file instanceof File)) throw new HTTPException(400, { message: trK("Datei fehlt") });
+    if (file.size > MAX_AVATAR_BYTES) throw new HTTPException(413, { message: trK("Das Foto ist zu groß (max. 10 MB).") });
     const buf = Buffer.from(await file.arrayBuffer());
     const head = buf.subarray(0, 16).toString('hex');
     const heif = isHeif('', '', buf); // 0.92: iPhone-Fotos (HEIC) – Typ/Name zählen hier nicht, nur der Dateikopf
     const ok = heif || head.startsWith('ffd8ff') || head.startsWith('89504e470d0a1a0a') || (head.startsWith('52494646') && head.slice(16, 24) === '57454250');
-    if (!ok) throw new HTTPException(415, { message: 'Bitte ein JPEG-, PNG-, WebP- oder HEIC-Foto hochladen.' });
+    if (!ok) throw new HTTPException(415, { message: trK("Bitte ein JPEG-, PNG-, WebP- oder HEIC-Foto hochladen.") });
     const src = heif ? await sharpInput(buf, 'image/heic', 'foto.heic') : { input: buf, decoded: false };
-    if (!src) throw new HTTPException(415, { message: 'Das Foto ließ sich nicht lesen.' });
+    if (!src) throw new HTTPException(415, { message: trK("Das Foto ließ sich nicht lesen.") });
     const v = randomBytes(8).toString('hex');
     const dir = `avatars/${user.id}`;
     await mkdir(storagePath(dir), { recursive: true });
@@ -69,7 +70,7 @@ export const people = new Hono<AppEnv>()
         await writeFile(storagePath(`${dir}/${v}-${s}.webp`), out);
       }
     } catch {
-      throw new HTTPException(415, { message: 'Das Foto ließ sich nicht lesen.' });
+      throw new HTTPException(415, { message: trK("Das Foto ließ sich nicht lesen.") });
     }
     const [old] = await db.select({ image: schema.user.image }).from(schema.user).where(eq(schema.user.id, user.id));
     const image = `/api/avatars/${user.id}/${v}`;
@@ -105,7 +106,7 @@ export const people = new Hono<AppEnv>()
   .get('/people/:id', async (c) => {
     const user = c.get('user');
     const id = c.req.param('id');
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !(await related(user.id, id))) throw new HTTPException(404, { message: 'Diese Person gibt es nicht oder ihr teilt kein Board.' });
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !(await related(user.id, id))) throw new HTTPException(404, { message: trK("Diese Person gibt es nicht oder ihr teilt kein Board.") });
     const [u] = await db
       .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, image: schema.user.image, guest: schema.user.isAnonymous, profile: schema.user.profile })
       .from(schema.user)

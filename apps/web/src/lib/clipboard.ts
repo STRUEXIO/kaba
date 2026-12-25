@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 /**
  * Text in die Zwischenablage – zuverlässig auch auf iOS/Android (übernommen aus Werft, ADR 0251). Muss direkt aus
  * einer Nutzeraktion aufgerufen werden. Erst die Clipboard-API, sonst ein unsichtbares Textfeld mit
@@ -17,7 +18,7 @@ export async function copyText(text: string): Promise<boolean> {
 
 /** Wie `copyText`, wirft aber, wenn nicht kopiert werden konnte (für bestehende try/catch- und then/catch-Wege) */
 export async function writeClipboard(text: string): Promise<void> {
-  if (!(await copyText(text))) throw new Error('copy failed');
+  if (!(await copyText(text))) throw new Error(trK("copy failed"));
 }
 
 function legacyCopy(text: string): boolean {

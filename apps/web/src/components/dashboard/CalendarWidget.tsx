@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 /*
  * 0.87: Kalenderbaustein der Übersicht – Woche, Arbeitswoche, zwei Wochen oder Monat; Streifen oder Flächen
  * (Zeitraster mit Uhrzeit). Umplanen per Ziehen über den normalen Kartenweg (PATCH mit Version), nur mit
@@ -41,21 +42,21 @@ type CalW = Extract<Widget, { type: 'calendar' }>;
 type CalData = Extract<WidgetData, { type: 'calendar' }>;
 type Ev = OverviewEvent;
 
-const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const timeFmt = new Intl.DateTimeFormat('de-DE', {
+const WD = [trK("Mo"), trK("Di"), trK("Mi"), trK("Do"), trK("Fr"), trK("Sa"), trK("So")];
+const timeFmt = new Intl.DateTimeFormat(uiRegion(), {
   hour: '2-digit',
   minute: '2-digit',
 });
-const monthFmt = new Intl.DateTimeFormat('de-DE', {
+const monthFmt = new Intl.DateTimeFormat(uiRegion(), {
   month: 'long',
   year: 'numeric',
 });
-const dayFmt = new Intl.DateTimeFormat('de-DE', {
+const dayFmt = new Intl.DateTimeFormat(uiRegion(), {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
 });
-const shortFmt = new Intl.DateTimeFormat('de-DE', {
+const shortFmt = new Intl.DateTimeFormat(uiRegion(), {
   day: 'numeric',
   month: 'short',
 });
@@ -159,7 +160,7 @@ export function CalendarBody({ w, data: initial, filter }: { w: CalW; data: CalD
   const title =
     cfg.range === 'month'
       ? monthFmt.format(asDate(`${p.month}-01`))
-      : `KW ${isoWeek(p.from)}${cfg.range === 'twoWeeks' ? `–${isoWeek(p.to)}` : ''} · ${shortFmt.format(asDate(p.from))} – ${shortFmt.format(asDate(p.to))}`;
+      : trK("KW {0}{1} · {2} – {3}", isoWeek(p.from), cfg.range === 'twoWeeks' ? `–${isoWeek(p.to)}` : '', shortFmt.format(asDate(p.from)), shortFmt.format(asDate(p.to)));
 
   /* ---------- Umplanen ---------- */
   const [dragging, setDragging] = useState<Ev | null>(null);
@@ -185,8 +186,8 @@ export function CalendarBody({ w, data: initial, filter }: { w: CalW; data: CalD
       void qc.invalidateQueries({ queryKey: boardKey(card.boardId) });
       void qc.invalidateQueries({ queryKey: cardKey(card.id) });
       if (undo)
-        toast.info(`„${card.title}“ umgeplant`, {
-          label: 'Rückgängig',
+        toast.info(trK("„{0}“ umgeplant", card.title), {
+          label: trK("Rückgängig"),
           run: () => void send(saved, undo),
         });
     } catch (e) {
@@ -195,7 +196,7 @@ export function CalendarBody({ w, data: initial, filter }: { w: CalW; data: CalD
         return rest;
       });
       const status = (e as { status?: number }).status;
-      toast.error(status === 409 ? `„${card.title}“ wurde inzwischen geändert – bitte erneut ziehen.` : `${card.title}: ${(e as Error).message}`);
+      toast.error(status === 409 ? trK("„{0}“ wurde inzwischen geändert – bitte erneut ziehen.", card.title) : `${card.title}: ${(e as Error).message}`);
       void qc.invalidateQueries({ queryKey: ['dash-data'] });
     }
   };
@@ -241,24 +242,24 @@ export function CalendarBody({ w, data: initial, filter }: { w: CalW; data: CalD
       onDragCancel={() => setDragging(null)}
       accessibility={{
         screenReaderInstructions: {
-          draggable: 'Zum Ändern des Termins die Karte öffnen und ihn dort eintragen, oder mit der Maus bzw. per langem Tippen auf einen anderen Tag ziehen.',
+          draggable: trK("Zum Ändern des Termins die Karte öffnen und ihn dort eintragen, oder mit der Maus bzw. per langem Tippen auf einen anderen Tag ziehen."),
         },
       }}
     >
       <div ref={ref} className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-1">
-          <IconButton label="Vorheriger Zeitraum" onClick={() => setAnchor(shiftPeriod(cfg.range, curAnchor, -1))}>
+          <IconButton label={trK("Vorheriger Zeitraum")} onClick={() => setAnchor(shiftPeriod(cfg.range, curAnchor, -1))}>
             <ChevronLeft size={18} />
           </IconButton>
           <h4 className="min-w-0 text-sm font-semibold capitalize" aria-live="polite">
             {title}
           </h4>
-          <IconButton label="Nächster Zeitraum" onClick={() => setAnchor(shiftPeriod(cfg.range, curAnchor, 1))}>
+          <IconButton label={trK("Nächster Zeitraum")} onClick={() => setAnchor(shiftPeriod(cfg.range, curAnchor, 1))}>
             <ChevronRight size={18} />
           </IconButton>
           {anchor && (
             <Button size="sm" onClick={() => setAnchor(null)}>
-              Heute
+              {trK("Heute")}
             </Button>
           )}
           <span className="flex-1" />
@@ -270,7 +271,7 @@ export function CalendarBody({ w, data: initial, filter }: { w: CalW; data: CalD
           </p>
         )}
         {planning.isError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">
-          Deine eingeplanten Aufgaben konnten nicht geladen werden. <button className="underline" onClick={() => void planning.refetch()}>Erneut versuchen</button>
+          {trK("Deine eingeplanten Aufgaben konnten nicht geladen werden.")} <button className="underline" onClick={() => void planning.refetch()}>{trK("Erneut versuchen")}</button>
         </p>}
         {narrow ? (
           <DayList days={p.days} events={events} today={today} holidays={hol.holidays} look={look} />
@@ -280,9 +281,9 @@ export function CalendarBody({ w, data: initial, filter }: { w: CalW; data: CalD
           <Weeks days={p.days} month={p.month} cols={cfg.range === 'workweek' ? 5 : 7} events={events} today={today} holidays={hol.holidays} look={look} />
         )}
         <Legend look={look} events={events} />
-        {!!personal?.blocks.length && <p className="text-xs text-[var(--ink-soft)]">Meine eingeplante Zeit · nur für dich sichtbar. Fristen bleiben getrennt; Zeitblöcke bearbeitest du an der Karte oder in der Tagesplanung.</p>}
-        {!!personal?.more && <p className="text-xs text-amber-800 dark:text-amber-300">{personal.more} weitere Zeitblöcke – Filter enger stellen.</p>}
-        {base.more > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">{base.more} weitere Karten im Zeitraum werden nicht gezeigt – Filter enger stellen.</p>}
+        {!!personal?.blocks.length && <p className="text-xs text-[var(--ink-soft)]">{trK("Meine eingeplante Zeit · nur für dich sichtbar. Fristen bleiben getrennt; Zeitblöcke bearbeitest du an der Karte oder in der Tagesplanung.")}</p>}
+        {!!personal?.more && <p className="text-xs text-amber-800 dark:text-amber-300">{personal.more} {trK("weitere Zeitblöcke – Filter enger stellen.")}</p>}
+        {base.more > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">{base.more} {trK("weitere Karten im Zeitraum werden nicht gezeigt – Filter enger stellen.")}</p>}
       </div>
       {createPortal(
         <DragOverlay dropAnimation={null}>
@@ -347,7 +348,7 @@ function tone(e: Ev, look: Look): { cls: string; bar?: string } {
   }
 }
 
-const kindText = (e: Ev) => e.planning ? (e.planning.state === 'performed' ? 'Durchgeführt' : 'Eingeplant') : (e.kind === 'start' ? 'Start' : e.kind === 'due' ? 'Frist' : 'Zeitraum');
+const kindText = (e: Ev) => e.planning ? (e.planning.state === 'performed' ? trK("Durchgeführt") : trK("Eingeplant")) : (e.kind === 'start' ? 'Start' : e.kind === 'due' ? trK("Frist") : trK("Zeitraum"));
 function timeText(e: Ev): string | null {
   if (!e.startTime) return null;
   return e.kind === 'span' && e.endTime && e.timed ? `${timeFmt.format(new Date(e.startTime))}–${timeFmt.format(new Date(e.endTime))}` : timeFmt.format(new Date(e.startTime));
@@ -370,15 +371,15 @@ function Item({ e, look, big, style, className, fill, withRange }: { e: Ev; look
   const when = [range, tt].filter(Boolean).join(' · ');
   const board = show.has('board') ? c.boardTitle : null;
   const col = show.has('column') ? c.columnTitle : null;
-  const people = show.has('assignees') && c.assigneeIds.length ? c.assigneeIds.map((id) => look.people[id] ?? 'Ehemaliges Mitglied').join(', ') : null;
+  const people = show.has('assignees') && c.assigneeIds.length ? c.assigneeIds.map((id) => look.people[id] ?? trK("Ehemaliges Mitglied")).join(', ') : null;
   const labs = show.has('labels') ? c.labelIds.map((id) => look.labels.get(id)).filter((l): l is { id: string; name: string; color: string } => !!l) : [];
   const prio = show.has('priority') && c.priority ? PRIORITIES.find((x) => x.value === c.priority)?.label : null;
   const desc = [
     kindText(e),
-    tt ?? (e.startDay !== e.endDay ? `${shortFmt.format(asDate(e.startDay))} – ${shortFmt.format(asDate(e.endDay))}` : 'ganztägig'),
+    tt ?? (e.startDay !== e.endDay ? `${shortFmt.format(asDate(e.startDay))} – ${shortFmt.format(asDate(e.endDay))}` : trK("ganztägig")),
     c.boardTitle,
-    c.completedAt ? 'erledigt' : null,
-    e.planning ? 'meine eingeplante Zeit, nur für mich sichtbar' : editable ? null : 'nur lesen',
+    c.completedAt ? trK("erledigt") : null,
+    e.planning ? trK("meine eingeplante Zeit, nur für mich sichtbar") : editable ? null : trK("nur lesen"),
   ]
     .filter(Boolean)
     .join(', ');
@@ -425,7 +426,7 @@ function Item({ e, look, big, style, className, fill, withRange }: { e: Ev; look
               {labs.map((l) => (
                 <span key={l.id} className="inline-flex items-center gap-1 rounded bg-black/5 px-1 dark:bg-white/10">
                   <span aria-hidden className="size-1.5 rounded-full" style={{ background: LABEL_HEX[l.color] }} />
-                  {l.name || 'Label'}
+                  {l.name || trK("Label")}
                 </span>
               ))}
               {prio && <span className="font-medium">{prio}</span>}
@@ -501,7 +502,7 @@ function Weeks({ days, month, cols, events, today, holidays, look }: { days: str
                 <DayDrop
                   key={`bg-${d}`}
                   day={d}
-                  label={hd ? `${dayFmt.format(asDate(d))}, Feiertag: ${hd}` : dayFmt.format(asDate(d))}
+                  label={hd ? trK("{0}, Feiertag: {1}", dayFmt.format(asDate(d)), hd) : dayFmt.format(asDate(d))}
                   className={cx(
                     'border-r border-[var(--line)] last:border-r-0',
                     month && !d.startsWith(month) && 'bg-black/[0.025] dark:bg-white/[0.02]',
@@ -550,7 +551,7 @@ function Weeks({ days, month, cols, events, today, holidays, look }: { days: str
                   ))}
                   {list.length > shown.length && (
                     <button type="button" className="min-h-6 rounded px-1 text-left text-[11px] font-medium text-accent-fg hover:underline" onClick={() => setOpen((o) => new Set(o).add(wi))}>
-                      + {list.length - shown.length} weitere
+                      + {list.length - shown.length} {trK("weitere")}
                     </button>
                   )}
                 </div>
@@ -598,11 +599,11 @@ function TimeGrid({ days, events, today, holidays, look }: { days: string[]; eve
           gridTemplateRows: `repeat(${Math.max(1, lanes)}, auto)`,
         }}
       >
-        <div className="self-center px-1 text-[10px] leading-tight break-words text-[var(--ink-soft)]" style={{ gridColumn: 1, gridRow: '1 / -1' }} title="ganztägig">
-          ganz&shy;tägig
+        <div className="self-center px-1 text-[10px] leading-tight break-words text-[var(--ink-soft)]" style={{ gridColumn: 1, gridRow: '1 / -1' }} title={trK("ganztägig")}>
+          {trK("ganz­tägig")}
         </div>
         {days.map((d, i) => (
-          <DayDrop key={d} day={d} className="min-h-7 border-l border-[var(--line)]" label={`${dayFmt.format(asDate(d))}, ganztägig`} style={{ gridColumn: i + 2, gridRow: '1 / -1' }} />
+          <DayDrop key={d} day={d} className="min-h-7 border-l border-[var(--line)]" label={trK("{0}, ganztägig", dayFmt.format(asDate(d)))} style={{ gridColumn: i + 2, gridRow: '1 / -1' }} />
         ))}
         {spans.map((s) => (
           <div
@@ -678,7 +679,7 @@ function DayList({ days, events, today, holidays, look }: { days: string[]; even
   if (!shown.length)
     return (
       <p className="flex items-center gap-2 py-2 text-sm text-[var(--ink-soft)]">
-        <CalendarDays size={16} aria-hidden /> Keine Termine in diesem Zeitraum.
+        <CalendarDays size={16} aria-hidden /> {trK("Keine Termine in diesem Zeitraum.")}
       </p>
     );
   return (
@@ -688,14 +689,14 @@ function DayList({ days, events, today, holidays, look }: { days: string[]; even
         return (
           <DayDrop key={d} day={d} className="rounded-xl border border-[var(--line)]">
             <h5 className={cx('rounded-t-xl px-2 py-1 text-xs font-semibold', d === today ? 'bg-accent text-on-accent' : 'bg-[var(--column)]')}>
-              {d === today ? `Heute · ${dayFmt.format(asDate(d))}` : dayFmt.format(asDate(d))}
-              {holidays.get(d) && <span className="ml-2 font-normal">Feiertag: {holidays.get(d)}</span>}
+              {d === today ? trK("Heute · {0}", dayFmt.format(asDate(d))) : dayFmt.format(asDate(d))}
+              {holidays.get(d) && <span className="ml-2 font-normal">{trK("Feiertag:")} {holidays.get(d)}</span>}
             </h5>
             <div className="flex flex-col gap-1 p-1">
               {list.length ? (
                 list.map((e) => <Item key={calendarEventKey(e)} e={e} look={look} big={look.cfg.look === 'blocks'} withRange />)
               ) : (
-                <p className="px-1 text-xs text-[var(--ink-soft)]">Nichts eingetragen.</p>
+                <p className="px-1 text-xs text-[var(--ink-soft)]">{trK("Nichts eingetragen.")}</p>
               )}
             </div>
           </DayDrop>
@@ -718,7 +719,7 @@ function Legend({ look, events }: { look: Look; events: Ev[] }) {
       .filter((l) => used.has(l.id))
       .map((l) => ({
         key: l.id,
-        label: l.name || 'Label',
+        label: l.name || trK("Label"),
         color: LABEL_HEX[l.color] ?? 'var(--cat-other)',
       }));
   } else if (mode === 'priority') {
@@ -730,14 +731,14 @@ function Legend({ look, events }: { look: Look; events: Ev[] }) {
     }));
   } else if (mode === 'status') {
     items = [
-      { key: 'o', label: 'Überfällig', color: '#e11d48' },
-      { key: 's', label: 'Fällig in 24 Std.', color: '#fcd34d' },
+      { key: 'o', label: trK("Überfällig"), color: '#e11d48' },
+      { key: 's', label: trK("Fällig in 24 Std."), color: '#fcd34d' },
     ];
   }
-  if (events.some(e => e.planning)) items.push({ key: 'planning', label: 'Meine eingeplante Zeit', color: '#0d9488' });
+  if (events.some(e => e.planning)) items.push({ key: 'planning', label: trK("Meine eingeplante Zeit"), color: '#0d9488' });
   if (!items.length) return null;
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--ink-soft)]" aria-label="Legende">
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--ink-soft)]" aria-label={trK("Legende")}>
       {items.map((i) => (
         <li key={i.key} className="flex items-center gap-1">
           <span aria-hidden className="size-2.5 rounded-sm" style={{ background: i.color }} />

@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Trello-Export (Board-Menü → Drucken, Exportieren und Teilen → Als JSON exportieren) lesen.
  * Ohne zod, damit auch der Browser die Vorschau berechnen kann. Alles ist defensiv gelesen –
@@ -98,7 +99,7 @@ export interface ImportPlan {
 }
 
 function members(d: Obj): TrelloMember[] {
-  return arr(d.members).map((m) => ({ key: str(m.id), name: str(m.fullName) || str(m.username) || 'Unbekannt', username: str(m.username) }));
+  return arr(d.members).map((m) => ({ key: str(m.id), name: str(m.fullName) || str(m.username) || trK("Unbekannt"), username: str(m.username) }));
 }
 
 function commentActions(d: Obj): Obj[] {
@@ -110,7 +111,7 @@ export function summarizeTrello(d: Obj): TrelloSummary {
   const open = new Set(lists.filter((l) => !l.closed).map((l) => str(l.id)));
   const cards = arr(d.cards).filter((c) => open.has(str(c.idList)));
   return {
-    boardName: str(d.name) || 'Trello-Board',
+    boardName: str(d.name) || trK("Trello-Board"),
     lists: open.size,
     closedLists: lists.length - open.size,
     cards: cards.filter((c) => !c.closed).length,
@@ -155,7 +156,7 @@ export function planTrelloImport(d: Obj, opts: { includeArchived: boolean; inclu
           const authorKey = str(a.idMemberCreator) || str(creator.id) || null;
           return {
             authorKey,
-            authorName: str(creator.fullName) || (authorKey ? memberNames.get(authorKey) : '') || 'Unbekannt',
+            authorName: str(creator.fullName) || (authorKey ? memberNames.get(authorKey) : '') || trK("Unbekannt"),
             text: str((a.data as Obj).text),
             at: isoOrNull(a.date),
           };
@@ -165,7 +166,7 @@ export function planTrelloImport(d: Obj, opts: { includeArchived: boolean; inclu
       return {
         key: id,
         columnKey: str(c.idList),
-        title: str(c.name).trim().slice(0, 500) || 'Ohne Titel',
+        title: str(c.name).trim().slice(0, 500) || trK("Ohne Titel"),
         description: str(c.desc),
         attachments: arr(c.attachments)
           .map((a) => ({ name: str(a.name) || str(a.url), url: str(a.url) }))
@@ -183,9 +184,9 @@ export function planTrelloImport(d: Obj, opts: { includeArchived: boolean; inclu
     });
 
   return {
-    title: (str(d.name) || 'Trello-Board').slice(0, 200),
+    title: (str(d.name) || trK("Trello-Board")).slice(0, 200),
     description: str(d.desc),
-    columns: lists.map((l) => ({ key: str(l.id), title: str(l.name).slice(0, 200) || 'Liste' })),
+    columns: lists.map((l) => ({ key: str(l.id), title: str(l.name).slice(0, 200) || trK("Liste") })),
     labels: arr(d.labels).map((l) => ({ key: str(l.id), name: str(l.name).slice(0, 40), color: trelloColor(l.color) })),
     members: members(d),
     cards,

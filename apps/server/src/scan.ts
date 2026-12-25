@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Virenprüfung öffentlicher Uploads über clamd (D01). KABA_CLAMAV=host:port (z. B. clamav:3310).
  * Ohne Scanner lassen sich öffentliche Formulare mit Dateifragen nicht veröffentlichen.
@@ -66,7 +67,7 @@ function clamdCommand(addr: { host: string; port: number }, cmd: string, timeout
       else resolve(out.replace(/\0/g, '').trim());
     };
     const sock = connect(addr.port, addr.host, () => sock.write(`z${cmd}\0`));
-    sock.setTimeout(timeoutMs, () => finish(new Error('keine Antwort (Zeitüberschreitung)')));
+    sock.setTimeout(timeoutMs, () => finish(new Error(trK("keine Antwort (Zeitüberschreitung)"))));
     sock.on('data', (d) => (out += d.toString()));
     sock.on('end', () => finish(null));
     sock.on('error', (e) => finish(e));
@@ -84,11 +85,11 @@ export async function scannerStatus(timeoutMs = 3000): Promise<ScannerStatus> {
   const address = `${addr.host}:${addr.port}`;
   try {
     const reply = await clamdCommand(addr, 'VERSION', timeoutMs);
-    if (!/clamav/i.test(reply)) return { state: 'down', address, error: reply ? `Unerwartete Antwort: ${reply.slice(0, 80)}` : 'Leere Antwort – ist das ein clamd?' };
+    if (!/clamav/i.test(reply)) return { state: 'down', address, error: reply ? trK("Unerwartete Antwort: {0}", reply.slice(0, 80)) : trK("Leere Antwort – ist das ein clamd?") };
     const [prog, sigs, date] = reply.split('/');
-    return { state: 'ok', address, version: prog?.trim() || null, signatures: sigs ? `${sigs.trim()}${date ? ` vom ${date.trim()}` : ''}` : null };
+    return { state: 'ok', address, version: prog?.trim() || null, signatures: sigs ? `${sigs.trim()}${date ? trK(" vom {0}", date.trim()) : ''}` : null };
   } catch (e) {
-    const msg = (e as NodeJS.ErrnoException).code === 'ENOTFOUND' ? 'Adresse nicht gefunden – gleiches Docker-Netz?' : (e as NodeJS.ErrnoException).code === 'ECONNREFUSED' ? 'Verbindung abgelehnt – startet der Scanner noch?' : (e as Error).message;
+    const msg = (e as NodeJS.ErrnoException).code === 'ENOTFOUND' ? trK("Adresse nicht gefunden – gleiches Docker-Netz?") : (e as NodeJS.ErrnoException).code === 'ECONNREFUSED' ? trK("Verbindung abgelehnt – startet der Scanner noch?") : (e as Error).message;
     return { state: 'down', address, error: msg };
   }
 }

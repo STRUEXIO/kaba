@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /* ---------- Wiederkehrende Karten als Serie (0.66, Prüfbericht 0.63 Paket 3) ---------- */
 /*
  * Eine Serie hat eine stabile ID, eine typisierte und versionierte Regel, eine Zeitzone und einen
@@ -267,74 +268,74 @@ export const createFrom = (rule: Pick<SeriesRule, 'leadDays' | 'adjust'>, date: 
 export function seriesProblems(rule: SeriesRule): string[] {
   const out: string[] = [];
   const p = rule.pattern;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(rule.start)) out.push('Wähle den ersten Termin der Serie.');
-  if (!(p.interval >= 1 && p.interval <= 99)) out.push('Der Abstand muss zwischen 1 und 99 liegen.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rule.start)) out.push(trK("Wähle den ersten Termin der Serie."));
+  if (!(p.interval >= 1 && p.interval <= 99)) out.push(trK("Der Abstand muss zwischen 1 und 99 liegen."));
   if (rule.mode !== 'afterCompletion') {
-    if (p.freq === 'weekly' && !p.weekdays?.length) out.push('Wähle mindestens einen Wochentag.');
+    if (p.freq === 'weekly' && !p.weekdays?.length) out.push(trK("Wähle mindestens einen Wochentag."));
     if ((p.freq === 'monthly' || p.freq === 'yearly') && (p.monthMode ?? 'day') === 'day' && p.day !== undefined && !(p.day === -1 || (p.day >= 1 && p.day <= 31)))
-      out.push('Der Tag muss zwischen 1 und 31 liegen.');
+      out.push(trK("Der Tag muss zwischen 1 und 31 liegen."));
     if ((p.freq === 'monthly' || p.freq === 'yearly') && p.monthMode === 'weekday' && (!p.weekday || !p.nth || !(p.nth === -1 || (p.nth >= 1 && p.nth <= 5))))
-      out.push('Wähle die Woche (erster … letzter) und den Wochentag.');
-    if (p.freq === 'yearly' && p.month !== undefined && !(p.month >= 1 && p.month <= 12)) out.push('Wähle einen Monat.');
-    if (p.freq === 'yearly' && (p.monthMode ?? 'day') === 'day' && p.day && p.month && p.day > daysInMonth(2028, p.month)) out.push('Diesen Tag gibt es in dem Monat nicht.');
+      out.push(trK("Wähle die Woche (erster … letzter) und den Wochentag."));
+    if (p.freq === 'yearly' && p.month !== undefined && !(p.month >= 1 && p.month <= 12)) out.push(trK("Wähle einen Monat."));
+    if (p.freq === 'yearly' && (p.monthMode ?? 'day') === 'day' && p.day && p.month && p.day > daysInMonth(2028, p.month)) out.push(trK("Diesen Tag gibt es in dem Monat nicht."));
   }
-  if (rule.time !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(rule.time)) out.push('Die Uhrzeit ist ungültig.');
-  if (rule.startOffsetDays !== null && !(rule.startOffsetDays >= 0 && rule.startOffsetDays <= 365)) out.push('Der Start liegt 0 bis 365 Tage vor der Frist.');
-  if (rule.startTime !== 'due' && rule.startTime !== 'allDay' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(rule.startTime)) out.push('Die Startzeit ist ungültig.');
-  if (rule.startOffsetDays === 0 && rule.time && /^\d\d:\d\d$/.test(rule.startTime) && rule.startTime > rule.time) out.push('Der Start läge nach der Frist.');
-  if (rule.end.type === 'until' && rule.end.date < rule.start) out.push('Das Ende liegt vor dem ersten Termin.');
-  if (rule.end.type === 'count' && !(rule.end.count >= 1 && rule.end.count <= 1000)) out.push('Die Anzahl liegt zwischen 1 und 1000.');
-  if (rule.adjust && rule.adjust.holidays !== null && !isHolidayRegion(rule.adjust.holidays)) out.push('Wähle ein Bundesland für die Feiertage.');
-  if (rule.adjust?.mode === 'skip' && rule.mode === 'afterCompletion') out.push('Bei „Abstand nach Erledigung“ lässt sich ein Termin nur verschieben, nicht auslassen.');
-  if (!(rule.leadDays >= 0 && rule.leadDays <= SERIES_MAX_LEAD_DAYS)) out.push(`Der Vorlauf liegt zwischen 0 und ${SERIES_MAX_LEAD_DAYS} Tagen.`);
-  if (rule.mode !== 'afterCompletion' && !out.length && !seriesDates(rule, { limit: 1, includeSkipped: true }).length) out.push('Mit diesen Einstellungen gibt es keinen einzigen Termin.');
+  if (rule.time !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(rule.time)) out.push(trK("Die Uhrzeit ist ungültig."));
+  if (rule.startOffsetDays !== null && !(rule.startOffsetDays >= 0 && rule.startOffsetDays <= 365)) out.push(trK("Der Start liegt 0 bis 365 Tage vor der Frist."));
+  if (rule.startTime !== 'due' && rule.startTime !== 'allDay' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(rule.startTime)) out.push(trK("Die Startzeit ist ungültig."));
+  if (rule.startOffsetDays === 0 && rule.time && /^\d\d:\d\d$/.test(rule.startTime) && rule.startTime > rule.time) out.push(trK("Der Start läge nach der Frist."));
+  if (rule.end.type === 'until' && rule.end.date < rule.start) out.push(trK("Das Ende liegt vor dem ersten Termin."));
+  if (rule.end.type === 'count' && !(rule.end.count >= 1 && rule.end.count <= 1000)) out.push(trK("Die Anzahl liegt zwischen 1 und 1000."));
+  if (rule.adjust && rule.adjust.holidays !== null && !isHolidayRegion(rule.adjust.holidays)) out.push(trK("Wähle ein Bundesland für die Feiertage."));
+  if (rule.adjust?.mode === 'skip' && rule.mode === 'afterCompletion') out.push(trK("Bei „Abstand nach Erledigung“ lässt sich ein Termin nur verschieben, nicht auslassen."));
+  if (!(rule.leadDays >= 0 && rule.leadDays <= SERIES_MAX_LEAD_DAYS)) out.push(trK("Der Vorlauf liegt zwischen 0 und {0} Tagen.", SERIES_MAX_LEAD_DAYS));
+  if (rule.mode !== 'afterCompletion' && !out.length && !seriesDates(rule, { limit: 1, includeSkipped: true }).length) out.push(trK("Mit diesen Einstellungen gibt es keinen einzigen Termin."));
   return out;
 }
 
 /* ---------- Lesbare Sätze ---------- */
 
-export const WEEKDAY_NAME: Record<Weekday, string> = { 1: 'Montag', 2: 'Dienstag', 3: 'Mittwoch', 4: 'Donnerstag', 5: 'Freitag', 6: 'Samstag', 7: 'Sonntag' };
-export const WEEKDAY_SHORT: Record<Weekday, string> = { 1: 'Mo', 2: 'Di', 3: 'Mi', 4: 'Do', 5: 'Fr', 6: 'Sa', 7: 'So' };
-export const NTH_NAME: Record<string, string> = { '1': 'ersten', '2': 'zweiten', '3': 'dritten', '4': 'vierten', '5': 'fünften', '-1': 'letzten' };
-export const MONTH_NAME = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const list = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} und ${xs.at(-1)}`);
+export const WEEKDAY_NAME: Record<Weekday, string> = { 1: trK("Montag"), 2: trK("Dienstag"), 3: trK("Mittwoch"), 4: trK("Donnerstag"), 5: trK("Freitag"), 6: trK("Samstag"), 7: trK("Sonntag") };
+export const WEEKDAY_SHORT: Record<Weekday, string> = { 1: trK("Mo"), 2: trK("Di"), 3: trK("Mi"), 4: trK("Do"), 5: trK("Fr"), 6: trK("Sa"), 7: trK("So") };
+export const NTH_NAME: Record<string, string> = { '1': 'ersten', '2': 'zweiten', '3': 'dritten', '4': 'vierten', '5': trK("fünften"), '-1': 'letzten' };
+export const MONTH_NAME = [trK("Januar"), trK("Februar"), trK("März"), 'April', trK("Mai"), trK("Juni"), trK("Juli"), 'August', 'September', trK("Oktober"), 'November', trK("Dezember")];
+const list = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? '') : trK("{0} und {1}", xs.slice(0, -1).join(', '), xs.at(-1)));
 
 export function describePattern(p: SeriesPattern, start: string, mode: SeriesMode): string {
   const n = Math.max(1, p.interval);
   if (mode === 'afterCompletion') {
-    const unit = { daily: ['1 Tag', `${n} Tage`], weekly: ['1 Woche', `${n} Wochen`], monthly: ['1 Monat', `${n} Monate`], yearly: ['1 Jahr', `${n} Jahre`] }[p.freq];
-    return `${n === 1 ? unit[0] : unit[1]} nach Erledigung`;
+    const unit = { daily: [trK("1 Tag"), trK("{0} Tage", n)], weekly: [trK("1 Woche"), trK("{0} Wochen", n)], monthly: [trK("1 Monat"), trK("{0} Monate", n)], yearly: [trK("1 Jahr"), trK("{0} Jahre", n)] }[p.freq];
+    return trK("{0} nach Erledigung", n === 1 ? unit[0] : unit[1]);
   }
   const [, sm, sd] = parts(start);
   const dayText = () => {
-    if ((p.monthMode ?? 'day') === 'weekday') return `am ${NTH_NAME[String(p.nth ?? 1)]} ${WEEKDAY_NAME[p.weekday ?? 1]}`;
+    if ((p.monthMode ?? 'day') === 'weekday') return trK("am {0} {1}", NTH_NAME[String(p.nth ?? 1)], WEEKDAY_NAME[p.weekday ?? 1]);
     const d = p.day ?? sd;
-    if (d === -1) return 'am letzten Tag';
-    return `am ${d}.${d > 28 ? (p.missingDay === 'skip' ? ' (Monate ohne diesen Tag entfallen)' : ' (sonst am Monatsletzten)') : ''}`;
+    if (d === -1) return trK("am letzten Tag");
+    return `am ${d}.${d > 28 ? (p.missingDay === 'skip' ? (" " + trK("(Monate ohne diesen Tag entfallen)")) : (" " + trK("(sonst am Monatsletzten)"))) : ''}`;
   };
   switch (p.freq) {
     case 'daily':
-      return n === 1 ? 'Täglich' : `Alle ${n} Tage`;
+      return n === 1 ? trK("Täglich") : trK("Alle {0} Tage", n);
     case 'weekly': {
       const days = list([...new Set(p.weekdays?.length ? p.weekdays : [isoWeekday(start)])].sort().map((d) => WEEKDAY_NAME[d]));
-      return `${n === 1 ? 'Wöchentlich' : `Alle ${n} Wochen`} am ${days}`;
+      return trK("{0} am {1}", n === 1 ? trK("Wöchentlich") : trK("Alle {0} Wochen", n), days);
     }
     case 'monthly':
-      return `${n === 1 ? 'Monatlich' : `Alle ${n} Monate`} ${dayText()}`;
+      return `${n === 1 ? trK("Monatlich") : trK("Alle {0} Monate", n)} ${dayText()}`;
     case 'yearly': {
       const month = MONTH_NAME[(p.month ?? sm) - 1];
-      if ((p.monthMode ?? 'day') === 'weekday') return `${n === 1 ? 'Jährlich' : `Alle ${n} Jahre`} ${dayText()} im ${month}`;
+      if ((p.monthMode ?? 'day') === 'weekday') return trK("{0} {1} im {2}", n === 1 ? trK("Jährlich") : trK("Alle {0} Jahre", n), dayText(), month);
       const d = p.day ?? sd;
-      return `${n === 1 ? 'Jährlich' : `Alle ${n} Jahre`} am ${d === -1 ? 'letzten Tag im' : `${d}.`} ${month}${d === 29 && (p.month ?? sm) === 2 ? (p.missingDay === 'skip' ? ' (nur in Schaltjahren)' : ' (sonst am 28.)') : ''}`;
+      return trK("{0} am {1} {2}{3}", n === 1 ? trK("Jährlich") : trK("Alle {0} Jahre", n), d === -1 ? trK("letzten Tag im") : `${d}.`, month, d === 29 && (p.month ?? sm) === 2 ? (p.missingDay === 'skip' ? (" " + trK("(nur in Schaltjahren)")) : (" " + trK("(sonst am 28.)"))) : '');
     }
   }
 }
 
 export function describeSeries(rule: SeriesRule): string {
   const base = describePattern(rule.pattern, rule.start, rule.mode);
-  const time = rule.time ? `, ${rule.time} Uhr` : '';
-  const end = rule.end.type === 'until' ? `, bis ${formatDateDe(rule.end.date)}` : rule.end.type === 'count' ? `, ${rule.end.count}-mal` : '';
-  const mode = rule.mode === 'calendar' ? ' · nach Kalenderplan' : rule.mode === 'calendarAfterCompletion' ? ' · nächste Karte beim Erledigen' : '';
+  const time = rule.time ? trK(", {0} Uhr", rule.time) : '';
+  const end = rule.end.type === 'until' ? trK(", bis {0}", formatDateDe(rule.end.date)) : rule.end.type === 'count' ? `, ${rule.end.count}-mal` : '';
+  const mode = rule.mode === 'calendar' ? (" " + trK("· nach Kalenderplan")) : rule.mode === 'calendarAfterCompletion' ? (" " + trK("· nächste Karte beim Erledigen")) : '';
   return `${base}${time}${end}${describeAdjust(rule)}${mode}`;
 }
 
@@ -342,9 +343,9 @@ export function describeSeries(rule: SeriesRule): string {
 export function describeAdjust(rule: Pick<SeriesRule, 'adjust'>): string {
   const a = rule.adjust;
   if (!a || (!a.weekends && !a.holidays)) return '';
-  const what = [a.weekends ? 'Wochenenden' : null, a.holidays ? `Feiertagen (${HOLIDAY_REGION_NAME[a.holidays]})` : null].filter(Boolean).join(' und ');
-  const how = a.mode === 'before' ? 'auf den Arbeitstag davor' : a.mode === 'after' ? 'auf den Arbeitstag danach' : 'entfällt der Termin';
-  return `, an ${what} ${how}`;
+  const what = [a.weekends ? trK("Wochenenden") : null, a.holidays ? trK("Feiertagen ({0})", HOLIDAY_REGION_NAME[a.holidays]) : null].filter(Boolean).join(trK(" und "));
+  const how = a.mode === 'before' ? trK("auf den Arbeitstag davor") : a.mode === 'after' ? trK("auf den Arbeitstag danach") : trK("entfällt der Termin");
+  return trK(", an {0} {1}", what, how);
 }
 
 /* ---------- Austausch (begrenzter RFC-5545-Umfang) ---------- */

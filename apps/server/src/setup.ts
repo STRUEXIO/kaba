@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { count } from 'drizzle-orm';
@@ -35,12 +36,12 @@ export async function announceSetup(): Promise<void> {
   const lines = [
     '',
     line,
-    '  KaBa ist noch nicht eingerichtet.',
-    `  Öffne ${config.publicUrl} und lege das Admin-Konto an.`,
+    ("  " + trK("KaBa ist noch nicht eingerichtet.")),
+    ("  " + trK("Öffne {0} und lege das Admin-Konto an.", config.publicUrl)),
     config.setupKey
-      ? '  Einrichtungsschlüssel: Wert der Variable KABA_SETUP_KEY'
-      : `  Einrichtungsschlüssel: ${mintedKey}`,
-    config.adminEmail ? `  Nur für die E-Mail-Adresse: ${config.adminEmail}` : '',
+      ? ("  " + trK("Einrichtungsschlüssel: Wert der Variable KABA_SETUP_KEY"))
+      : ("  " + trK("Einrichtungsschlüssel: {0}", mintedKey)),
+    config.adminEmail ? ("  " + trK("Nur für die E-Mail-Adresse: {0}", config.adminEmail)) : '',
     line,
     '',
   ].filter((l) => l !== '');
@@ -73,13 +74,13 @@ export async function runSetup<T>(key: string, email: string, create: () => Prom
     await conn`select pg_advisory_lock(${424250})`;
     try {
       // Erst die Datenbank fragen: Eine eingerichtete Instanz verrät nichts über Schlüssel
-      if (!(await needsSetup())) throw new SetupError('KaBa ist bereits eingerichtet.', 409);
+      if (!(await needsSetup())) throw new SetupError(trK("KaBa ist bereits eingerichtet."), 409);
       const expected = activeKey();
       if (!expected || !safeEqual(key.trim(), expected)) {
-        throw new SetupError('Der Einrichtungsschlüssel stimmt nicht. Du findest ihn im Container-Log.', 403);
+        throw new SetupError(trK("Der Einrichtungsschlüssel stimmt nicht. Du findest ihn im Container-Log."), 403);
       }
       if (config.adminEmail && email.trim().toLowerCase() !== config.adminEmail) {
-        throw new SetupError('Das Admin-Konto ist für eine andere E-Mail-Adresse vorgesehen (KABA_ADMIN_EMAIL).', 403);
+        throw new SetupError(trK("Das Admin-Konto ist für eine andere E-Mail-Adresse vorgesehen (KABA_ADMIN_EMAIL)."), 403);
       }
       const result = await signupContext.run({ kind: 'setup', email: email.trim().toLowerCase() }, create);
       mintedKey = null;

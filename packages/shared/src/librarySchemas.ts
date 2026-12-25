@@ -1,8 +1,9 @@
+import { trK } from './locale.js';
 /** Zod-Schemas der Bibliothek – getrennt von library.ts, damit zod nicht im Startpaket des Browsers landet (0.106) */
 import { z } from 'zod';
 import { LIBRARY_BULK_MAX, LIBRARY_NAME_MAX } from './library.js';
 
-const name = z.string().trim().min(1, 'Bitte einen Namen angeben.').max(LIBRARY_NAME_MAX);
+const name = z.string().trim().min(1, trK("Bitte einen Namen angeben.")).max(LIBRARY_NAME_MAX);
 export const libraryFolderSchema = z.object({ name, parentId: z.string().uuid().nullable().default(null) });
 export const libraryFolderPatchSchema = z.object({ name: name.optional(), parentId: z.string().uuid().nullable().optional() });
 export const libraryFilePatchSchema = z.object({ name: name.optional(), folderId: z.string().uuid().nullable().optional() });

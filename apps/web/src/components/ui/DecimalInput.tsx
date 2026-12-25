@@ -1,9 +1,10 @@
+import { trK, uiRegion } from '../../locale';
 import { useEffect, useId, useState } from 'react';
 import { parseDecimal } from '@kaba/shared';
 import { cx } from './ui';
 
 /** Zahl deutsch mit Tausenderpunkten zeigen – so sieht man, was gelesen wurde („1.000“ = tausend) */
-const shown = (n: number | null | undefined) => (n === null || n === undefined || !Number.isFinite(n) ? '' : n.toLocaleString('de-DE', { maximumFractionDigits: 10 }));
+const shown = (n: number | null | undefined) => (n === null || n === undefined || !Number.isFinite(n) ? '' : n.toLocaleString(uiRegion(), { maximumFractionDigits: 10 }));
 
 /**
  * 0.85 (N03): Gemeinsame Zahleneingabe für Dialoge (Summenlimit, Zielwert, Freigabegrenze, Regelwerte).
@@ -42,12 +43,12 @@ export function DecimalInput({
   }, [value, focused, problem]);
 
   const check = (raw: string): { n: number | null; problem: string | null } => {
-    if (!raw.trim()) return allowEmpty ? { n: null, problem: null } : { n: null, problem: 'Bitte eine Zahl eingeben.' };
+    if (!raw.trim()) return allowEmpty ? { n: null, problem: null } : { n: null, problem: trK("Bitte eine Zahl eingeben.") };
     const n = parseDecimal(raw);
-    if (n === null) return { n: null, problem: 'Keine Zahl – z. B. 1.000 oder 1.000,50' };
-    if (integer && !Number.isInteger(n)) return { n: null, problem: 'Bitte eine ganze Zahl.' };
-    if (min !== undefined && n < min) return { n: null, problem: `Mindestens ${shown(min)}.` };
-    if (max !== undefined && n > max) return { n: null, problem: `Höchstens ${shown(max)}.` };
+    if (n === null) return { n: null, problem: trK("Keine Zahl – z. B. 1.000 oder 1.000,50") };
+    if (integer && !Number.isInteger(n)) return { n: null, problem: trK("Bitte eine ganze Zahl.") };
+    if (min !== undefined && n < min) return { n: null, problem: trK("Mindestens {0}.", shown(min)) };
+    if (max !== undefined && n > max) return { n: null, problem: trK("Höchstens {0}.", shown(max)) };
     return { n, problem: null };
   };
 

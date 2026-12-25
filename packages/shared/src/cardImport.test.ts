@@ -57,3 +57,15 @@ describe('Karten in bestehendes Board (0.88)', () => {
     expect(t.newLabels.map((l) => l.name)).toEqual(['Neu']);
   });
 });
+
+it('keeps plain English imports in the selected destination column', async () => {
+  const { useLanguageProvider, currentLanguage } = await import('./locale.js');
+  const previous = currentLanguage();
+  try {
+    useLanguageProvider(() => 'en');
+    expect(hasSourceColumns(parseTextImport('- First task\n- Second task'))).toBe(false);
+    expect(hasSourceColumns(parseTextImport('## Review\n- First task'))).toBe(true);
+  } finally {
+    useLanguageProvider(() => previous);
+  }
+});

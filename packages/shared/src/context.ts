@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * 0.89 (Entwicklerbriefing „Kontext und Projektübergang“, Etappe A):
  * K1 Board-Kontext („Worum es geht“), K2 beschreibende Beziehungen zwischen Karten und Relevanz von Unterlagen,
@@ -58,18 +59,18 @@ export interface CardRelation {
 /** Sicht von einer Karte aus: Satzanfang je Richtung */
 export type RelationView = 'related' | 'basisFor' | 'basedOn' | 'deliversTo' | 'receivesFrom';
 export const RELATION_VIEW_TEXT: Record<RelationView, string> = {
-  related: 'Gehört zusammen mit',
-  basisFor: 'Ist Grundlage für',
-  basedOn: 'Baut auf',
-  deliversTo: 'Liefert Ergebnis für',
-  receivesFrom: 'Erhält Ergebnis von',
+  related: trK("Gehört zusammen mit"),
+  basisFor: trK("Ist Grundlage für"),
+  basedOn: trK("Baut auf"),
+  deliversTo: trK("Liefert Ergebnis für"),
+  receivesFrom: trK("Erhält Ergebnis von"),
 };
 export const RELATION_VIEW_HELP: Record<RelationView, string> = {
-  related: 'Inhaltlicher Zusammenhang, keine Reihenfolge.',
-  basisFor: 'Diese Karte erklärt, worauf die andere aufbaut. Sperrt nichts.',
-  basedOn: 'Die andere Karte ist Grundlage für diese. Sperrt nichts.',
-  deliversTo: 'Das Ergebnis dieser Karte geht in die andere ein. Erledigen verschiebt dort nichts.',
-  receivesFrom: 'Die andere Karte liefert ein Ergebnis für diese. Erledigen verschiebt hier nichts.',
+  related: trK("Inhaltlicher Zusammenhang, keine Reihenfolge."),
+  basisFor: trK("Diese Karte erklärt, worauf die andere aufbaut. Sperrt nichts."),
+  basedOn: trK("Die andere Karte ist Grundlage für diese. Sperrt nichts."),
+  deliversTo: trK("Das Ergebnis dieser Karte geht in die andere ein. Erledigen verschiebt dort nichts."),
+  receivesFrom: trK("Die andere Karte liefert ein Ergebnis für diese. Erledigen verschiebt hier nichts."),
 };
 export const RELATION_VIEWS: RelationView[] = ['related', 'basisFor', 'basedOn', 'deliversTo', 'receivesFrom'];
 
@@ -106,7 +107,7 @@ export const relationPairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : 
 
 export const ATTACHMENT_RELEVANCE = ['briefing', 'reference', 'result'] as const;
 export type AttachmentRelevance = (typeof ATTACHMENT_RELEVANCE)[number];
-export const RELEVANCE_TEXT: Record<AttachmentRelevance, string> = { briefing: 'Briefing', reference: 'Referenz', result: 'Ergebnis' };
+export const RELEVANCE_TEXT: Record<AttachmentRelevance, string> = { briefing: 'Briefing', reference: trK("Referenz"), result: trK("Ergebnis") };
 
 /* ---------- K4: Handlungshinweise ---------- */
 
@@ -160,11 +161,11 @@ export const PARTICIPATION_CONTRIBUTION_MAX = 160;
 export const PARTICIPANTS_MAX = 200;
 export const PARTICIPATIONS_PER_CARD_MAX = 20;
 /** Vorschläge für die Rolle – frei änderbar, keine Rechte daraus */
-export const PARTICIPATION_ROLE_SUGGESTIONS = ['liefert', 'prüft', 'Ansprechperson', 'informiert'] as const;
+export const PARTICIPATION_ROLE_SUGGESTIONS = ['liefert', trK("prüft"), trK("Ansprechperson"), 'informiert'] as const;
 
 /** Klarer Satz zur Sichtbarkeit – bei Aktivierung und Erfassung angezeigt */
 export const PARTICIPANTS_VISIBILITY =
-  'Sichtbar für alle, die dieses Board lesen dürfen – auch für Gäste mit Zugang zu diesem Board. Beteiligte erhalten keinen Zugang, keine Nachricht und keine Einladung.';
+  trK("Sichtbar für alle, die dieses Board lesen dürfen – auch für Gäste mit Zugang zu diesem Board. Beteiligte erhalten keinen Zugang, keine Nachricht und keine Einladung.");
 
 /** Person oder Stelle ohne Kaba-Konto, nur in diesem Board (Name/Bezeichnung und Organisation – keine Kontaktdaten) */
 export interface BoardParticipant {

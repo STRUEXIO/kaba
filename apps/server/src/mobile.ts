@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * KaBa-App (iOS/Android): eigene Sitzungen pro Gerät.
  *
@@ -127,7 +128,7 @@ export async function cleanupHandoffs(now = new Date()): Promise<void> {
 export async function createAppSession(userId: string, userAgent: string, ipAddress: string | null): Promise<string> {
   const ctx = await auth.$context;
   const session = await ctx.internalAdapter.createSession(userId, false, { userAgent, ipAddress: ipAddress ?? undefined });
-  if (!session) throw new Error('Sitzung konnte nicht angelegt werden');
+  if (!session) throw new Error(trK("Sitzung konnte nicht angelegt werden"));
   return signToken(session.token);
 }
 

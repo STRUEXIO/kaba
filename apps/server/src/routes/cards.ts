@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { officePdf } from '../office.js';
 import { serveStored } from '../serveFile.js';
 import { Hono, type Context } from 'hono';
@@ -115,7 +116,7 @@ export const cards = new Hono<AppEnv>()
     await assertBoard(boardId, user.id, 'editor');
     const { columnId, title, placement, opId, templateId, id: clientId, dueAt, dueHasTime } = c.req.valid('json');
     const [col] = await db.select().from(schema.column).where(and(eq(schema.column.id, columnId), eq(schema.column.boardId, boardId)));
-    if (!col) throw new HTTPException(400, { message: 'Spalte gehört nicht zu diesem Board' });
+    if (!col) throw new HTTPException(400, { message: trK("Spalte gehört nicht zu diesem Board") });
     // Wiederholte Übertragung (z. B. nach Offline-Phase): die damals angelegte Karte zurückgeben
     if (await opAlreadyApplied(opId)) {
       const existing = await opEntity(opId);
@@ -124,7 +125,7 @@ export const cards = new Hono<AppEnv>()
     }
     if (clientId) {
       const [taken] = await db.select({ id: schema.card.id }).from(schema.card).where(eq(schema.card.id, clientId));
-      if (taken) throw new HTTPException(409, { message: 'Diese Karten-ID ist schon vergeben.' });
+      if (taken) throw new HTTPException(409, { message: trK("Diese Karten-ID ist schon vergeben.") });
     }
 
     const summary = await db.transaction(async (tx) => {
@@ -150,11 +151,11 @@ export const cards = new Hono<AppEnv>()
     await assertBoard(boardId, user.id, 'editor');
     const { file, fields } = await readUpload(c);
     const parsed = createCardFromFileSchema.safeParse(fields);
-    if (!parsed.success) throw new HTTPException(400, { message: 'Ungültige Angaben zur Karte' });
+    if (!parsed.success) throw new HTTPException(400, { message: trK("Ungültige Angaben zur Karte") });
     const { columnId, placement, opId, id: clientId } = parsed.data;
     const title = parsed.data.title ?? cardTitleFromFile(file.name || '');
     const [col] = await db.select().from(schema.column).where(and(eq(schema.column.id, columnId), eq(schema.column.boardId, boardId)));
-    if (!col) throw new HTTPException(400, { message: 'Spalte gehört nicht zu diesem Board' });
+    if (!col) throw new HTTPException(400, { message: trK("Spalte gehört nicht zu diesem Board") });
     // Antwort ging verloren und der Browser versucht es noch einmal: keine zweite Karte
     if (await opAlreadyApplied(opId)) {
       const existing = await opEntity(opId);
@@ -163,7 +164,7 @@ export const cards = new Hono<AppEnv>()
     }
     if (clientId) {
       const [taken] = await db.select({ id: schema.card.id }).from(schema.card).where(eq(schema.card.id, clientId));
-      if (taken) throw new HTTPException(409, { message: 'Diese Karten-ID ist schon vergeben.' });
+      if (taken) throw new HTTPException(409, { message: trK("Diese Karten-ID ist schon vergeben.") });
     }
     const attachmentId = crypto.randomUUID();
     try {
@@ -219,22 +220,22 @@ export const cards = new Hono<AppEnv>()
 
     const touchesVersioned = VERSIONED_FIELDS.some((f) => f in body);
     if (touchesVersioned && expectedVersion === undefined) {
-      throw new HTTPException(400, { message: 'Version fehlt (Titel, Beschreibung, Termine und Erledigt brauchen expectedVersion).' });
+      throw new HTTPException(400, { message: trK("Version fehlt (Titel, Beschreibung, Termine und Erledigt brauchen expectedVersion).") });
     }
 
     if (cover !== undefined && cover?.type === 'image') {
-      if (!cover.attachmentId) throw new HTTPException(400, { message: 'Bild fehlt' });
+      if (!cover.attachmentId) throw new HTTPException(400, { message: trK("Bild fehlt") });
       const [att] = await db
         .select()
         .from(schema.attachment)
         .where(and(eq(schema.attachment.id, cover.attachmentId), eq(schema.attachment.cardId, id), eq(schema.attachment.draft, false)));
-      if (!att || !att.variants?.webp) throw new HTTPException(400, { message: 'Dieser Anhang kann kein Cover sein' });
+      if (!att || !att.variants?.webp) throw new HTTPException(400, { message: trK("Dieser Anhang kann kein Cover sein") });
     }
 
     const result = await db.transaction(async (tx) => {
       // Zeile sperren und frisch lesen: Versionsprüfung, Erledigen und Nachfolger sind damit atomar
       const [cur] = await tx.select().from(schema.card).where(eq(schema.card.id, id)).for('update');
-      if (!cur || cur.boardId !== current.boardId) throw new HTTPException(404, { message: 'Karte nicht gefunden' });
+      if (!cur || cur.boardId !== current.boardId) throw new HTTPException(404, { message: trK("Karte nicht gefunden") });
       if (touchesVersioned && expectedVersion !== cur.version) return { conflict: true as const };
       // Gemeinsam Geschriebenes erhöht `version` nicht – darum eigene Prüfung der Beschreibung
       if (fields.description !== undefined && expectedDescriptionRev !== undefined && expectedDescriptionRev !== cur.descriptionRev)
@@ -273,7 +274,7 @@ export const cards = new Hono<AppEnv>()
         const sTime = patch.startHasTime ?? cur.startHasTime;
         const dTime = patch.dueHasTime ?? cur.dueHasTime;
         if (startAfterDueAnyZone(s?.toISOString() ?? null, sTime, d?.toISOString() ?? null, dTime)) {
-          throw new HTTPException(400, { message: 'Der Start liegt nach der Frist. Wähle einen früheren Start oder eine spätere Frist.' });
+          throw new HTTPException(400, { message: trK("Der Start liegt nach der Frist. Wähle einen früheren Start oder eine spätere Frist.") });
         }
       }
       if (fields.priority !== undefined) patch.priority = fields.priority;
@@ -293,7 +294,7 @@ export const cards = new Hono<AppEnv>()
             .select({ id: schema.boardAccess.userId })
             .from(schema.boardAccess)
             .where(and(eq(schema.boardAccess.boardId, cur.boardId), eq(schema.boardAccess.userId, fields.ownerId)));
-          if (!m) throw new HTTPException(400, { message: 'Diese Person ist nicht im Board.' });
+          if (!m) throw new HTTPException(400, { message: trK("Diese Person ist nicht im Board.") });
           // Hauptverantwortlich ist immer auch zuständig
           const added = await tx.insert(schema.cardAssignee).values({ cardId: id, userId: fields.ownerId }).onConflictDoNothing().returning();
           if (added.length) {
@@ -347,7 +348,7 @@ export const cards = new Hono<AppEnv>()
     if (result.conflict) {
       const summary = await cardSummary(db, id);
       const detail = await cardDetail(id);
-      return c.json({ conflict: true, message: 'Jemand anderes hat diese Karte inzwischen geändert.', card: summary, detail }, 409);
+      return c.json({ conflict: true, message: trK("Jemand anderes hat diese Karte inzwischen geändert."), card: summary, detail }, 409);
     }
     if (result.descriptionChanged) resetRoom(id);
     const summary = result.summary;
@@ -364,7 +365,7 @@ export const cards = new Hono<AppEnv>()
       .select()
       .from(schema.column)
       .where(and(eq(schema.column.id, columnId), eq(schema.column.boardId, card.boardId)));
-    if (!target) throw new HTTPException(400, { message: 'Zielspalte nicht gefunden' });
+    if (!target) throw new HTTPException(400, { message: trK("Zielspalte nicht gefunden") });
 
     const changed = await db.transaction(async (tx) => {
       // 0.79: verbindliche Spaltenregeln (Karte gesperrt, Stand frisch gelesen)
@@ -477,7 +478,7 @@ export const cards = new Hono<AppEnv>()
     const id = uuidParam(c.req.param('id'));
     const card = await assertCard(id, user.id, 'editor');
     const ids = [...new Set(c.req.valid('json').ids)].filter((x) => x !== id);
-    if (ids.length > 30) throw new HTTPException(400, { message: 'Höchstens 30 Abhängigkeiten pro Karte.' });
+    if (ids.length > 30) throw new HTTPException(400, { message: trK("Höchstens 30 Abhängigkeiten pro Karte.") });
     const summary = await txRetry(`dependencies ${id}`, async (tx) => {
       // Gleichzeitige Änderungen im selben Board nacheinander prüfen (Kreise)
       await tx.execute(dsql`select pg_advisory_xact_lock(424260, hashtext(${card.boardId}))`);
@@ -488,7 +489,7 @@ export const cards = new Hono<AppEnv>()
             .from(schema.card)
             .where(and(eq(schema.card.boardId, card.boardId), inArray(schema.card.id, ids)))
         : [];
-      if (targets.length !== ids.length) throw new HTTPException(400, { message: 'Abhängigkeiten nur zu Karten im selben Board.' });
+      if (targets.length !== ids.length) throw new HTTPException(400, { message: trK("Abhängigkeiten nur zu Karten im selben Board.") });
       const before = await tx.select().from(schema.cardDependency).where(eq(schema.cardDependency.cardId, id));
       const had = new Set(before.map((d) => d.dependsOnId));
       const added = targets.filter((t) => !had.has(t.id));
@@ -500,7 +501,7 @@ export const cards = new Hono<AppEnv>()
             union
             select d.depends_on_id from card_dependency d join r on d.card_id = r.cid
           ) select 1 as hit from r where cid = ${id} limit 1`);
-        if ([...loop].length) throw new HTTPException(400, { message: `„${t.title}“ wartet bereits (auch über andere Karten) auf diese Karte – das ergäbe einen Kreis.` });
+        if ([...loop].length) throw new HTTPException(400, { message: trK("„{0}“ wartet bereits (auch über andere Karten) auf diese Karte – das ergäbe einen Kreis.", t.title) });
       }
       const removedIds = before.map((d) => d.dependsOnId).filter((x) => !ids.includes(x));
       if (removedIds.length) await tx.delete(schema.cardDependency).where(and(eq(schema.cardDependency.cardId, id), inArray(schema.cardDependency.dependsOnId, removedIds)));
@@ -542,7 +543,7 @@ export const cards = new Hono<AppEnv>()
     // Offline angelegt und erneut übertragen: vorhandenen Punkt liefern (0.45)
     if (clientId) {
       const [have] = await db.select().from(schema.checklistItem).where(eq(schema.checklistItem.id, clientId));
-      if (have && have.cardId !== id) throw new HTTPException(409, { message: 'Diese ID ist schon vergeben.' });
+      if (have && have.cardId !== id) throw new HTTPException(409, { message: trK("Diese ID ist schon vergeben.") });
       if (have) return c.json({ id: have.id, cardId: have.cardId, text: have.text, done: have.done, position: have.position }, 200);
     }
     const item = await cardTx(id, async (tx) => {
@@ -571,9 +572,9 @@ export const cards = new Hono<AppEnv>()
     const row = await cardTx(item.cardId, async (tx) => {
       const { expectedText, ...patch } = c.req.valid('json');
       const [current] = await tx.select().from(schema.checklistItem).where(eq(schema.checklistItem.id, id));
-      if (!current) throw new HTTPException(404, { message: 'Der Checklistenpunkt wurde inzwischen gelöscht.' });
+      if (!current) throw new HTTPException(404, { message: trK("Der Checklistenpunkt wurde inzwischen gelöscht.") });
       if (patch.text !== undefined && expectedText !== undefined && current.text !== expectedText && current.text !== patch.text) {
-        throw new HTTPException(409, { message: 'Der Checklistenpunkt wurde inzwischen umbenannt. Bitte prüfe die aktuelle Fassung.' });
+        throw new HTTPException(409, { message: trK("Der Checklistenpunkt wurde inzwischen umbenannt. Bitte prüfe die aktuelle Fassung.") });
       }
       const [r] = await tx.update(schema.checklistItem).set(patch).where(eq(schema.checklistItem.id, id)).returning();
       // Letzter offener Punkt abgehakt → „Checkliste komplett“
@@ -597,13 +598,13 @@ export const cards = new Hono<AppEnv>()
     if (!item) throw new HTTPException(404);
     await assertCard(item.cardId, user.id, 'editor');
     const { beforeId, afterId } = c.req.valid('json');
-    if (beforeId === id || afterId === id || (beforeId && beforeId === afterId)) throw new HTTPException(400, { message: 'Ungültige Reihenfolge.' });
+    if (beforeId === id || afterId === id || (beforeId && beforeId === afterId)) throw new HTTPException(400, { message: trK("Ungültige Reihenfolge.") });
     await cardTx(item.cardId, async (tx) => {
       const all = (await tx.select().from(schema.checklistItem).where(eq(schema.checklistItem.cardId, item.cardId))).sort(byPosition);
-      if (!all.some((x) => x.id === id)) throw new HTTPException(404, { message: 'Der Checklistenpunkt wurde inzwischen gelöscht.' });
+      if (!all.some((x) => x.id === id)) throw new HTTPException(404, { message: trK("Der Checklistenpunkt wurde inzwischen gelöscht.") });
       const list = all.filter((x) => x.id !== id);
       for (const anchor of [beforeId, afterId]) {
-        if (anchor && !list.some((x) => x.id === anchor)) throw new HTTPException(409, { message: 'Die Checkliste hat sich geändert. Bitte wähle die Position erneut.' });
+        if (anchor && !list.some((x) => x.id === anchor)) throw new HTTPException(409, { message: trK("Die Checkliste hat sich geändert. Bitte wähle die Position erneut.") });
       }
       const index = insertionIndex(list, beforeId, afterId);
       try {
@@ -735,11 +736,11 @@ export async function cleanupDraftAttachments(): Promise<number> {
 /** Datei aus einem Formular-Upload lesen (Größe prüfen, bevor der Körper eingelesen wird) */
 export async function readUpload(c: Context<AppEnv>) {
   const len = Number(c.req.header('content-length') ?? 0);
-  const tooBig = () => new HTTPException(413, { message: `Datei zu groß (max. ${Math.round(config.maxUploadBytes / 1048576)} MB)` });
+  const tooBig = () => new HTTPException(413, { message: trK("Datei zu groß (max. {0} MB)", Math.round(config.maxUploadBytes / 1048576)) });
   if (len > config.maxUploadBytes + 1024 * 64) throw tooBig();
   const fields = await c.req.parseBody();
   const file = fields['file'];
-  if (!(file instanceof File)) throw new HTTPException(400, { message: 'Keine Datei' });
+  if (!(file instanceof File)) throw new HTTPException(400, { message: trK("Keine Datei") });
   if (file.size > config.maxUploadBytes) throw tooBig();
   return { file, fields };
 }

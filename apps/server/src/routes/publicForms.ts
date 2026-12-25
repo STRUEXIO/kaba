@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Öffentlicher Formulareingang (0.31): ohne Konto, nur über einen ausdrücklich veröffentlichten Link.
  * Der Link erlaubt Einsenden, nie Boardlesen. Sitzung über ein HttpOnly-Cookie (7 Tage), Schreibzugriffe
@@ -34,7 +35,7 @@ const secure = config.publicUrl.startsWith('https://');
 
 function clientIp(c: Context): string {
   const incoming = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming;
-  return c.req.header('x-real-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? incoming?.socket?.remoteAddress ?? 'unbekannt';
+  return c.req.header('x-real-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? incoming?.socket?.remoteAddress ?? trK("unbekannt");
 }
 /** IP nur gehasht als Zählschlüssel – nie im Klartext gespeichert */
 const ipKey = (c: Context) => sha256(`ip:${clientIp(c)}:${config.secret}`).slice(0, 24);
@@ -44,7 +45,7 @@ function checkOrigin(c: Context) {
   const origin = c.req.header('origin');
   if (!origin) return;
   const allowed = new Set([new URL(config.publicUrl).origin, ...config.trustedOrigins.map((o) => o.replace(/\/+$/, ''))]);
-  if (!allowed.has(origin)) throw new HTTPException(403, { message: 'Ungültige Herkunft.' });
+  if (!allowed.has(origin)) throw new HTTPException(403, { message: trK("Ungültige Herkunft.") });
 }
 
 async function limited<T>(c: Context, fn: () => Promise<T>): Promise<T> {
@@ -53,16 +54,16 @@ async function limited<T>(c: Context, fn: () => Promise<T>): Promise<T> {
   } catch (e) {
     if (e instanceof RateLimited) {
       c.header('Retry-After', String(e.retryAfter));
-      throw new HTTPException(429, { message: `Zu viele Anfragen. Bitte versuche es in ${Math.ceil(e.retryAfter / 60)} Minute${e.retryAfter > 60 ? 'n' : ''} noch einmal.` });
+      throw new HTTPException(429, { message: trK("Zu viele Anfragen. Bitte versuche es in {0} Minute{1} noch einmal.", Math.ceil(e.retryAfter / 60), e.retryAfter > 60 ? 'n' : '') });
     }
     throw e;
   }
 }
 
 async function formByToken(token: string): Promise<FormRow> {
-  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw new HTTPException(404, { message: 'Dieses Formular gibt es nicht (mehr).' });
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw new HTTPException(404, { message: trK("Dieses Formular gibt es nicht (mehr).") });
   const [f] = await db.select().from(schema.boardForm).where(eq(schema.boardForm.linkTokenHash, sha256(token)));
-  if (!f || !f.publicEnabled) throw new HTTPException(404, { message: 'Dieses Formular gibt es nicht (mehr).' });
+  if (!f || !f.publicEnabled) throw new HTTPException(404, { message: trK("Dieses Formular gibt es nicht (mehr).") });
   return f;
 }
 
@@ -102,7 +103,7 @@ async function requireSession(c: Context, token: string, allowSubmitted = false)
   checkOrigin(c);
   const f = await formByToken(token);
   const session = await cookieSession(c, f, { allowSubmitted });
-  if (!session) throw new HTTPException(410, { message: 'Deine Sitzung ist abgelaufen oder der Link wurde ersetzt. Bitte lade das Formular neu.' });
+  if (!session) throw new HTTPException(410, { message: trK("Deine Sitzung ist abgelaufen oder der Link wurde ersetzt. Bitte lade das Formular neu.") });
   const [v] = await db.select().from(schema.formVersion).where(eq(schema.formVersion.id, session.versionId));
   if (!v) throw new HTTPException(404);
   return { f, session, def: v.definition, version: v };
@@ -232,8 +233,8 @@ export const publicForms = new Hono()
           if (!ok) {
             const a = randomInt(2, 10);
             const b = randomInt(2, 10);
-            await db.update(schema.formSession).set({ challenge: `Wie viel ist ${a} plus ${b}?`, challengeHash: sha256(`${session.id}:${a + b}`) }).where(eq(schema.formSession.id, session.id));
-            return c.json({ error: 'Bitte beantworte zur Sicherheit noch eine kurze Frage.', challenge: `Wie viel ist ${a} plus ${b}? (Bitte als Zahl eingeben)` }, 428);
+            await db.update(schema.formSession).set({ challenge: trK("Wie viel ist {0} plus {1}?", a, b), challengeHash: sha256(`${session.id}:${a + b}`) }).where(eq(schema.formSession.id, session.id));
+            return c.json({ error: trK("Bitte beantworte zur Sicherheit noch eine kurze Frage."), challenge: trK("Wie viel ist {0} plus {1}? (Bitte als Zahl eingeben)", a, b) }, 428);
           }
         }
         await limited(c, async () => {
@@ -251,18 +252,18 @@ export const publicForms = new Hono()
   /** Fortsetzen auf einem anderen Gerät: ausdrücklich angefordert, kurzlebig, nur der eigene Entwurf (E01) */
   .post('/public/forms/:token/resume', zValidator('json', z.object({ email: z.string().trim().email().max(200) })), async (c) => {
     const { f, session } = await requireSession(c, c.req.param('token'));
-    if (!(await mailEnabled())) throw new HTTPException(400, { message: 'E-Mail-Versand ist hier nicht eingerichtet.' });
+    if (!(await mailEnabled())) throw new HTTPException(400, { message: trK("E-Mail-Versand ist hier nicht eingerichtet.") });
     await limited(c, () => hit(`fresume:${session.id}`, 3600, 3));
     const resume = randomBytes(24).toString('base64url');
     await db.update(schema.formSession).set({ resumeHash: sha256(resume), resumeExpiresAt: new Date(Date.now() + 24 * 3600_000) }).where(eq(schema.formSession.id, session.id));
     const token = c.req.param('token');
     const mail = await renderMail({
       to: c.req.valid('json').email,
-      subject: `Formular „${f.title}“ fortsetzen`,
-      heading: 'Formular auf einem anderen Gerät fortsetzen',
-      lines: ['Mit diesem Link öffnest du deinen gespeicherten Entwurf. Er ist 24 Stunden gültig und funktioniert einmal.', 'Deine Antworten stehen nicht in dieser E-Mail.'],
-      button: { label: 'Entwurf öffnen', url: `${config.publicUrl}/formular/${token}?fortsetzen=${resume}` },
-      footer: 'Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren.',
+      subject: trK("Formular „{0}“ fortsetzen", f.title),
+      heading: trK("Formular auf einem anderen Gerät fortsetzen"),
+      lines: [trK("Mit diesem Link öffnest du deinen gespeicherten Entwurf. Er ist 24 Stunden gültig und funktioniert einmal."), trK("Deine Antworten stehen nicht in dieser E-Mail.")],
+      button: { label: trK("Entwurf öffnen"), url: `${config.publicUrl}/formular/${token}?fortsetzen=${resume}` },
+      footer: trK("Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren."),
     });
     await enqueueMail(db, mail);
     return c.json({ ok: true });
@@ -271,22 +272,22 @@ export const publicForms = new Hono()
   /** Bestätigungsmail anfordern: zuerst nur eine neutrale Prüfnachricht an die Adresse (E02) */
   .post('/public/forms/:token/confirmation', zValidator('json', z.object({ email: z.string().trim().email().max(200) })), async (c) => {
     const { f, session } = await requireSession(c, c.req.param('token'), true);
-    if (!session.submittedAt) throw new HTTPException(409, { message: 'Erst nach dem Absenden.' });
-    if (!(await mailEnabled())) throw new HTTPException(400, { message: 'E-Mail-Versand ist hier nicht eingerichtet.' });
+    if (!session.submittedAt) throw new HTTPException(409, { message: trK("Erst nach dem Absenden.") });
+    if (!(await mailEnabled())) throw new HTTPException(400, { message: trK("E-Mail-Versand ist hier nicht eingerichtet.") });
     const [sub] = await db.select().from(schema.formSubmission).where(eq(schema.formSubmission.sessionId, session.id));
     if (!sub) throw new HTTPException(404);
     const [{ n }] = (await db.select({ n: dsql<number>`count(*)::int` }).from(schema.formConfirmation).where(eq(schema.formConfirmation.submissionId, sub.id))) as [{ n: number }];
-    if (n >= 3) throw new HTTPException(429, { message: 'Für diese Einsendung wurden schon mehrere Bestätigungen angefordert.' });
+    if (n >= 3) throw new HTTPException(429, { message: trK("Für diese Einsendung wurden schon mehrere Bestätigungen angefordert.") });
     const t = randomBytes(24).toString('base64url');
     const email = c.req.valid('json').email;
     await db.insert(schema.formConfirmation).values({ submissionId: sub.id, email, tokenHash: sha256(t) });
     const mail = await renderMail({
       to: email,
-      subject: 'Bitte bestätige deine E-Mail-Adresse',
-      heading: 'E-Mail-Adresse bestätigen',
-      lines: [`Für eine Einsendung über das Formular „${f.title}“ wurde eine Bestätigung an diese Adresse angefordert.`, 'Erst nach deiner Bestätigung schicken wir die Eingangsbestätigung.'],
-      button: { label: 'Adresse bestätigen', url: `${config.publicUrl}/api/public/form-confirm/${t}` },
-      footer: 'Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren.',
+      subject: trK("Bitte bestätige deine E-Mail-Adresse"),
+      heading: trK("E-Mail-Adresse bestätigen"),
+      lines: [trK("Für eine Einsendung über das Formular „{0}“ wurde eine Bestätigung an diese Adresse angefordert.", f.title), trK("Erst nach deiner Bestätigung schicken wir die Eingangsbestätigung.")],
+      button: { label: trK("Adresse bestätigen"), url: `${config.publicUrl}/api/public/form-confirm/${t}` },
+      footer: trK("Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren."),
     });
     await enqueueMail(db, mail);
     return c.json({ ok: true });
@@ -309,10 +310,10 @@ export const publicForms = new Hono()
       // Standardbestätigung: Eingangsnummer und Formularname, keine Inhalte oder Anhänge
       const mail = await renderMail({
         to: row.conf.email,
-        subject: `Eingangsbestätigung ${submissionNumber(row.seq)}`,
-        heading: 'Deine Einsendung ist eingegangen',
-        lines: [`Formular: ${row.title}`, `Eingangsnummer: ${submissionNumber(row.seq)}`, ...(row.waitlisted ? ['Alle Plätze sind vergeben – du stehst auf der Warteliste.'] : []), ...(row.def.confirmation.expectation ? [row.def.confirmation.expectation] : [])],
-        footer: 'Diese Bestätigung enthält keine Inhalte deiner Einsendung.',
+        subject: trK("Eingangsbestätigung {0}", submissionNumber(row.seq)),
+        heading: trK("Deine Einsendung ist eingegangen"),
+        lines: [trK("Formular: {0}", row.title), trK("Eingangsnummer: {0}", submissionNumber(row.seq)), ...(row.waitlisted ? [trK("Alle Plätze sind vergeben – du stehst auf der Warteliste.")] : []), ...(row.def.confirmation.expectation ? [row.def.confirmation.expectation] : [])],
+        footer: trK("Diese Bestätigung enthält keine Inhalte deiner Einsendung."),
       });
       await enqueueMail(db, mail);
     }

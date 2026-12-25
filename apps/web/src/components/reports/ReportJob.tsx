@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Eye, Loader2, X } from 'lucide-react';
@@ -75,8 +76,8 @@ export function ReportStatus({ r }: { r: ReturnType<typeof useReportJob> }) {
           {r.active && <Loader2 size={16} className="animate-spin" aria-hidden />}
           <span>
             <b>{job.title}</b> – {EXPORT_STATUS_TEXT[job.status]}
-            {job.status === 'done' && job.pages ? ` · ${job.pages} ${job.pages === 1 ? 'Seite' : 'Seiten'}` : ''}
-            {job.status === 'done' && job.size ? ` · ${Math.max(1, Math.round(job.size / 1024)).toLocaleString('de-DE')} KB` : ''}
+            {job.status === 'done' && job.pages ? ` · ${job.pages} ${job.pages === 1 ? trK("Seite") : trK("Seiten")}` : ''}
+            {job.status === 'done' && job.size ? ` · ${Math.max(1, Math.round(job.size / 1024)).toLocaleString(uiRegion())} KB` : ''}
           </span>
         </p>
       )}
@@ -85,27 +86,27 @@ export function ReportStatus({ r }: { r: ReturnType<typeof useReportJob> }) {
       {error && (!job || job.status !== 'done') && <p className="text-rose-800 dark:text-rose-200">{error}</p>}
       {job?.status === 'done' && !job.blocked && (
         <p className="text-xs text-[var(--ink-soft)]">
-          Die Datei steht 24 Stunden zum Herunterladen bereit. Danach erstellst du sie bei Bedarf neu – mit aktuellem Stand.
+          {trK("Die Datei steht 24 Stunden zum Herunterladen bereit. Danach erstellst du sie bei Bedarf neu – mit aktuellem Stand.")}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         {job?.status === 'done' && !job.blocked && (
           <>
             <Button variant="primary" onClick={() => setPreview(true)}>
-              <Eye size={16} aria-hidden /> PDF ansehen
+              <Eye size={16} aria-hidden /> {trK("PDF ansehen")}
             </Button>
             <a
               href={exportDownloadUrl(job)}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-medium hover:bg-black/[0.04] sm:min-h-9 dark:hover:bg-white/10"
             >
-              <Download size={16} aria-hidden /> Herunterladen
+              <Download size={16} aria-hidden /> {trK("Herunterladen")}
             </a>
             <AttachmentPreview items={[exportPreviewItem(job)]} index={preview ? 0 : null} onIndex={() => undefined} onClose={() => setPreview(false)} />
           </>
         )}
         {r.active && (
           <Button onClick={() => void r.cancel()}>
-            <X size={16} aria-hidden /> Abbrechen
+            <X size={16} aria-hidden /> {trK("Abbrechen")}
           </Button>
         )}
       </div>
@@ -126,7 +127,7 @@ export function useReportTemplates(kind: 'board' | 'dashboard', targetId: string
   const save = async (name: string, config: Record<string, unknown>) => {
     await api.post('/api/report-templates', { kind, name, targetId, config });
     await queryClient.invalidateQueries({ queryKey: key });
-    toast.info(`Vorlage „${name}“ gespeichert.`);
+    toast.info(trK("Vorlage „{0}“ gespeichert.", name));
   };
   const remove = async (id: string) => {
     await api.del(`/api/report-templates/${id}`);
@@ -144,7 +145,7 @@ export function TemplateBar({ t, onApply, current }: { t: ReturnType<typeof useR
     <div className="flex flex-col gap-2 rounded-lg border border-[var(--line)] p-2.5">
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-          <span className="shrink-0 font-semibold">Vorlage</span>
+          <span className="shrink-0 font-semibold">{trK("Vorlage")}</span>
           <select
             className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 text-sm sm:min-h-9"
             value={sel}
@@ -154,7 +155,7 @@ export function TemplateBar({ t, onApply, current }: { t: ReturnType<typeof useR
               if (tp) onApply(tp.config);
             }}
           >
-            <option value="">{t.templates.length ? 'Vorlage wählen …' : 'Noch keine gespeichert'}</option>
+            <option value="">{t.templates.length ? trK("Vorlage wählen …") : trK("Noch keine gespeichert")}</option>
             {t.templates.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -170,12 +171,12 @@ export function TemplateBar({ t, onApply, current }: { t: ReturnType<typeof useR
               setSel('');
             }}
           >
-            Löschen
+            {trK("Löschen")}
           </Button>
         )}
         {!naming && (
           <Button variant="ghost" onClick={() => setNaming(true)}>
-            Als Vorlage speichern …
+            {trK("Als Vorlage speichern …")}
           </Button>
         )}
       </div>
@@ -195,16 +196,16 @@ export function TemplateBar({ t, onApply, current }: { t: ReturnType<typeof useR
             }
           }}
         >
-          <input aria-label="Name der Vorlage" className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 text-sm sm:min-h-9" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Wochenbericht" autoFocus />
+          <input aria-label={trK("Name der Vorlage")} className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 text-sm sm:min-h-9" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={trK("z. B. Wochenbericht")} autoFocus />
           <Button type="submit" disabled={!name.trim()}>
-            Speichern
+            {trK("Speichern")}
           </Button>
           <Button type="button" variant="ghost" onClick={() => setNaming(false)}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
         </form>
       )}
-      <p className="text-xs text-[var(--ink-soft)]">Vorlagen speichern nur Einstellungen. Zeiträume wie „nächste 7 Tage“ gelten immer ab dem Tag der Erstellung.</p>
+      <p className="text-xs text-[var(--ink-soft)]">{trK("Vorlagen speichern nur Einstellungen. Zeiträume wie „nächste 7 Tage“ gelten immer ab dem Tag der Erstellung.")}</p>
     </div>
   );
 }

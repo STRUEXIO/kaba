@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 /*
  * 0.68: Welches Datum zeigt der Kalender? Frist (Standard), Start oder ein eigenes Datumsfeld des Boards.
  * Die Wahl ist eine persönliche Einstellung je Board und Konto auf diesem Gerät (`accountPref`).
@@ -17,7 +18,7 @@ export interface SourceOption {
 
 export function sourceOptions(fields: Pick<CustomField, 'id' | 'name' | 'type'>[]): SourceOption[] {
   return [
-    { value: 'due', label: 'Frist', noun: 'Frist' },
+    { value: 'due', label: trK("Frist"), noun: trK("Frist") },
     { value: 'start', label: 'Start', noun: 'Start' },
     ...fields.filter((f) => f.type === 'date').map((f) => ({ value: `field:${f.id}` as const, label: f.name, noun: `„${f.name}“` })),
   ];

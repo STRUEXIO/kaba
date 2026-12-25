@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, Pin, PinOff, Plus, Settings2, Star, Trash2, X } from 'lucide-react';
@@ -70,8 +71,8 @@ export function CustomFields({
   if (pinnedOnly)
     return (
       <Section
-        title="Eigene Felder"
-        aside={onShowAll ? <SectionAction onClick={onShowAll}>Alle Felder →</SectionAction> : undefined}
+        title={trK("Eigene Felder")}
+        aside={onShowAll ? <SectionAction onClick={onShowAll}>{trK("Alle Felder →")}</SectionAction> : undefined}
         bodyClass="grid grid-cols-1 gap-3 sm:grid-cols-2"
       >
         {fields.map((f) =>
@@ -92,17 +93,17 @@ export function CustomFields({
   return (
     <Section
       id={id}
-      title="Eigene Felder"
+      title={trK("Eigene Felder")}
       aside={
         canEdit ? (
           <SectionAction onClick={() => setManage(true)}>
-            <Settings2 size={15} aria-hidden /> {fields.length ? 'Felder verwalten' : 'Feld anlegen'}
+            <Settings2 size={15} aria-hidden /> {fields.length ? trK("Felder verwalten") : trK("Feld anlegen")}
           </SectionAction>
         ) : undefined
       }
     >
       {fields.length === 0 && (
-        <p className="text-sm text-[var(--ink-soft)]">Lege Felder wie Budget, Kunde, Ort oder Status für alle Karten dieses Boards an.</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Lege Felder wie Budget, Kunde, Ort oder Status für alle Karten dieses Boards an.")}</p>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {/* 0.89 (K4): jedes Feld ist ein Sprungziel für Handlungshinweise (`kd-feld-<id>`) */}
@@ -152,7 +153,7 @@ export function FieldInput({
   const commit = () => {
     if (draft === shown) return;
     if ((field.type === 'number' || field.type === 'currency') && draft.trim() && parseDecimal(draft) === null) {
-      toast.error(`„${draft}“ ist keine gültige Zahl.`);
+      toast.error(trK("„{0}“ ist keine gültige Zahl.", draft));
       setDraft(shown);
       return;
     }
@@ -183,7 +184,7 @@ export function FieldInput({
           {text('url', { inputMode: 'url', placeholder: 'https://' })}
           {typeof value === 'string' && (
             <a href={value} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-10 items-center rounded-lg px-2.5 text-sm text-accent-fg">
-              Öffnen
+              {trK("Öffnen")}
             </a>
           )}
         </div>
@@ -202,7 +203,7 @@ export function FieldInput({
     }
     case 'formula':
       return (
-        <p className="min-h-10 py-2 text-sm tabular-nums" title="Berechnet – ändert sich mit den Werten der Formel">
+        <p className="min-h-10 py-2 text-sm tabular-nums" title={trK("Berechnet – ändert sich mit den Werten der Formel")}>
           {typeof value === 'number' ? formatNumberOf(field, value) : <span className={cx('text-xs', gap?.startsWith('Rechenfehler') ? 'text-rose-600' : 'text-[var(--ink-soft)]')}>{gap ?? '–'}</span>}
         </p>
       );
@@ -237,7 +238,7 @@ export function FieldInput({
               type="button"
               role="radio"
               aria-checked={value === n}
-              aria-label={`${n} von 5`}
+              aria-label={trK("{0} von 5", n)}
               disabled={!canEdit}
               onClick={() => onChange(value === n ? null : n)}
               className="inline-flex size-10 items-center justify-center"
@@ -313,7 +314,7 @@ function FieldManager({ snapshot, open, onClose }: { snapshot: BoardSnapshot; op
   const pinnedCount = snapshot.fields.filter((f) => f.pinned).length;
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && (setEditing(null), onClose())} title="Eigene Felder" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && (setEditing(null), onClose())} title={trK("Eigene Felder")} side="center">
       {editing ? (
         <FieldForm
           field={editing === 'new' ? null : editing}
@@ -344,19 +345,19 @@ function FieldManager({ snapshot, open, onClose }: { snapshot: BoardSnapshot; op
                   <span className="block text-sm font-medium">{f.name}</span>
                   <span className="text-xs text-[var(--ink-soft)]">
                     {FIELD_TYPE_LABELS[f.type]}
-                    {f.showOnCard ? ' · auf der Karte sichtbar' : ''}
-                    {f.pinned ? ' · in der Übersicht angeheftet' : ''}
+                    {f.showOnCard ? (" " + trK("· auf der Karte sichtbar")) : ''}
+                    {f.pinned ? (" " + trK("· in der Übersicht angeheftet")) : ''}
                   </span>
                 </button>
                 <button
-                  aria-label={f.pinned ? `${f.name} in der Übersicht lösen` : `${f.name} in der Übersicht anheften`}
+                  aria-label={f.pinned ? trK("{0} in der Übersicht lösen", f.name) : trK("{0} in der Übersicht anheften", f.name)}
                   aria-pressed={f.pinned}
                   title={
                     f.pinned
-                      ? 'In der Übersicht angeheftet'
+                      ? trK("In der Übersicht angeheftet")
                       : pinnedCount >= MAX_PINNED_FIELDS
-                        ? `Höchstens ${MAX_PINNED_FIELDS} Felder lassen sich anheften`
-                        : 'In der Übersicht der Kartendetails anheften'
+                        ? trK("Höchstens {0} Felder lassen sich anheften", MAX_PINNED_FIELDS)
+                        : trK("In der Übersicht der Kartendetails anheften")
                   }
                   disabled={!f.pinned && pinnedCount >= MAX_PINNED_FIELDS}
                   className="inline-flex size-10 items-center justify-center rounded-lg text-[var(--ink-soft)] hover:bg-black/5 disabled:opacity-40"
@@ -365,8 +366,8 @@ function FieldManager({ snapshot, open, onClose }: { snapshot: BoardSnapshot; op
                   {f.pinned ? <Pin size={17} className="text-accent-fg" /> : <PinOff size={17} />}
                 </button>
                 <button
-                  aria-label={f.showOnCard ? `${f.name} auf der Karte ausblenden` : `${f.name} auf der Karte zeigen`}
-                  title={f.showOnCard ? 'Auf der Karte sichtbar' : 'Nur in den Details'}
+                  aria-label={f.showOnCard ? trK("{0} auf der Karte ausblenden", f.name) : trK("{0} auf der Karte zeigen", f.name)}
+                  title={f.showOnCard ? trK("Auf der Karte sichtbar") : trK("Nur in den Details")}
                   className="inline-flex size-10 items-center justify-center rounded-lg text-[var(--ink-soft)] hover:bg-black/5"
                   onClick={() => action.mutate(() => api.patch(`/api/fields/${f.id}`, { showOnCard: !f.showOnCard }))}
                 >
@@ -374,10 +375,10 @@ function FieldManager({ snapshot, open, onClose }: { snapshot: BoardSnapshot; op
                 </button>
                 {isOwner && (
                   <button
-                    aria-label={`${f.name} löschen`}
+                    aria-label={trK("{0} löschen", f.name)}
                     className="inline-flex size-10 items-center justify-center rounded-lg text-[var(--ink-soft)] hover:text-rose-600"
                     onClick={() => {
-                      if (window.confirm(`Feld „${f.name}“ und alle Werte darin löschen?`)) action.mutate(() => withFormConfirm((q) => api.del(`/api/fields/${f.id}${q}`)));
+                      if (window.confirm(trK("Feld „{0}“ und alle Werte darin löschen?", f.name))) action.mutate(() => withFormConfirm((q) => api.del(`/api/fields/${f.id}${q}`)));
                     }}
                   >
                     <Trash2 size={16} />
@@ -387,10 +388,10 @@ function FieldManager({ snapshot, open, onClose }: { snapshot: BoardSnapshot; op
             ))}
           </ul>
           <Button variant="primary" onClick={() => setEditing('new')}>
-            <Plus size={16} /> Neues Feld
+            <Plus size={16} /> {trK("Neues Feld")}
           </Button>
           <p className="text-xs text-[var(--ink-soft)]">
-            Angeheftete Felder (höchstens {MAX_PINNED_FIELDS}) stehen in den Kartendetails gleich unter „Übersicht“ – für alle in diesem Board.
+            {trK("Angeheftete Felder (höchstens")} {MAX_PINNED_FIELDS}{trK(") stehen in den Kartendetails gleich unter „Übersicht“ – für alle in diesem Board.")}
           </p>
         </div>
       )}
@@ -455,8 +456,8 @@ function FieldForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (!name.trim()) return;
-        if (hasOptions && !options.length) return toast.error('Bitte mindestens eine Auswahlmöglichkeit anlegen.');
-        if (type === 'formula' && !formula.expr) return toast.error(formula.error ?? 'Bitte eine Formel eingeben, z. B. [Ist] - [Plan].');
+        if (hasOptions && !options.length) return toast.error(trK("Bitte mindestens eine Auswahlmöglichkeit anlegen."));
+        if (type === 'formula' && !formula.expr) return toast.error(formula.error ?? trK("Bitte eine Formel eingeben, z. B. [Ist] - [Plan]."));
         const measure: FieldConfig = {
           aggregate: agg,
           ...(type === 'number' || (type === 'formula' && formulaResult === 'number') ? { unit: unit.trim() || null, decimals } : {}),
@@ -476,10 +477,10 @@ function FieldForm({
     >
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium">Name</span>
-        <input className={inputCls} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Budget, Kunde, Ort" />
+        <input className={inputCls} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={trK("z. B. Budget, Kunde, Ort")} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Typ</span>
+        <span className="font-medium">{trK("Typ")}</span>
         <select className={inputCls} value={type} disabled={!!field} onChange={(e) => setType(e.target.value as FieldType)}>
           {FIELD_TYPES.filter((t) => t !== 'approval' || isOwner || field?.type === 'approval').map((t) => (
             <option key={t} value={t}>
@@ -487,75 +488,75 @@ function FieldForm({
             </option>
           ))}
         </select>
-        {field && <span className="text-xs text-[var(--ink-soft)]">Der Typ lässt sich nachträglich nicht ändern.</span>}
+        {field && <span className="text-xs text-[var(--ink-soft)]">{trK("Der Typ lässt sich nachträglich nicht ändern.")}</span>}
         {type === 'approval' && !field && (
-          <span className="text-xs text-[var(--ink-soft)]">Eine Freigabe setzt man nicht von Hand: An der Karte gibt es „Freigeben“ und „Ablehnen“ – mit Person und Zeit im Verlauf.</span>
+          <span className="text-xs text-[var(--ink-soft)]">{trK("Eine Freigabe setzt man nicht von Hand: An der Karte gibt es „Freigeben“ und „Ablehnen“ – mit Person und Zeit im Verlauf.")}</span>
         )}
       </label>
       {type === 'formula' && (
         <div className="flex flex-col gap-2 rounded-xl border border-[var(--line)] p-3">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Formel</span>
+            <span className="font-medium">{trK("Formel")}</span>
             <input
               className={cx(inputCls, 'font-mono')}
               value={formulaText}
               onChange={(e) => setFormulaText(e.target.value)}
-              placeholder="z. B. [Ist] - [Plan] oder [Netto] * 1,19"
+              placeholder={trK("z. B. [Ist] - [Plan] oder [Netto] * 1,19")}
             />
           </label>
           {formula.error ? (
             <p className="text-xs text-rose-600">{formula.error}</p>
           ) : (
             <p className="text-xs text-[var(--ink-soft)]">
-              Felder in eckigen Klammern, Rechenzeichen + − * / und Klammern. Fehlt ein Wert, bleibt das Ergebnis leer. Zahlenfelder:{' '}
+              {trK("Felder in eckigen Klammern, Rechenzeichen + − * / und Klammern. Fehlt ein Wert, bleibt das Ergebnis leer. Zahlenfelder:")}{' '}
               {snapshot.fields
                 .filter((f) => isNumeric(f.type) && f.id !== field?.id)
                 .map((f) => `[${f.name}]`)
-                .join(', ') || '– noch keine –'}
+                .join(', ') || trK("– noch keine –")}
             </p>
           )}
           <label className="flex flex-col gap-1 text-sm">
-            Ergebnis
+            {trK("Ergebnis")}
             <select className={inputCls} value={formulaResult} onChange={(e) => setFormulaResult(e.target.value as 'number')}>
-              <option value="number">Zahl</option>
-              <option value="currency">Betrag</option>
+              <option value="number">{trK("Zahl")}</option>
+              <option value="currency">{trK("Betrag")}</option>
             </select>
           </label>
           {formulaResult === 'number' ? (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <label className="flex min-h-10 items-center gap-2">
                 <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={round !== null} onChange={(e) => setRound(e.target.checked ? (decimals ?? 0) : null)} />
-                Ergebnis vor dem Weiterrechnen runden auf
+                {trK("Ergebnis vor dem Weiterrechnen runden auf")}
               </label>
               {round !== null && (
-                <select aria-label="Runden auf Stellen" className={cx(inputCls, 'w-24')} value={round} onChange={(e) => setRound(Number(e.target.value))}>
+                <select aria-label={trK("Runden auf Stellen")} className={cx(inputCls, 'w-24')} value={round} onChange={(e) => setRound(Number(e.target.value))}>
                   {[0, 1, 2, 3, 4, 5, 6].map((d) => (
                     <option key={d} value={d}>
-                      {d} {d === 1 ? 'Stelle' : 'Stellen'}
+                      {d} {d === 1 ? trK("Stelle") : trK("Stellen")}
                     </option>
                   ))}
                 </select>
               )}
               <span className="w-full text-xs text-[var(--ink-soft)]">
-                Ohne Haken rechnet KaBa genau weiter; die Nachkommastellen unten ändern nur die Anzeige.
+                {trK("Ohne Haken rechnet KaBa genau weiter; die Nachkommastellen unten ändern nur die Anzeige.")}
               </span>
             </div>
           ) : (
-            <span className="text-xs text-[var(--ink-soft)]">Beträge rechnet KaBa auf den Cent genau (kaufmännisch gerundet).</span>
+            <span className="text-xs text-[var(--ink-soft)]">{trK("Beträge rechnet KaBa auf den Cent genau (kaufmännisch gerundet).")}</span>
           )}
         </div>
       )}
       {(type === 'number' || (type === 'formula' && formulaResult === 'number')) && (
         <div className="flex flex-wrap gap-2">
           <label className="flex flex-col gap-1 text-sm">
-            Einheit (optional)
-            <input className={cx(inputCls, 'w-32')} maxLength={12} value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="Std., km, Stück" />
+            {trK("Einheit (optional)")}
+            <input className={cx(inputCls, 'w-32')} maxLength={12} value={unit} onChange={(e) => setUnit(e.target.value)} placeholder={trK("Std., km, Stück")} />
           </label>
         </div>
       )}
       {(type === 'currency' || (type === 'formula' && formulaResult === 'currency')) && (
         <label className="flex flex-col gap-1 text-sm">
-          Währung
+          {trK("Währung")}
           <select className={cx(inputCls, 'w-32')} value={currency} onChange={(e) => setCurrency(e.target.value)}>
             {CURRENCIES.map((c) => (
               <option key={c} value={c}>
@@ -568,13 +569,13 @@ function FieldForm({
       {/* 0.86: Auswertung und Anzeige-Stellen unter „Weitere Einstellungen“ – Name, Typ, Einheit/Währung zuerst */}
       {(aggregateOptions(type).length > 0 || type === 'number' || (type === 'formula' && formulaResult === 'number')) && (
         <details className="rounded-xl border border-[var(--line)] px-3" open={agg !== null || decimals !== null}>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Weitere Einstellungen</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{trK("Weitere Einstellungen")}</summary>
           <div className="flex flex-col gap-3 pb-3">
             {(type === 'number' || (type === 'formula' && formulaResult === 'number')) && (
               <label className="flex flex-col gap-1 text-sm">
-                Nachkommastellen (Anzeige)
+                {trK("Nachkommastellen (Anzeige)")}
                 <select className={cx(inputCls, 'w-32')} value={decimals ?? ''} onChange={(e) => setDecimals(e.target.value === '' ? null : Number(e.target.value))}>
-                  <option value="">wie eingegeben</option>
+                  <option value="">{trK("wie eingegeben")}</option>
                   {[0, 1, 2, 3].map((d) => (
                     <option key={d} value={d}>
                       {d}
@@ -585,16 +586,16 @@ function FieldForm({
             )}
             {aggregateOptions(type).length > 0 && (
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Auswertung</span>
+              <span className="font-medium">{trK("Auswertung")}</span>
               <select className={inputCls} value={agg ?? ''} onChange={(e) => setAgg((e.target.value || null) as AggregateKind | null)}>
-                <option value="">keine</option>
+                <option value="">{trK("keine")}</option>
                 {aggregateOptions(type).map((k) => (
                   <option key={k} value={k}>
-                    {k === 'count' ? (type === 'checkbox' ? 'Anzahl angehakt' : 'Anzahl ausgefüllt') : AGGREGATE_LABEL[k]}
+                    {k === 'count' ? (type === 'checkbox' ? trK("Anzahl angehakt") : trK("Anzahl ausgefüllt")) : AGGREGATE_LABEL[k]}
                   </option>
                 ))}
               </select>
-              <span className="text-xs text-[var(--ink-soft)]">Erscheint im Spaltenkopf, in der Tabelle, in Zeilen und im PDF-Bericht – nur wenn Karten Werte haben.</span>
+              <span className="text-xs text-[var(--ink-soft)]">{trK("Erscheint im Spaltenkopf, in der Tabelle, in Zeilen und im PDF-Bericht – nur wenn Karten Werte haben.")}</span>
             </label>
             )}
           </div>
@@ -602,14 +603,14 @@ function FieldForm({
       )}
       {type === 'sequence' && (
         <div className="flex flex-col gap-2 rounded-xl border border-[var(--line)] p-3">
-          <p className="text-xs text-[var(--ink-soft)]">KaBa vergibt die Nummer beim Anlegen einer Karte – fortlaufend, ohne Lücken durch gleichzeitiges Anlegen. Ändern lässt sie sich nicht.</p>
+          <p className="text-xs text-[var(--ink-soft)]">{trK("KaBa vergibt die Nummer beim Anlegen einer Karte – fortlaufend, ohne Lücken durch gleichzeitiges Anlegen. Ändern lässt sie sich nicht.")}</p>
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-1 text-sm">
-              Präfix
+              {trK("Präfix")}
               <input className={cx(inputCls, 'w-36')} maxLength={20} value={sequence.prefix} onChange={(e) => setSequence({ ...sequence, prefix: e.target.value })} />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              Stellen
+              {trK("Stellen")}
               <input
                 className={cx(inputCls, 'w-20')}
                 type="number"
@@ -621,15 +622,15 @@ function FieldForm({
             </label>
             <span className="min-h-10 py-2 font-mono text-sm">→ {formatSequence(sequence, 1, new Date().getFullYear())}</span>
           </div>
-          <span className="text-xs text-[var(--ink-soft)]">{'{JJJJ}'} wird zum Jahr, {'{JJ}'} zu den letzten zwei Ziffern.</span>
+          <span className="text-xs text-[var(--ink-soft)]">{'{JJJJ}'} {trK("wird zum Jahr,")} {'{JJ}'} {trK("zu den letzten zwei Ziffern.")}</span>
           <label className="flex min-h-10 items-center gap-2 text-sm">
             <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={sequence.yearly} onChange={(e) => setSequence({ ...sequence, yearly: e.target.checked })} />
-            Jedes Jahr wieder bei 1 beginnen
+            {trK("Jedes Jahr wieder bei 1 beginnen")}
           </label>
           {!field && (
             <label className="flex min-h-10 items-center gap-2 text-sm">
               <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={backfill} onChange={(e) => setBackfill(e.target.checked)} />
-              Bestehende Karten jetzt nummerieren (in der Reihenfolge ihrer Anlage)
+              {trK("Bestehende Karten jetzt nummerieren (in der Reihenfolge ihrer Anlage)")}
             </label>
           )}
         </div>
@@ -638,18 +639,18 @@ function FieldForm({
         (isOwner ? (
           <ApprovalSettings snapshot={snapshot} selfId={field?.id ?? null} value={approval} onChange={setApproval} />
         ) : (
-          <p className="text-xs text-[var(--ink-soft)]">Wer freigeben darf, legen Besitzer*innen des Boards fest.</p>
+          <p className="text-xs text-[var(--ink-soft)]">{trK("Wer freigeben darf, legen Besitzer*innen des Boards fest.")}</p>
         ))}
       {hasOptions && (
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium">Auswahlmöglichkeiten</span>
+          <span className="text-sm font-medium">{trK("Auswahlmöglichkeiten")}</span>
           <ul className="flex flex-wrap gap-1.5">
             {options.map((o) => (
               <li key={o.id} className={cx('inline-flex min-h-9 items-center gap-1 rounded-lg pl-2.5 text-sm text-white', LABEL_BG[o.color])}>
                 {o.label}
                 <button
                   type="button"
-                  aria-label={`${o.label} entfernen`}
+                  aria-label={trK("{0} entfernen", o.label)}
                   className="inline-flex size-8 items-center justify-center"
                   onClick={() => setOptions(options.filter((x) => x.id !== o.id))}
                 >
@@ -662,7 +663,7 @@ function FieldForm({
             <input
               className={inputCls}
               value={optLabel}
-              placeholder="Neue Option …"
+              placeholder={trK("Neue Option …")}
               onChange={(e) => setOptLabel(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -671,7 +672,7 @@ function FieldForm({
                 }
               }}
             />
-            <Button type="button" onClick={addOption} aria-label="Option hinzufügen">
+            <Button type="button" onClick={addOption} aria-label={trK("Option hinzufügen")}>
               <Plus size={16} />
             </Button>
           </div>
@@ -679,7 +680,7 @@ function FieldForm({
       )}
       <label className="flex min-h-11 items-center gap-2.5 text-sm">
         <input type="checkbox" checked={showOnCard} onChange={(e) => setShowOnCard(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-        Auf der Kartenvorderseite zeigen
+        {trK("Auf der Kartenvorderseite zeigen")}
       </label>
       <label className={cx('flex min-h-11 items-center gap-2.5 text-sm', !canPin && 'opacity-60')}>
         <input
@@ -690,16 +691,16 @@ function FieldForm({
           className="size-5 accent-[var(--color-accent)]"
         />
         <span>
-          In den Kartendetails unter „Übersicht“ anheften
-          {!canPin && !pinned && <span className="block text-xs text-[var(--ink-soft)]">Es sind schon {MAX_PINNED_FIELDS} Felder angeheftet.</span>}
+          {trK("In den Kartendetails unter „Übersicht“ anheften")}
+          {!canPin && !pinned && <span className="block text-xs text-[var(--ink-soft)]">{trK("Es sind schon")} {MAX_PINNED_FIELDS} {trK("Felder angeheftet.")}</span>}
         </span>
       </label>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>
-          Abbrechen
+          {trK("Abbrechen")}
         </Button>
         <Button type="submit" variant="primary">
-          Speichern
+          {trK("Speichern")}
         </Button>
       </div>
     </form>

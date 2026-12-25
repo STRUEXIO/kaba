@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { and, eq } from 'drizzle-orm';
@@ -49,7 +50,7 @@ export const push = new Hono<AppEnv>()
     const user = c.get('user');
     const delivered = await pushToUser(user.id, {
       title: 'KaBa: Test-Benachrichtigung',
-      body: 'Push funktioniert auf diesem Gerät.',
+      body: trK("Push funktioniert auf diesem Gerät."),
       url: '/profil',
       tag: 'test',
     });

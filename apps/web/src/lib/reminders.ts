@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../locale';
 import { useQuery } from '@tanstack/react-query';
 import type { ReminderRule, ReminderRun } from '@kaba/shared';
 import { api } from './api';
@@ -59,11 +60,11 @@ export function snoozeChoices(now = new Date()): { label: string; at: Date }[] {
   monday.setDate(now.getDate() + ((8 - now.getDay()) % 7 || 7));
   monday.setHours(9, 0, 0, 0);
   return [
-    { label: 'In 1 Stunde', at: inHour },
-    { label: 'Morgen, 9:00', at: tomorrow },
-    { label: 'Nächsten Montag, 9:00', at: monday },
+    { label: trK("In 1 Stunde"), at: inHour },
+    { label: trK("Morgen, 9:00"), at: tomorrow },
+    { label: trK("Nächsten Montag, 9:00"), at: monday },
   ];
 }
 
-const fmt = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmt = new Intl.DateTimeFormat(uiRegion(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 export const formatWhen = (iso: string) => fmt.format(new Date(iso));

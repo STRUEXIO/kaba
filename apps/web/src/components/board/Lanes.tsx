@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useMemo, useRef } from 'react';
 import { ChevronDown, ChevronRight, Flag, Tag, UserRound } from 'lucide-react';
 import { aggregate, formatAggregate, laneChange, laneKeyOf, buildLanes, type BoardSnapshot, type CardSummary, type Column, type Lane, type LaneMode, type Member } from '@kaba/shared';
@@ -116,7 +117,7 @@ function LaneCell({ p, layout, boardId, canEdit, onCreated }: { p: LaneCellProps
       <FileDropHint count={drop.over} />
       {children}
       {cards.length === 0 && (
-        <div className="flex min-h-12 items-center justify-center rounded-xl border-2 border-dashed border-[var(--line)] text-xs text-[var(--ink-soft)]">Hierher ziehen</div>
+        <div className="flex min-h-12 items-center justify-center rounded-xl border-2 border-dashed border-[var(--line)] text-xs text-[var(--ink-soft)]">{trK("Hierher ziehen")}</div>
       )}
       {canEdit && <AddCard boardId={boardId} columnId={column.id} compact onCreated={onCreated} />}
     </div>

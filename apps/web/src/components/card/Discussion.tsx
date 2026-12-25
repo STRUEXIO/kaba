@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileIcon } from './FileIcon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,8 +25,8 @@ function when(iso: string) {
   const d = new Date(iso);
   const sameDay = d.toDateString() === new Date().toDateString();
   return sameDay
-    ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    ? d.toLocaleTimeString(uiRegion(), { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleString(uiRegion(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 /** Kommentartext mit hervorgehobenen @Erwähnungen und klickbaren Links */
@@ -76,20 +77,20 @@ export function CommentsPanel({
 
   return (
     <Section
-      title="Kommentare"
+      title={trK("Kommentare")}
       aside={
         <button
           type="button"
           className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm text-[var(--ink-soft)] hover:bg-black/5 hover:text-[var(--ink)] sm:min-h-9 dark:hover:bg-white/5"
           aria-pressed={watching}
-          title={watching ? 'Du bekommst eine Benachrichtigung bei neuen Kommentaren zu dieser Karte' : 'Bei neuen Kommentaren zu dieser Karte benachrichtigen'}
+          title={watching ? trK("Du bekommst eine Benachrichtigung bei neuen Kommentaren zu dieser Karte") : trK("Bei neuen Kommentaren zu dieser Karte benachrichtigen")}
           onClick={async () => {
             await api.put(`/api/cards/${cardId}/watch`, { watching: !watching });
             qc.setQueryData<CommentsData>(['comments', cardId], (d) => (d ? { ...d, watching: !watching } : d));
           }}
         >
           {watching ? <Bell size={15} /> : <BellOff size={15} />}
-          {watching ? 'Benachrichtigungen an' : 'Benachrichtigungen aus'}
+          {watching ? trK("Benachrichtigungen an") : trK("Benachrichtigungen aus")}
         </button>
       }
     >
@@ -102,7 +103,7 @@ export function CommentsPanel({
 /** Reiter „Verlauf“: wer hat wann was geändert (auch Automationen) */
 export function HistoryPanel({ cardId, snapshot }: { cardId: string; snapshot: BoardSnapshot }) {
   return (
-    <Section title="Verlauf">
+    <Section title={trK("Verlauf")}>
       <ActivityList cardId={cardId} snapshot={snapshot} />
     </Section>
   );
@@ -163,7 +164,7 @@ function Comments({
 
   return (
     <div className="flex flex-col gap-4">
-      {comments.length === 0 && <p className="text-sm text-[var(--ink-soft)]">Noch keine Kommentare.</p>}
+      {comments.length === 0 && <p className="text-sm text-[var(--ink-soft)]">{trK("Noch keine Kommentare.")}</p>}
       <ul className="flex flex-col gap-4">
         {[...comments].reverse().map((c) => {
           const author = c.authorId ? byId.get(c.authorId) : undefined;
@@ -175,15 +176,15 @@ function Comments({
               id={`comment-${c.id}`}
               className={cx('flex scroll-mt-32 gap-2.5 rounded-xl', c.id === highlightId && 'bg-accent-soft/60 p-2 ring-2 ring-accent/40')}
             >
-              <Avatar user={author ?? { name: 'Ehemaliges Mitglied' }} size={30} />
+              <Avatar user={author ?? { name: trK("Ehemaliges Mitglied") }} size={30} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
-                  {author ? <PersonName id={author.id} name={author.name} className="text-sm font-semibold" /> : <span className="text-sm font-semibold">Ehemaliges Mitglied</span>}
+                  {author ? <PersonName id={author.id} name={author.name} className="text-sm font-semibold" /> : <span className="text-sm font-semibold">{trK("Ehemaliges Mitglied")}</span>}
                   <span className="text-xs text-[var(--ink-soft)]">
                     {when(c.createdAt)}
                     {c.editedAt && ' · bearbeitet'}
                   </span>
-                  {pendingComment(c) && <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Wartet auf Verbindung</span>}
+                  {pendingComment(c) && <span className="text-xs font-medium text-amber-700 dark:text-amber-400">{trK("Wartet auf Verbindung")}</span>}
                 </div>
                 {editing === c.id ? (
                   <div className="mt-1">
@@ -191,7 +192,7 @@ function Comments({
                       initial={c.format === 2 ? c.body : toHtml(c.body)}
                       members={members}
                       meId={me?.id}
-                      label="Kommentar bearbeiten"
+                      label={trK("Kommentar bearbeiten")}
                       autoFocus
                       onChange={setEditHtml}
                       onSubmit={() => void saveEdit(c)}
@@ -199,10 +200,10 @@ function Comments({
                       footer={
                         <>
                           <Button size="sm" variant="ghost" type="button" onClick={() => setEditing(null)}>
-                            Abbrechen
+                            {trK("Abbrechen")}
                           </Button>
                           <Button size="sm" variant="primary" type="button" onClick={() => void saveEdit(c)} disabled={isEmptyCommentBody(editHtml, 2) && !c.attachments.length}>
-                            Speichern
+                            {trK("Speichern")}
                           </Button>
                         </>
                       }
@@ -225,19 +226,19 @@ function Comments({
                         setEditHtml(c.format === 2 ? c.body : toHtml(c.body));
                       }}
                     >
-                      <Pencil size={12} /> Bearbeiten
+                      <Pencil size={12} /> {trK("Bearbeiten")}
                     </button>
                     <button
                       className="inline-flex min-h-8 items-center gap-1 hover:text-rose-600"
                       onClick={async () => {
                         const n = c.attachments.length;
-                        const msg = n ? `Kommentar löschen? ${n === 1 ? 'Die angehängte Datei wird' : `Die ${n} angehängten Dateien werden`} ebenfalls gelöscht.` : 'Kommentar löschen?';
+                        const msg = n ? trK("Kommentar löschen? {0} ebenfalls gelöscht.", n === 1 ? trK("Die angehängte Datei wird") : trK("Die {0} angehängten Dateien werden", n)) : trK("Kommentar löschen?");
                         if (!window.confirm(msg)) return;
                         await api.del(`/api/comments/${c.id}`);
                         refresh();
                       }}
                     >
-                      <Trash2 size={12} /> Löschen
+                      <Trash2 size={12} /> {trK("Löschen")}
                     </button>
                   </div>
                 )}
@@ -263,13 +264,13 @@ function CommentFiles({ files, onOpen }: { files: Attachment[]; onOpen: (id: str
   return (
     <>
       {images.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="Bilder">
+        <ul className="flex flex-wrap gap-2" aria-label={trK("Bilder")}>
           {images.map((a) => (
             <li key={a.id}>
               <button
                 type="button"
                 onClick={() => onOpen(a.id)}
-                aria-label={`Bild ansehen: ${a.filename}`}
+                aria-label={trK("Bild ansehen: {0}", a.filename)}
                 className="block cursor-zoom-in overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--panel)]"
               >
                 <img
@@ -285,7 +286,7 @@ function CommentFiles({ files, onOpen }: { files: Attachment[]; onOpen: (id: str
         </ul>
       )}
       {others.length > 0 && (
-        <ul className="flex flex-col gap-1" aria-label="Dateien">
+        <ul className="flex flex-col gap-1" aria-label={trK("Dateien")}>
           {others.map((a) => (
             <li key={a.id} className="flex items-center gap-2 rounded-lg bg-[var(--panel)] py-1 pr-1 pl-2 ring-1 ring-[var(--line)]">
               <FileText size={18} className="shrink-0 text-[var(--ink-soft)]" aria-hidden />
@@ -296,8 +297,8 @@ function CommentFiles({ files, onOpen }: { files: Attachment[]; onOpen: (id: str
               <a
                 href={`/api/files/${a.id}/download`}
                 className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10"
-                aria-label={`${a.filename} herunterladen`}
-                title="Herunterladen"
+                aria-label={trK("{0} herunterladen", a.filename)}
+                title={trK("Herunterladen")}
               >
                 <Download size={16} />
               </a>
@@ -339,8 +340,8 @@ function Composer({ cardId, members, onSent }: { cardId: string; members: Member
   const submit = async () => {
     const d = readCommentDraft(cardId);
     const files = d.files.filter((f) => f.status === 'done' && f.attachment);
-    if (d.files.some((f) => f.status === 'uploading')) return setError('Bitte warte, bis alle Dateien hochgeladen sind.');
-    if (d.files.some((f) => f.status === 'failed')) return setError('Eine Datei fehlt noch. Versuche sie erneut oder entferne sie.');
+    if (d.files.some((f) => f.status === 'uploading')) return setError(trK("Bitte warte, bis alle Dateien hochgeladen sind."));
+    if (d.files.some((f) => f.status === 'failed')) return setError(trK("Eine Datei fehlt noch. Versuche sie erneut oder entferne sie."));
     const text = !isEmptyCommentBody(d.html, 2);
     if ((!text && !files.length) || busy) return;
     setBusy(true);
@@ -351,7 +352,7 @@ function Composer({ cardId, members, onSent }: { cardId: string; members: Member
     try {
       // Nur Text geht auch ohne Verbindung (0.45): wird gesendet, sobald KaBa wieder online ist
       if (!files.length && boardId) {
-        const queued = await sendOrQueue(cardId, send, { kind: 'comment', boardId, cardId, clientId: d.clientId, body }, 'Kommentar');
+        const queued = await sendOrQueue(cardId, send, { kind: 'comment', boardId, cardId, clientId: d.clientId, body }, trK("Kommentar"));
         if (queued) {
           const pending = { id: `wartet-${d.clientId}`, cardId, authorId: me?.id ?? null, body, format: 2, mentionIds: [], attachments: [], createdAt: new Date().toISOString(), editedAt: null, pending: true } as Comment;
           qc.setQueryData<CommentsData>(['comments', cardId], (x) => (x ? { ...x, comments: [...x.comments, pending] } : x));
@@ -361,7 +362,7 @@ function Composer({ cardId, members, onSent }: { cardId: string; members: Member
       ed.current?.clear();
       onSent();
     } catch (err) {
-      setError(`Kommentar nicht gesendet: ${(err as Error).message}. Dein Entwurf bleibt erhalten.`);
+      setError(trK("Kommentar nicht gesendet: {0}. Dein Entwurf bleibt erhalten.", (err as Error).message));
     } finally {
       setBusy(false);
     }
@@ -374,7 +375,7 @@ function Composer({ cardId, members, onSent }: { cardId: string; members: Member
         initial={initial.current}
         members={members}
         meId={me?.id}
-        label="Kommentar"
+        label={trK("Kommentar")}
         onChange={(html) => setCommentHtml(cardId, html)}
         onSubmit={() => void submit()}
         onFiles={(files) => {
@@ -383,17 +384,17 @@ function Composer({ cardId, members, onSent }: { cardId: string; members: Member
         }}
         footer={
           <>
-            <span className="hidden text-xs text-[var(--ink-soft)] sm:inline @max-xl:hidden">{mac ? '⌘' : 'Strg'}+Enter</span>
-            <Button variant="primary" size="sm" onClick={() => void submit()} disabled={!canSend} aria-label="Kommentar senden" className="h-9 sm:h-8">
+            <span className="hidden text-xs text-[var(--ink-soft)] sm:inline @max-xl:hidden">{mac ? '⌘' : trK("Strg")}+Enter</span>
+            <Button variant="primary" size="sm" onClick={() => void submit()} disabled={!canSend} aria-label={trK("Kommentar senden")} className="h-9 sm:h-8">
               {busy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Send size={15} aria-hidden />}
-              Senden
+              {trK("Senden")}
             </Button>
           </>
         }
       />
       {draft.files.length > 0 && <DraftFiles cardId={cardId} files={draft.files} />}
       <p className="sr-only" role="status">
-        {uploading ? `${uploading} ${uploading === 1 ? 'Datei wird' : 'Dateien werden'} hochgeladen` : ''}
+        {uploading ? trK("{0} {1} hochgeladen", uploading, uploading === 1 ? trK("Datei wird") : trK("Dateien werden")) : ''}
       </p>
       {error && (
         <p className="text-sm text-rose-600" role="alert">
@@ -407,7 +408,7 @@ function Composer({ cardId, members, onSent }: { cardId: string; members: Member
 /** Dateien im Entwurf: Fortschritt, Fehler mit „Erneut versuchen“, Entfernen */
 function DraftFiles({ cardId, files }: { cardId: string; files: DraftFile[] }) {
   return (
-    <ul className="flex flex-col gap-1.5" aria-label="Anhänge des Kommentars">
+    <ul className="flex flex-col gap-1.5" aria-label={trK("Anhänge des Kommentars")}>
       {files.map((f) => (
         <DraftFileRow key={f.key} cardId={cardId} f={f} />
       ))}
@@ -431,21 +432,21 @@ function DraftFileRow({ cardId, f }: { cardId: string; f: DraftFile }) {
         <p className="truncate text-sm font-medium">{f.name}</p>
         {f.status === 'uploading' && (
           <div className="flex items-center gap-2">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10" role="progressbar" aria-label={`${f.name} wird hochgeladen`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((p ?? 0) * 100)}>
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10" role="progressbar" aria-label={trK("{0} wird hochgeladen", f.name)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((p ?? 0) * 100)}>
               <div className="h-full bg-accent transition-[width]" style={{ width: `${Math.round((p ?? 0) * 100)}%` }} />
             </div>
             <span className="text-xs text-[var(--ink-soft)] tabular-nums">{Math.round((p ?? 0) * 100)} %</span>
           </div>
         )}
-        {f.status === 'failed' && <p className="text-xs text-rose-700 dark:text-rose-300">{f.error ?? 'Hochladen fehlgeschlagen'}</p>}
+        {f.status === 'failed' && <p className="text-xs text-rose-700 dark:text-rose-300">{f.error ?? trK("Hochladen fehlgeschlagen")}</p>}
         {f.status === 'done' && <p className="text-xs text-[var(--ink-soft)]">{formatSize(f.size)}</p>}
       </div>
       {f.status === 'failed' && canRetry(f.key) && (
         <Button size="sm" variant="ghost" onClick={() => retryCommentFile(cardId, f.key)}>
-          <RotateCw size={14} aria-hidden /> Erneut versuchen
+          <RotateCw size={14} aria-hidden /> {trK("Erneut versuchen")}
         </Button>
       )}
-      <IconButton label={f.status === 'uploading' ? `Hochladen von ${f.name} abbrechen` : `${f.name} entfernen`} onClick={() => removeCommentFile(cardId, f.key)} className="size-9">
+      <IconButton label={f.status === 'uploading' ? trK("Hochladen von {0} abbrechen", f.name) : trK("{0} entfernen", f.name)} onClick={() => removeCommentFile(cardId, f.key)} className="size-9">
         <X size={16} />
       </IconButton>
     </li>
@@ -463,98 +464,98 @@ function ActivityList({ cardId, snapshot }: { cardId: string; snapshot: BoardSna
     const d = a.data;
     switch (a.type) {
       case 'created':
-        if (d.form) return `Über Formular „${d.form}“ eingegangen (${d.number}) – in „${d.column}“`;
-        if (d.recurring) return `hat das nächste Vorkommen der Serie in „${d.column}“ angelegt${typeof d.occurrence === 'string' ? ` (${formatDateDe(d.occurrence)})` : ''}`;
-        if (d.from) return `hat die Karte als Folgekarte von „${d.from}“${d.fromBoard ? ` (Board „${d.fromBoard}“)` : ''} in „${d.column}“ angelegt`;
-        return d.source ? `hat die Karte aus ${d.source} übernommen („${d.column}“)` : `hat die Karte in „${d.column}“ angelegt`;
+        if (d.form) return trK("Über Formular „{0}“ eingegangen ({1}) – in „{2}“", d.form, d.number, d.column);
+        if (d.recurring) return trK("hat das nächste Vorkommen der Serie in „{0}“ angelegt{1}", d.column, typeof d.occurrence === 'string' ? ` (${formatDateDe(d.occurrence)})` : '');
+        if (d.from) return trK("hat die Karte als Folgekarte von „{0}“{1} in „{2}“ angelegt", d.from, d.fromBoard ? (" " + trK("(Board „{0}“)", d.fromBoard)) : '', d.column);
+        return d.source ? trK("hat die Karte aus {0} übernommen („{1}“)", d.source, d.column) : trK("hat die Karte in „{0}“ angelegt", d.column);
       case 'moved':
-        return `hat die Karte von „${d.from}“ nach „${d.to}“ verschoben`;
+        return trK("hat die Karte von „{0}“ nach „{1}“ verschoben", d.from, d.to);
       case 'completed':
-        return 'hat die Karte als erledigt markiert';
+        return trK("hat die Karte als erledigt markiert");
       case 'reopened':
-        return 'hat die Karte wieder geöffnet';
+        return trK("hat die Karte wieder geöffnet");
       case 'due':
-        return d.dueAt ? `hat die Frist auf ${formatDue(String(d.dueAt), !!d.hasTime)} gesetzt` : 'hat die Frist entfernt';
+        return d.dueAt ? trK("hat die Frist auf {0} gesetzt", formatDue(String(d.dueAt), !!d.hasTime)) : trK("hat die Frist entfernt");
       case 'assigned':
-        return `hat ${name(d.userId)} zugewiesen`;
+        return trK("hat {0} zugewiesen", name(d.userId));
       case 'unassigned':
-        return `hat ${name(d.userId)} entfernt`;
+        return trK("hat {0} entfernt", name(d.userId));
       case 'attachment':
-        return `hat „${d.filename}“ angehängt`;
+        return trK("hat „{0}“ angehängt", d.filename);
       case 'blocked':
-        return `hat die Karte als blockiert markiert${d.reason ? `: ${d.reason}` : ''}`;
+        return trK("hat die Karte als blockiert markiert{0}", d.reason ? `: ${d.reason}` : '');
       case 'unblocked':
-        return 'hat die Blockade aufgehoben';
+        return trK("hat die Blockade aufgehoben");
       case 'archived':
-        return d.reason ? `hat die Karte archiviert (${d.reason})` : 'hat die Karte archiviert';
+        return d.reason ? trK("hat die Karte archiviert ({0})", d.reason) : trK("hat die Karte archiviert");
       case 'restored':
-        return 'hat die Karte wiederhergestellt';
+        return trK("hat die Karte wiederhergestellt");
       case 'renamed':
-        return `hat den Titel geändert (vorher „${d.from}“)`;
+        return trK("hat den Titel geändert (vorher „{0}“)", d.from);
       case 'owner':
-        return d.userId ? `hat ${name(d.userId)} als hauptverantwortlich festgelegt` : 'hat die Hauptverantwortung aufgehoben';
+        return d.userId ? trK("hat {0} als hauptverantwortlich festgelegt", name(d.userId)) : trK("hat die Hauptverantwortung aufgehoben");
       case 'automation':
-        return `wurde ausgeführt${Array.isArray(d.actions) && d.actions.length ? `: ${(d.actions as string[]).join(', ')}` : ''}`;
+        return trK("wurde ausgeführt{0}", Array.isArray(d.actions) && d.actions.length ? `: ${(d.actions as string[]).join(', ')}` : '');
       case 'dependency': {
         const q = (x: unknown) => (Array.isArray(x) ? (x as string[]).map((t) => `„${t}“`).join(', ') : '');
-        const parts = [q(d.added) && `wartet jetzt auf ${q(d.added)}`, q(d.removed) && `wartet nicht mehr auf ${q(d.removed)}`].filter(Boolean);
-        return `hat Abhängigkeiten geändert: ${parts.join('; ')}`;
+        const parts = [q(d.added) && trK("wartet jetzt auf {0}", q(d.added)), q(d.removed) && trK("wartet nicht mehr auf {0}", q(d.removed))].filter(Boolean);
+        return trK("hat Abhängigkeiten geändert: {0}", parts.join('; '));
       }
       case 'series':
-        return d.action === 'created' ? 'hat eine Wiederholung eingerichtet' : 'hat die Wiederholung geändert';
+        return d.action === 'created' ? trK("hat eine Wiederholung eingerichtet") : trK("hat die Wiederholung geändert");
       case 'field': {
         // 0.79: Feldänderung mit Wert (Feld kann inzwischen umbenannt oder gelöscht sein)
         const f = snapshot.fields.find((x) => x.id === d.fieldId);
         if (d.type === 'approval') {
           // 0.80: Freigabe – Entscheidung, Grund, Verfall
-          const n = `„${f?.name ?? String(d.name ?? 'Freigabe')}“`;
+          const n = `„${f?.name ?? String(d.name ?? trK("Freigabe"))}“`;
           const to = d.to as { status?: string; by?: unknown[]; need?: number } | null;
           switch (d.decision) {
             case 'approve':
-              return to?.status === 'partial' ? `hat ${n} freigegeben (${to.by?.length ?? 1} von ${to.need ?? 2})` : `hat ${n} freigegeben`;
+              return to?.status === 'partial' ? trK("hat {0} freigegeben ({1} von {2})", n, to.by?.length ?? 1, to.need ?? 2) : trK("hat {0} freigegeben", n);
             case 'reject':
-              return `hat ${n} abgelehnt${d.reason ? `: ${d.reason}` : ''}`;
+              return trK("hat {0} abgelehnt{1}", n, d.reason ? `: ${d.reason}` : '');
             case 'withdraw':
-              return `hat die eigene Entscheidung bei ${n} zurückgezogen`;
+              return trK("hat die eigene Entscheidung bei {0} zurückgezogen", n);
             case 'reset':
-              return `hat ${n} zurückgesetzt`;
+              return trK("hat {0} zurückgesetzt", n);
             case 'expired':
-              return `${n} ist verfallen, weil ${d.reason}`;
+              return trK("{0} ist verfallen, weil {1}", n, d.reason);
           }
         }
         const shown = (v: unknown) => (v === null || v === undefined || v === '' ? null : f ? formatFieldValue(f, v, byId) : String(v));
         const to = shown(d.to);
-        const name = f?.name ?? String(d.name ?? 'Feld');
-        return to ? `hat „${name}“ auf ${to} gesetzt` : `hat „${name}“ geleert`;
+        const name = f?.name ?? String(d.name ?? trK("Feld"));
+        return to ? trK("hat „{0}“ auf {1} gesetzt", name, to) : trK("hat „{0}“ geleert", name);
       }
       case 'gateOverride':
-        return `hat die verbindliche Regel von „${d.column}“ übergangen – Begründung: ${d.reason}`;
+        return trK("hat die verbindliche Regel von „{0}“ übergangen – Begründung: {1}", d.column, d.reason);
       case 'relation':
-        return d.added ? `hat einen Zusammenhang angelegt: ${d.added}` : `hat einen Zusammenhang gelöst: ${d.removed}`;
+        return d.added ? trK("hat einen Zusammenhang angelegt: {0}", d.added) : trK("hat einen Zusammenhang gelöst: {0}", d.removed);
       case 'relevance':
-        return d.relevance ? `hat „${d.filename}“ als ${d.relevance} eingeordnet` : `hat die Einordnung von „${d.filename}“ entfernt`;
+        return d.relevance ? trK("hat „{0}“ als {1} eingeordnet", d.filename, d.relevance) : trK("hat die Einordnung von „{0}“ entfernt", d.filename);
       case 'participation': {
         // 0.90 (K3): Name live aus dem Board – gelöschte Personen erscheinen ohne Namen
         const p = typeof d.participantId === 'string' ? snapshot.participants?.find((x) => x.id === d.participantId) : undefined;
-        const who = p ? `„${p.organization ? `${p.name} (${p.organization})` : p.name}“` : d.participantId ? 'eine nicht mehr vorhandene Person' : null;
+        const who = p ? `„${p.organization ? `${p.name} (${p.organization})` : p.name}“` : d.participantId ? trK("eine nicht mehr vorhandene Person") : null;
         const role = `„${d.role}“`;
         switch (d.action) {
           case 'added':
-            return who ? `hat ${who} als ${role} beteiligt` : `hat den offenen Rollenplatz ${role} angelegt`;
+            return who ? trK("hat {0} als {1} beteiligt", who, role) : trK("hat den offenen Rollenplatz {0} angelegt", role);
           case 'assigned':
-            return `hat ${who ?? 'jemanden'} dem Rollenplatz ${role} zugeordnet`;
+            return trK("hat {0} dem Rollenplatz {1} zugeordnet", who ?? 'jemanden', role);
           case 'changed':
-            return `hat die Beteiligung ${role}${who ? ` (${who})` : ''} geändert`;
+            return trK("hat die Beteiligung {0}{1} geändert", role, who ? ` (${who})` : '');
           default:
-            return d.person ? `hat die Beteiligung ${role} entfernt (Person gelöscht)` : `hat die Beteiligung ${role}${who ? ` (${who})` : ''} entfernt`;
+            return d.person ? trK("hat die Beteiligung {0} entfernt (Person gelöscht)", role) : trK("hat die Beteiligung {0}{1} entfernt", role, who ? ` (${who})` : '');
         }
       }
       default:
-        return 'hat die Karte geändert';
+        return trK("hat die Karte geändert");
     }
   };
   if (!data) return null;
-  if (!data.length) return <p className="text-sm text-[var(--ink-soft)]">Noch keine Änderungen.</p>;
+  if (!data.length) return <p className="text-sm text-[var(--ink-soft)]">{trK("Noch keine Änderungen.")}</p>;
   return (
     <ol className="flex flex-col gap-3">
       {data.map((a) => {
@@ -563,7 +564,7 @@ function ActivityList({ cardId, snapshot }: { cardId: string; snapshot: BoardSna
         const fromForm = (a.type === 'created' && !!a.data.form) || (a.type === 'automation' && String(a.data.name ?? '').startsWith('Formular'));
         const via = fromForm ? null : typeof a.data.via === 'string' ? a.data.via : a.type === 'automation' ? String(a.data.name ?? '') : null;
         const expired = a.type === 'field' && a.data.decision === 'expired';
-        const who = fromForm || expired ? '' : via !== null ? `Automation „${via}“` : (actor?.name ?? 'Jemand');
+        const who = fromForm || expired ? '' : via !== null ? trK("Automation „{0}“", via) : (actor?.name ?? trK("Jemand"));
         return (
           <li key={a.id} className="flex gap-2.5 text-sm">
             {fromForm ? (

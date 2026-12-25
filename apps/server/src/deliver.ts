@@ -1,3 +1,6 @@
+import { uiRegion } from '@kaba/shared';
+import { requestLanguage } from './language.js';
+import { trK } from './locale.js';
 import webpush from 'web-push';
 import { and, eq, gt, inArray, isNull, sql as dsql } from 'drizzle-orm';
 import { cardPath, inQuietHours, localClock, notifyPrefsOf, EMAIL_DELAY_MIN, type NotificationType, type NotifyPrefs } from '@kaba/shared';
@@ -14,15 +17,15 @@ import { decryptSecret, encryptSecret, getSetting, setSetting } from './settings
  */
 
 const SUBJECT: Record<NotificationType, (actor: string, card: string) => string> = {
-  assigned: (a, c) => `${a} hat dir „${c}“ zugewiesen`,
-  mentioned: (a, c) => `${a} hat dich bei „${c}“ erwähnt`,
-  comment: (a, c) => `${a} hat „${c}“ kommentiert`,
-  invited: (a, c) => `${a} hat dich zum Board „${c}“ hinzugefügt`,
-  automation: (_a, c) => `Hinweis zu „${c}“`,
-  due: (_a, c) => `Frist läuft ab: „${c}“`,
-  reminder: (_a, c) => `Erinnerung: „${c}“`,
-  handover: (_a, c) => `Kann beginnen: „${c}“`,
-  form: (_a, c) => `Neue Einsendung: „${c}“`,
+  assigned: (a, c) => trK("{0} hat dir „{1}“ zugewiesen", a, c),
+  mentioned: (a, c) => trK("{0} hat dich bei „{1}“ erwähnt", a, c),
+  comment: (a, c) => trK("{0} hat „{1}“ kommentiert", a, c),
+  invited: (a, c) => trK("{0} hat dich zum Board „{1}“ hinzugefügt", a, c),
+  automation: (_a, c) => trK("Hinweis zu „{0}“", c),
+  due: (_a, c) => trK("Frist läuft ab: „{0}“", c),
+  reminder: (_a, c) => trK("Erinnerung: „{0}“", c),
+  handover: (_a, c) => trK("Kann beginnen: „{0}“", c),
+  form: (_a, c) => trK("Neue Einsendung: „{0}“", c),
 };
 
 interface Row {
@@ -94,14 +97,14 @@ const linkOf = (r: Pick<Row, 'boardId' | 'cardId' | 'commentId'>) =>
 
 function headline(r: Row) {
   const target = r.type === 'invited' ? (r.boardTitle ?? '') : (r.cardTitle ?? r.boardTitle ?? '');
-  return SUBJECT[r.type](r.actorName ?? 'Jemand', target);
+  return SUBJECT[r.type](r.actorName ?? trK("Jemand"), target);
 }
 
 function dueText(r: Row): string | null {
   if (r.type !== 'due' || !r.dueAt) return null;
   return r.dueHasTime
-    ? r.dueAt.toLocaleString('de-DE', { timeZone: config.timeZone, dateStyle: 'medium', timeStyle: 'short' })
-    : r.dueAt.toLocaleDateString('de-DE', { timeZone: 'UTC', dateStyle: 'medium' });
+    ? r.dueAt.toLocaleString(uiRegion(), { timeZone: config.timeZone, dateStyle: 'medium', timeStyle: 'short' })
+    : r.dueAt.toLocaleDateString(uiRegion(), { timeZone: 'UTC', dateStyle: 'medium' });
 }
 
 /* ---------- Push ---------- */
@@ -158,7 +161,7 @@ export async function pushToUser(userId: string, payload: PushPayload): Promise<
     } catch (err) {
       const status = (err as { statusCode?: number }).statusCode;
       if (status === 404 || status === 410) await db.delete(schema.pushSubscription).where(eq(schema.pushSubscription.id, s.id));
-      else console.warn('Push fehlgeschlagen', status ?? (err as Error).message);
+      else console.warn(trK("Push fehlgeschlagen"), status ?? (err as Error).message);
     }
   }
   return delivered;
@@ -186,13 +189,13 @@ export async function pushNotification(id: number): Promise<void> {
     }
     return;
   }
-  await sendPush(r);
+  await requestLanguage.run(prefs.language ?? 'de', () => sendPush(r));
 }
 
 /** Push einer aufgeschobenen Meldung (schon beansprucht, Ruhezeit vorbei) */
 export async function pushNow(id: number): Promise<void> {
   const [r] = await rows(and(eq(schema.notification.id, id)));
-  if (r) await sendPush(r);
+  if (r) await sendDeferredBundle(r.userId, [r]);
 }
 
 /**
@@ -219,9 +222,15 @@ export async function deferredPushRows(ids: number[], now = new Date()): Promise
 }
 
 export async function sendDeferredBundle(userId: string, list: Row[]): Promise<void> {
+  const [user] = await db.select({ prefs: schema.user.prefs }).from(schema.user).where(eq(schema.user.id, userId));
+  if (!user) return;
+  return requestLanguage.run(notifyPrefsOf(user.prefs).language ?? 'de', () => sendBundle(userId, list));
+}
+
+async function sendBundle(userId: string, list: Row[]) {
   if (list.length === 1) return sendPush(list[0]!);
   await pushToUser(userId, {
-    title: `${list.length} Erinnerungen aus der Ruhezeit`,
+    title: trK("{0} Erinnerungen aus der Ruhezeit", list.length),
     body: list
       .map((n) => n.cardTitle)
       .filter(Boolean)
@@ -236,7 +245,7 @@ async function sendPush(r: Row): Promise<void> {
   const due = dueText(r);
   await pushToUser(r.userId, {
     title: headline(r),
-    body: [r.text ? `„${r.text.slice(0, 140)}“` : null, due ? `Fällig: ${due}` : null, r.boardTitle].filter(Boolean).join(' · '),
+    body: [r.text ? `„${r.text.slice(0, 140)}“` : null, due ? trK("Fällig: {0}", due) : null, r.boardTitle].filter(Boolean).join(' · '),
     url: linkOf(r),
     tag: r.cardId ? `card-${r.cardId}` : `n-${r.id}`,
   });
@@ -291,7 +300,7 @@ export async function dispatchEmails(now = new Date()): Promise<number> {
       const batch = selectForEmail(wanted, prefs, now, config.timeZone);
       if (!batch.length) continue;
       const groups = prefs.emailMode === 'instant' || batch.length === 1 ? batch.map((r) => [r]) : [batch];
-      for (const g of groups) await enqueueMail(db, await mailFor(u.email, g), { userId: u.id, notificationIds: g.map((r) => r.id) });
+      for (const g of groups) await enqueueMail(db, await requestLanguage.run(prefs.language ?? 'de', () => mailFor(u.email, g)), { userId: u.id, notificationIds: g.map((r) => r.id) });
       const mails = groups;
       await db.update(n).set({ emailedAt: now }).where(inArray(n.id, batch.map((r) => r.id)));
       sent += mails.length;
@@ -314,18 +323,18 @@ export async function revalidateNotificationMail(
   now = new Date(),
 ): Promise<{ action: 'drop'; reason: string } | { action: 'later'; at: Date } | { action: 'send'; mail: MailContent; ids: number[]; changed: boolean }> {
   const [u] = await db.select({ email: schema.user.email, prefs: schema.user.prefs }).from(schema.user).where(eq(schema.user.id, userId));
-  if (!u) return { action: 'drop', reason: 'Verworfen: Konto gibt es nicht mehr' };
+  if (!u) return { action: 'drop', reason: trK("Verworfen: Konto gibt es nicht mehr") };
   const prefs = notifyPrefsOf(u.prefs);
   const list = (await rows(and(inArray(schema.notification.id, ids)))).filter((r) => r.userId === userId);
   // Inzwischen in der App gelesene Meldungen braucht es per Mail nicht mehr
   const valid = list.filter((r) => deliverable(r, prefs, 'email')).sort((a, b) => a.id - b.id);
-  if (!valid.length) return { action: 'drop', reason: 'Verworfen: Empfänger hat keinen Zugriff mehr oder die Meldung ist überholt' };
+  if (!valid.length) return { action: 'drop', reason: trK("Verworfen: Empfänger hat keinen Zugriff mehr oder die Meldung ist überholt") };
   if (inQuietHours(prefs, now, config.timeZone)) {
     const { quietEnd } = await import('./reminders.js');
     return { action: 'later', at: quietEnd(prefs, now) };
   }
   const changed = valid.length !== ids.length;
-  return { action: 'send', mail: await mailFor(u.email, valid), ids: valid.map((r) => r.id), changed };
+  return { action: 'send', mail: await requestLanguage.run(prefs.language ?? 'de', () => mailFor(u.email, valid)), ids: valid.map((r) => r.id), changed };
 }
 
 function singleMail(to: string, r: Row) {
@@ -333,28 +342,28 @@ function singleMail(to: string, r: Row) {
   if (r.boardTitle && r.type !== 'invited') lines.push(`Board: ${r.boardTitle}`);
   if (r.text) lines.push(`„${r.text}“`);
   const due = dueText(r);
-  if (due) lines.push(`Fällig: ${due}`);
+  if (due) lines.push(trK("Fällig: {0}", due));
   return renderMail({
     to,
     subject: headline(r),
     heading: headline(r),
     lines,
-    button: { label: r.cardId ? 'Karte öffnen' : 'Board öffnen', url: linkOf(r) },
+    button: { label: r.cardId ? trK("Karte öffnen") : trK("Board öffnen"), url: linkOf(r) },
   });
 }
 
 function digestMail(to: string, items: Row[]) {
   const lines = items.map((r) => {
-    const extra = [r.text ? `„${r.text.slice(0, 120)}“` : null, dueText(r) ? `fällig ${dueText(r)}` : null, r.type !== 'invited' ? r.boardTitle : null]
+    const extra = [r.text ? `„${r.text.slice(0, 120)}“` : null, dueText(r) ? trK("fällig {0}", dueText(r)) : null, r.type !== 'invited' ? r.boardTitle : null]
       .filter(Boolean)
       .join(' · ');
     return `• ${headline(r)}${extra ? ` – ${extra}` : ''}`;
   });
   return renderMail({
     to,
-    subject: `${items.length} neue Benachrichtigungen`,
-    heading: `${items.length} neue Benachrichtigungen`,
+    subject: trK("{0} neue Benachrichtigungen", items.length),
+    heading: trK("{0} neue Benachrichtigungen", items.length),
     lines,
-    button: { label: 'In KaBa öffnen', url: config.publicUrl },
+    button: { label: trK("In KaBa öffnen"), url: config.publicUrl },
   });
 }

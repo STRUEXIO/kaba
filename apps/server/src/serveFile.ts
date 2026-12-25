@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
 import { HTTPException } from 'hono/http-exception';
@@ -12,7 +13,7 @@ export async function serveStored(
   o: { key: string; mime: string; filename: string; download: boolean; cache: string },
 ): Promise<Response> {
   const size = await fileSize(o.key);
-  if (size === null) throw new HTTPException(404, { message: 'Datei fehlt im Speicher' });
+  if (size === null) throw new HTTPException(404, { message: trK("Datei fehlt im Speicher") });
   const mime = o.mime || 'application/octet-stream';
   const inline =
     !o.download && ((mime.startsWith('image/') && mime !== 'image/svg+xml') || mime === 'application/pdf' || mime.startsWith('video/') || mime.startsWith('audio/'));

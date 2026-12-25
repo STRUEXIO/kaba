@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import type { BoardSnapshot, CardSummary, UpdateCardInput } from '@kaba/shared';
 import { api } from '../../lib/api';
 import { boardKey, noteLocalEdit, queryClient } from '../../lib/board';
@@ -36,7 +37,7 @@ export async function undoFilterChange(boardId: string, before: CardSummary, aft
     const ppl = inverse(before.assigneeIds, after.assigneeIds);
     if (ppl.add.length || ppl.remove.length) await api.patch(`/api/cards/${after.id}/assignees`, ppl);
   } catch (err) {
-    toast.error(`Rückgängig nicht möglich: ${(err as Error).message}`);
+    toast.error(trK("Rückgängig nicht möglich: {0}", (err as Error).message));
   } finally {
     void queryClient.invalidateQueries({ queryKey: boardKey(boardId) });
   }

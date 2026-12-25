@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /**
  * Boardstruktur (Entwicklerbericht „Boards sinnvoll organisieren“).
  *
@@ -10,7 +11,7 @@
 
 export const AREA_ROLES = ['member', 'manager'] as const;
 export type AreaRole = (typeof AREA_ROLES)[number];
-export const AREA_ROLE_LABELS: Record<AreaRole, string> = { member: 'Mitglied', manager: 'Verwalter' };
+export const AREA_ROLE_LABELS: Record<AreaRole, string> = { member: trK("Mitglied"), manager: trK("Verwalter") };
 
 /** Ablage eines Boards aus Sicht der angemeldeten Person */
 export interface BoardPlacement {
@@ -63,7 +64,7 @@ export interface AreaMember {
 
 /** Pfad als Text: „Kundenprojekte / Kunde Müller“, „Freigegebenes Board“ oder „Nicht einsortiert“ */
 export function placementPath(p: BoardPlacement | null | undefined): string {
-  if (!p || p.kind === 'none') return 'Nicht einsortiert';
-  if (p.kind === 'hidden') return 'Freigegebenes Board';
+  if (!p || p.kind === 'none') return trK("Nicht einsortiert");
+  if (p.kind === 'hidden') return trK("Freigegebenes Board");
   return p.folderName ? `${p.areaName} / ${p.folderName}` : (p.areaName ?? '');
 }

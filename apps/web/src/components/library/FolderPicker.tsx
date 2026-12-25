@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Folder, FolderPlus, Home } from "lucide-react";
 import { LIBRARY_MAX_DEPTH } from "@kaba/shared";
@@ -69,8 +70,8 @@ export function FolderPicker({
   const here =
     path.at(-1)?.name ??
     (targets && targets.length > 1
-      ? `${targets[target]?.label ?? "Bibliothek"} (oberste Ebene)`
-      : "Bibliothek (oberste Ebene)");
+      ? trK("{0} (oberste Ebene)", targets[target]?.label ?? trK("Bibliothek"))
+      : trK("Bibliothek (oberste Ebene)"));
 
   return (
     <>
@@ -84,7 +85,7 @@ export function FolderPicker({
           {targets && targets.length > 1 && (
             <div
               role="group"
-              aria-label="Bibliothek"
+              aria-label={trK("Bibliothek")}
               className="flex gap-1 self-start rounded-lg bg-black/5 p-0.5 dark:bg-white/10"
             >
               {targets.map((t, i) => (
@@ -108,7 +109,7 @@ export function FolderPicker({
             </div>
           )}
           <nav
-            aria-label="Ordnerpfad"
+            aria-label={trK("Ordnerpfad")}
             className="flex flex-wrap items-center gap-1 text-sm"
           >
             <button
@@ -117,7 +118,7 @@ export function FolderPicker({
               className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 hover:bg-black/5 sm:min-h-9 dark:hover:bg-white/10"
               aria-current={!cur ? "location" : undefined}
             >
-              <Home size={15} aria-hidden /> Bibliothek
+              <Home size={15} aria-hidden /> {trK("Bibliothek")}
             </button>
             {path.map((p) => (
               <span key={p.id} className="inline-flex items-center gap-1">
@@ -139,7 +140,7 @@ export function FolderPicker({
           </nav>
           <ul
             className="flex max-h-72 flex-col overflow-y-auto rounded-xl border border-[var(--line)]"
-            aria-label="Unterordner"
+            aria-label={trK("Unterordner")}
           >
             {kids.map((f) => (
               <li
@@ -167,7 +168,7 @@ export function FolderPicker({
             ))}
             {!kids.length && (
               <li className="px-3 py-3 text-sm text-[var(--ink-soft)]">
-                Keine Unterordner.
+                {trK("Keine Unterordner.")}
               </li>
             )}
           </ul>
@@ -176,11 +177,11 @@ export function FolderPicker({
               {confirm}
             </Button>
             <span className="min-w-0 flex-1 truncate text-sm text-[var(--ink-soft)]">
-              Ziel: {here}
+              {trK("Ziel:")} {here}
             </span>
             {path.length < LIBRARY_MAX_DEPTH && (
               <Button variant="ghost" onClick={() => setCreating(true)}>
-                <FolderPlus size={16} aria-hidden /> Neuer Ordner
+                <FolderPlus size={16} aria-hidden /> {trK("Neuer Ordner")}
               </Button>
             )}
           </div>
@@ -188,9 +189,9 @@ export function FolderPicker({
       </Sheet>
       <PromptDialog
         open={creating}
-        title="Neuer Ordner"
+        title={trK("Neuer Ordner")}
         label="Name"
-        confirm="Anlegen"
+        confirm={trK("Anlegen")}
         onClose={() => setCreating(false)}
         onSubmit={async (name) => {
           setCreating(false);

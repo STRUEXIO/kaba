@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useMemo, useState } from 'react';
 import { CalendarHeart } from 'lucide-react';
 import { HOLIDAY_REGIONS, holidaysOf, type HolidayRegion } from '@kaba/shared';
@@ -10,9 +11,9 @@ const sel = 'min-h-11 max-w-full min-w-0 rounded-lg border border-[var(--line)] 
 export function HolidaySelect({ value, onChange }: { value: HolidayRegion | null | undefined; onChange: (r: HolidayRegion | null) => void }) {
   return (
     <label className="flex min-w-0 max-w-full items-center gap-1.5 text-sm">
-      ohne Feiertage in
+      {trK("ohne Feiertage in")}
       <select
-        aria-label="Feiertage"
+        aria-label={trK("Feiertage")}
         className={cx(sel, 'min-w-0 max-w-full flex-1')}
         value={value ?? ''}
         onChange={(e) => {
@@ -21,7 +22,7 @@ export function HolidaySelect({ value, onChange }: { value: HolidayRegion | null
           onChange(r);
         }}
       >
-        <option value="">– (nur Wochenenden)</option>
+        <option value="">{trK("– (nur Wochenenden)")}</option>
         {HOLIDAY_REGIONS.map(([k, name]) => (
           <option key={k} value={k}>
             {name}
@@ -69,18 +70,18 @@ export function HolidayToggle({ display, className }: { display: ReturnType<type
       <button
         type="button"
         aria-pressed={display.show}
-        title="Feiertage zeigen"
+        title={trK("Feiertage zeigen")}
         onClick={display.toggle}
         className={cx(
           'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm sm:min-h-9',
           display.show ? 'bg-accent-soft font-medium' : 'text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10',
         )}
       >
-        <CalendarHeart size={16} /> Feiertage
+        <CalendarHeart size={16} /> {trK("Feiertage")}
       </button>
       {display.show && (
         <select
-          aria-label="Feiertage für"
+          aria-label={trK("Feiertage für")}
           value={display.region}
           onChange={(e) => display.setRegion(e.target.value as HolidayRegion)}
           className="min-h-10 max-w-36 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 text-base sm:min-h-9 sm:text-sm"

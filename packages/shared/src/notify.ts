@@ -1,11 +1,12 @@
+import { trK } from './locale.js';
 import { DEFAULT_EMAIL_PREFS, type EmailPrefs } from './types.js';
 
 /** Wie E-Mails ankommen: einzeln (nach kurzer Wartezeit), gebündelt oder einmal täglich */
 export type EmailMode = 'instant' | 'bundle' | 'daily';
 export const EMAIL_MODE_LABEL: Record<EmailMode, string> = {
-  instant: 'Sofort (einzeln)',
-  bundle: 'Gebündelt (höchstens alle 15 Minuten)',
-  daily: 'Einmal täglich (morgens)',
+  instant: trK("Sofort (einzeln)"),
+  bundle: trK("Gebündelt (höchstens alle 15 Minuten)"),
+  daily: trK("Einmal täglich (morgens)"),
 };
 
 export interface QuietHours {
@@ -22,6 +23,7 @@ export interface NotifyPrefs {
   email: EmailPrefs;
   /** Push je Art */
   push: EmailPrefs;
+  language?: 'de' | 'en';
   emailMode: EmailMode;
   quiet: QuietHours;
   /** Zeitzone der Person (vom Browser), sonst die der Instanz */
@@ -44,6 +46,7 @@ export function notifyPrefsOf(raw: unknown): NotifyPrefs {
   return {
     email: { ...DEFAULT_NOTIFY_PREFS.email, ...(p.email ?? {}) },
     push: { ...DEFAULT_NOTIFY_PREFS.push, ...(p.push ?? {}) },
+    ...(p.language === 'en' || p.language === 'de' ? { language: p.language } : {}),
     emailMode: p.emailMode && p.emailMode in EMAIL_MODE_LABEL ? p.emailMode : DEFAULT_NOTIFY_PREFS.emailMode,
     quiet: { ...DEFAULT_NOTIFY_PREFS.quiet, ...(p.quiet ?? {}) },
     timeZone: typeof p.timeZone === 'string' && validTimeZone(p.timeZone) ? p.timeZone : null,
@@ -72,7 +75,7 @@ export function localClock(date: Date, timeZone: string): { minutes: number; wee
     day: '2-digit',
   }).formatToParts(date);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
-  const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
+  const wd = ['Sun', 'Mon', 'Tue', trK("Wed"), 'Thu', trK("Fri"), trK("Sat")].indexOf(get('weekday'));
   return {
     minutes: Number(get('hour')) * 60 + Number(get('minute')),
     weekday: wd,

@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import {
   useEffect,
   useRef,
@@ -38,7 +39,7 @@ import { CalendarOAuthForm } from './CalendarOAuthForm.js';
 const ROOT = '/api/me/planning';
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const dateLabel = (day: string) =>
-  new Date(day + 'T12:00:00Z').toLocaleDateString('de-DE', {
+  new Date(day + 'T12:00:00Z').toLocaleDateString(uiRegion(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -46,12 +47,12 @@ const dateLabel = (day: string) =>
 const isTaskDate = (i: PlanItem) => i.kind === 'taskDate';
 const at = (iso: string, z: string) => planLocal(iso, z).time;
 const itemTitle = (i: PlanItem) => i.kind === 'taskDate'
-  ? `${i.taskDate === 'start' ? 'Start' : 'Frist'} · ${i.title}` : i.title;
+  ? `${i.taskDate === 'start' ? 'Start' : trK("Frist")} · ${i.title}` : i.title;
 const timeLabel = (i: PlanItem, z: string) => !i.start ? p('allDay') :
   i.start === i.end ? `${at(i.start, z)} · ${p('pointInTime')}` :
   `${at(i.start, z)} – ${i.end ? at(i.end, z) : '?'}`;
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const weekdays = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const weekdays = [trK("So"), trK("Mo"), trK("Di"), trK("Mi"), trK("Do"), trK("Fr"), trK("Sa")];
 export type Editor = {
   recoveryId?: string;
   block?: PlanBlock;
@@ -390,7 +391,7 @@ export default function PlanningView() {
               <div className="plan-form">
                 <p>
                   {detail.kind === 'taskDate'
-                    ? 'Datum der Aufgabe · belegt keine Arbeitszeit. Bearbeiten kannst du es an der Karte.'
+                    ? trK("Datum der Aufgabe · belegt keine Arbeitszeit. Bearbeiten kannst du es an der Karte.")
                     : `${p('external')} · ${p('readOnly')}`}
                 </p>
                 <p>
@@ -495,7 +496,7 @@ function Timeline({
                   key={i.id}
                   onClick={() => onDetail(i)}
                   className={`plan-allday ${isTaskDate(i) ? 'plan-task-date' : ''}`}
-                  title={isTaskDate(i) ? 'Datum der Aufgabe – belegt keine Arbeitszeit' : undefined}
+                  title={isTaskDate(i) ? trK("Datum der Aufgabe – belegt keine Arbeitszeit") : undefined}
                   style={{ borderInlineStartColor: i.color }}
                 >
                   {isTaskDate(i) && i.start ? `${at(i.start, z)} · ` : ''}{itemTitle(i)}
@@ -624,7 +625,7 @@ function Timeline({
                 {selection?.day === d.day && <div ref={marker} className={`plan-selection ${top(selection.time, d.day) < 40 ? 'plan-selection-first' : ''} ${height(d.day) - top(selection.time, d.day) < 64 ? 'plan-selection-end' : ''}`} data-time={new Date(selection.time).toISOString()}
                   style={{ top: top(selection.time, d.day) }}>
                   <span className="plan-selection-label" role={selection.mode === 'keyboard' ? 'status' : undefined}>{variedClocks
-                    ? new Date(selection.time).toLocaleTimeString('de-DE', { timeZone: z, hour: '2-digit', minute: '2-digit', timeZoneName: 'shortOffset' })
+                    ? new Date(selection.time).toLocaleTimeString(uiRegion(), { timeZone: z, hour: '2-digit', minute: '2-digit', timeZoneName: 'shortOffset' })
                     : at(new Date(selection.time).toISOString(), z)}</span>
                   {selection.mode === 'touch' && <button type="button" className="plan-selection-add"
                     onClick={e => { e.stopPropagation(); openAt(d.day, selection.time); }}>
@@ -1419,7 +1420,7 @@ function SourceSettings({
       <div className="plan-form">
         {s.checkedAt && (
           <small>
-            {p('checked')}: {new Date(s.checkedAt).toLocaleString('de-DE')}
+            {p('checked')}: {new Date(s.checkedAt).toLocaleString(uiRegion())}
           </small>
         )}
         {s.error && <p className="plan-warning">{s.error}</p>}

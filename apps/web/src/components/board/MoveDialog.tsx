@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine } from 'lucide-react';
 import { byPosition, type BoardSnapshot } from '@kaba/shared';
@@ -27,7 +28,7 @@ export function MoveDialog({
   const gone = !!cardId && !live && !!card;
   useEffect(() => {
     if (!gone) return;
-    toast.info('Die Karte ist nicht mehr auf dem Board (z. B. archiviert).');
+    toast.info(trK("Die Karte ist nicht mehr auf dem Board (z. B. archiviert)."));
     onClose();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gone]);
@@ -72,7 +73,7 @@ export function MoveDialog({
     <Sheet
       open={!!cardId}
       onOpenChange={(o) => !o && onClose()}
-      title="Verschieben nach …"
+      title={trK("Verschieben nach …")}
       side="center"
       onCloseAutoFocus={(e) => {
         // Fokus nicht im Nichts lassen (F08): zurück dorthin, woher der Dialog kam
@@ -88,21 +89,21 @@ export function MoveDialog({
 
         <div className="grid grid-cols-2 gap-2">
           <Button disabled={currentIndex <= 0} onClick={() => doMove(card.columnId, 0)}>
-            <ArrowUpToLine size={16} /> An den Anfang
+            <ArrowUpToLine size={16} /> {trK("An den Anfang")}
           </Button>
           <Button disabled={currentIndex >= columnCount - 1} onClick={() => doMove(card.columnId, columnCount - 1)}>
-            <ArrowDownToLine size={16} /> Ans Ende
+            <ArrowDownToLine size={16} /> {trK("Ans Ende")}
           </Button>
           <Button disabled={currentIndex <= 0} onClick={() => doMove(card.columnId, currentIndex - 1)}>
-            <ArrowUp size={16} /> Eins hoch
+            <ArrowUp size={16} /> {trK("Eins hoch")}
           </Button>
           <Button disabled={currentIndex >= columnCount - 1} onClick={() => doMove(card.columnId, currentIndex + 1)}>
-            <ArrowDown size={16} /> Eins runter
+            <ArrowDown size={16} /> {trK("Eins runter")}
           </Button>
         </div>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">Spalte</legend>
+          <legend className="mb-1 text-sm font-medium">{trK("Spalte")}</legend>
           <div className="flex flex-wrap gap-2">
             {columns.map((col) => (
               <button
@@ -119,7 +120,7 @@ export function MoveDialog({
                 )}
               >
                 {col.title}
-                {col.id === card.columnId && <span className="text-[var(--ink-soft)]"> (aktuell)</span>}
+                {col.id === card.columnId && <span className="text-[var(--ink-soft)]"> {trK("(aktuell)")}</span>}
               </button>
             ))}
           </div>
@@ -132,10 +133,10 @@ export function MoveDialog({
             onChange={(e) => setPosition(Number(e.target.value))}
             className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 text-base sm:text-sm"
           >
-            <option value={0}>1 – ganz oben</option>
+            <option value={0}>{trK("1 – ganz oben")}</option>
             {others.map((o, i) => (
               <option key={o.id} value={i + 1}>
-                {i + 2} – nach „{o.title.slice(0, 40)}“
+                {i + 2} {trK("– nach „")}{o.title.slice(0, 40)}“
               </option>
             ))}
           </select>
@@ -143,10 +144,10 @@ export function MoveDialog({
 
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button variant="primary" onClick={() => doMove(columnId, position)}>
-            Verschieben
+            {trK("Verschieben")}
           </Button>
         </div>
       </div>
@@ -168,10 +169,10 @@ function returnFocus(cardId: string, movedTo: string | null, fromColumn: string)
     }
     return false;
   };
-  const detail = document.querySelector('[role="dialog"] button[aria-label="Weitere Aktionen"]');
+  const detail = document.querySelector('[role="dialog"] button[data-card-detail-actions]');
   if (detail && focus(detail)) return;
   const tile = document.querySelector(`[data-card-id="${CSS.escape(cardId)}"]`);
-  if (!movedTo && tile && focus(tile.querySelector('button[aria-label^="Aktionen für"]'))) return;
+  if (!movedTo && tile && focus(tile.querySelector('button[data-card-actions]'))) return;
   if (focus(tile)) return;
   // Karte nicht (mehr) sichtbar: erste Karte bzw. Menü der Ziel- oder Ausgangsspalte
   for (const colId of [movedTo, fromColumn]) {

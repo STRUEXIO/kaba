@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -11,9 +12,9 @@ import { toast } from "../../lib/toast";
 import { Button, Sheet } from "../ui/ui";
 
 const HINT: Record<LibraryPublishMode, string> = {
-  none: "Nur Mitglieder des Teams sehen den Ordner (in den Teameinstellungen).",
-  all: "Erscheint in jedem Board des Teams unter „Dateien → Team“ – auch in Boards, die später dazukommen.",
-  boards: "Erscheint nur in den gewählten Boards.",
+  none: trK("Nur Mitglieder des Teams sehen den Ordner (in den Teameinstellungen)."),
+  all: trK("Erscheint in jedem Board des Teams unter „Dateien → Team“ – auch in Boards, die später dazukommen."),
+  boards: trK("Erscheint nur in den gewählten Boards."),
 };
 
 /**
@@ -54,7 +55,7 @@ export function PublishDialog({
   const save = async () => {
     if (!folder) return;
     if (mode === "boards" && !picked.size)
-      return toast.error("Wähle mindestens ein Board.");
+      return toast.error(trK("Wähle mindestens ein Board."));
     setBusy(true);
     try {
       await api.put(`/api/library/folders/${folder.id}/publish`, {
@@ -63,8 +64,8 @@ export function PublishDialog({
       });
       toast.info(
         mode === "none"
-          ? `„${folder.name}“ ist nur im Team sichtbar.`
-          : `„${folder.name}“ ist freigegeben.`,
+          ? trK("„{0}“ ist nur im Team sichtbar.", folder.name)
+          : trK("„{0}“ ist freigegeben.", folder.name),
       );
       onSaved();
       onClose();
@@ -79,12 +80,12 @@ export function PublishDialog({
     <Sheet
       open={open}
       onOpenChange={(o) => !o && onClose()}
-      title={folder ? `„${folder.name}“ für Boards freigeben` : "Freigeben"}
+      title={folder ? trK("„{0}“ für Boards freigeben", folder.name) : trK("Freigeben")}
       side="center"
     >
       <div className="flex flex-col gap-3 p-4">
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-semibold">Sichtbar in</legend>
+          <legend className="mb-1 text-sm font-semibold">{trK("Sichtbar in")}</legend>
           {(Object.keys(LIBRARY_PUBLISH_TEXT) as LibraryPublishMode[]).map(
             (m) => (
               <label
@@ -114,7 +115,7 @@ export function PublishDialog({
           <fieldset className="flex flex-col">
             <legend className="mb-1 text-sm font-semibold">Boards</legend>
             {boards.isLoading ? (
-              <p className="text-sm text-[var(--ink-soft)]">Lädt …</p>
+              <p className="text-sm text-[var(--ink-soft)]">{trK("Lädt …")}</p>
             ) : list.length ? (
               <ul className="flex max-h-64 flex-col overflow-y-auto rounded-xl border border-[var(--line)]">
                 {list.map((b) => (
@@ -144,28 +145,24 @@ export function PublishDialog({
                 ))}
               </ul>
             ) : (
-              <p className="text-sm">Dieses Team hat noch keine Boards.</p>
+              <p className="text-sm">{trK("Dieses Team hat noch keine Boards.")}</p>
             )}
             {hidden.length > 0 && (
               <p className="mt-1 text-xs text-[var(--ink-soft)]">
-                Dazu {hidden.length === 1 ? "1 Board" : `${hidden.length} Boards`},
-                die du nicht siehst – die Freigabe dort bleibt bestehen.
+                {trK("Dazu")} {hidden.length === 1 ? "1 Board" : trK("{0} Boards", hidden.length)}{trK(", die du nicht siehst – die Freigabe dort bleibt bestehen.")}
               </p>
             )}
           </fieldset>
         )}
         <p className="text-xs text-[var(--ink-soft)]">
-          Die Freigabe gilt für den Ordner samt Unterordnern. Wer das Board
-          sehen darf, sieht die Dateien und kann sie (mit Bearbeitungsrecht) an
-          Karten hängen. Bereits angehängte Dateien bleiben in den Karten, auch
-          wenn du die Freigabe zurücknimmst.
+          {trK("Die Freigabe gilt für den Ordner samt Unterordnern. Wer das Board sehen darf, sieht die Dateien und kann sie (mit Bearbeitungsrecht) an Karten hängen. Bereits angehängte Dateien bleiben in den Karten, auch wenn du die Freigabe zurücknimmst.")}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button variant="primary" disabled={busy} onClick={() => void save()}>
-            Speichern
+            {trK("Speichern")}
           </Button>
         </div>
       </div>

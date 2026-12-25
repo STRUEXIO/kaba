@@ -14,7 +14,7 @@
 
 ## Dependencies and scheduling
 
-![Timeline](../images/timeline.png)
+![Timeline](../images/en/timeline.png)
 
 Give “Photograph bread” and “Publish page” start and due dates. Record that publishing depends on the photo. Open the timeline and check their order. A related card can supply context without indicating a blocker. If photography slips, review the publication date and any dependent work.
 

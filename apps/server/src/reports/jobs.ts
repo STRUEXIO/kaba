@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Exportaufträge (E04/E05): anfordern → vorbereiten → rendern → bereitstellen → aufräumen.
  * Aufträge liegen in der Datenbank (idempotent über requestId), Abarbeitung mit begrenzter Parallelität
@@ -43,16 +44,16 @@ export async function sourcesProblem(j: Row): Promise<string | null> {
     try {
       await loadDashboard(db, dashboardId, j.userId, 'read');
     } catch {
-      return 'Du hast keinen Zugriff mehr auf diese Übersicht.';
+      return trK("Du hast keinen Zugriff mehr auf diese Übersicht.");
     }
   }
   if (boardIds.length) {
     const ok = await readableBoards(j.userId, { boardIds, includeArchivedBoards: true });
-    if (ok.length !== new Set(boardIds).size) return 'Du hast keinen Zugriff mehr auf das Board dieses Berichts.';
+    if (ok.length !== new Set(boardIds).size) return trK("Du hast keinen Zugriff mehr auf das Board dieses Berichts.");
   }
   if (cardIds.length) {
     const rows = await db.select({ id: schema.card.id, boardId: schema.card.boardId }).from(schema.card).where(inArray(schema.card.id, cardIds));
-    if (rows.length !== new Set(cardIds).size || rows.some((r) => !boardIds.includes(r.boardId))) return 'Mindestens eine Karte dieses Berichts wurde gelöscht oder verschoben.';
+    if (rows.length !== new Set(cardIds).size || rows.some((r) => !boardIds.includes(r.boardId))) return trK("Mindestens eine Karte dieses Berichts wurde gelöscht oder verschoben.");
   }
   return null;
 }
@@ -77,8 +78,8 @@ async function runJob(j: Row): Promise<void> {
     const pdf = await renderPdf(built.html, { landscape: built.landscape, title: built.title, compact: built.compact, ...built.header });
     pages = pageCount(pdf);
     size = pdf.length;
-    if (size > REPORT_LIMITS.megabytes * 1024 * 1024) throw new ReportLimit(`Der Bericht wäre größer als ${REPORT_LIMITS.megabytes} MB. Bitte ohne Bilder oder mit weniger Karten.`);
-    if (pages > REPORT_LIMITS.pages) throw new ReportLimit(`Der Bericht hätte ${pages} Seiten (höchstens ${REPORT_LIMITS.pages}). Bitte filtere enger oder wähle die Tabelle.`);
+    if (size > REPORT_LIMITS.megabytes * 1024 * 1024) throw new ReportLimit(trK("Der Bericht wäre größer als {0} MB. Bitte ohne Bilder oder mit weniger Karten.", REPORT_LIMITS.megabytes));
+    if (pages > REPORT_LIMITS.pages) throw new ReportLimit(trK("Der Bericht hätte {0} Seiten (höchstens {1}). Bitte filtere enger oder wähle die Tabelle.", pages, REPORT_LIMITS.pages));
     key = fileKeyOf(j.id);
     await mkdir(path.dirname(storagePath(key)), { recursive: true });
     await writeFile(storagePath(key), pdf);
@@ -87,16 +88,16 @@ async function runJob(j: Row): Promise<void> {
     if (e instanceof ReportLimit || e instanceof RenderError) error = e.message;
     else {
       console.error('Export', j.id, e);
-      error = 'Der Bericht konnte nicht erstellt werden. Bitte versuche es erneut.';
+      error = trK("Der Bericht konnte nicht erstellt werden. Bitte versuche es erneut.");
     }
   }
   // Vor der Bereitstellung: Zugriff auf genau die verwendeten Quellen prüfen (F02)
   if (status === 'done') {
-    const problem = await sourcesProblem({ ...j, sources }).catch(() => 'Die Quellen des Berichts ließen sich nicht prüfen.');
+    const problem = await sourcesProblem({ ...j, sources }).catch(() => trK("Die Quellen des Berichts ließen sich nicht prüfen."));
     if (problem) {
       await removeFile(key);
       status = 'failed';
-      error = `${problem} Bitte erstelle den Bericht neu.`;
+      error = trK("{0} Bitte erstelle den Bericht neu.", problem);
       key = size = pages = null;
     }
   }
@@ -151,7 +152,7 @@ export async function cleanupExports(startup = false): Promise<number> {
   if (startup) {
     const stuck = await db
       .update(schema.exportJob)
-      .set({ status: 'failed', error: 'Der Server wurde während der Erstellung neu gestartet. Bitte erneut erstellen.', finishedAt: new Date() })
+      .set({ status: 'failed', error: trK("Der Server wurde während der Erstellung neu gestartet. Bitte erneut erstellen."), finishedAt: new Date() })
       .where(eq(schema.exportJob.status, 'running'))
       .returning({ key: schema.exportJob.fileKey, id: schema.exportJob.id });
     for (const s of stuck) await removeFile(fileKeyOf(s.id));

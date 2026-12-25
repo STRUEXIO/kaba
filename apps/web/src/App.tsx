@@ -1,3 +1,4 @@
+import { trK } from './locale';
 import { GateOverrideHost } from './lib/gateOverride';
 import { EntryAskHost } from './lib/entryAsk';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -29,7 +30,7 @@ const FormEditorPage = lazy(() => import('./components/forms/FormEditorPage').th
 const PublicFormPage = lazy(() => import('./components/forms/PublicFormPage').then((m) => ({ default: m.PublicFormPage })));
 const FormConfirmedPage = lazy(() => import('./components/forms/PublicFormPage').then((m) => ({ default: m.FormConfirmedPage })));
 
-const loading = <div className="p-8 text-sm text-[var(--ink-soft)]">Lade …</div>;
+const loading = <div className="p-8 text-sm text-[var(--ink-soft)]">{trK("Lade …")}</div>;
 
 export function App() {
   const { data: me, isLoading, error, refetch } = useMe();
@@ -53,10 +54,10 @@ export function App() {
   else if (error && !me)
     page = (
       <div className="flex min-h-full flex-col items-center justify-center gap-3 p-8 text-center">
-        <p className="text-lg font-semibold">Keine Verbindung</p>
-        <p className="text-sm text-[var(--ink-soft)]">KaBa ist gerade nicht erreichbar. Prüfe deine Internetverbindung.</p>
+        <p className="text-lg font-semibold">{trK("Keine Verbindung")}</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("KaBa ist gerade nicht erreichbar. Prüfe deine Internetverbindung.")}</p>
         <button className="min-h-11 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent" onClick={() => void refetch()}>
-          Erneut versuchen
+          {trK("Erneut versuchen")}
         </button>
       </div>
     );
@@ -93,12 +94,12 @@ export function App() {
         // Unten statt oben: verdeckt weder Titel noch Menü oder Schließen; lässt sich wegschieben
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-[70] flex justify-center px-4 sm:bottom-6">
           <div role="status" className="pointer-events-auto flex items-center gap-3 rounded-xl bg-slate-900 py-1.5 pr-1.5 pl-4 text-sm text-white shadow-lg dark:bg-slate-100 dark:text-slate-900">
-            Neue Version verfügbar.
+            {trK("Neue Version verfügbar.")}
             <button className="min-h-10 rounded-lg px-2 font-semibold underline" onClick={update}>
-              Jetzt laden
+              {trK("Jetzt laden")}
             </button>
             <button className="min-h-10 rounded-lg px-2 opacity-80" onClick={() => setUpdateLater(true)}>
-              Später
+              {trK("Später")}
             </button>
           </div>
         </div>

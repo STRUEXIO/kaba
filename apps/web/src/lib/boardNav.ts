@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Board } from '@kaba/shared';
 import { api } from './api';
@@ -75,7 +76,7 @@ export function useToggleFavorite() {
     },
     onError: (err, _v, ctx) => {
       if (ctx?.before) qc.setQueryData(['boards'], ctx.before);
-      toast.error(`Favorit nicht gespeichert: ${(err as Error).message}`);
+      toast.error(trK("Favorit nicht gespeichert: {0}", (err as Error).message));
     },
   });
 }

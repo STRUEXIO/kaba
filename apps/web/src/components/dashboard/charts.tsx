@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 /*
  * 0.87: Kleine Diagramme für Statistik-Bausteine – eine Achse, dünne Marken, Werte direkt beschriftet,
  * Legende ab zwei Reihen, Tooltip per <title>, dazu immer „Als Tabelle“. Farben nur über CSS-Variablen
@@ -36,7 +37,7 @@ export interface BarRow {
 export function DataTable({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   return (
     <details className="mt-1 text-xs">
-      <summary className="cursor-pointer text-[var(--ink-soft)]">Als Tabelle</summary>
+      <summary className="cursor-pointer text-[var(--ink-soft)]">{trK("Als Tabelle")}</summary>
       <table className="mt-1 w-full text-left">
         <thead>
           <tr>
@@ -96,7 +97,7 @@ export function BarList({ rows, onPick, max: fixedMax }: { rows: BarRow[]; onPic
                 type="button"
                 className={cx(grid, 'min-h-9 rounded-md px-1 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]')}
                 onClick={() => onPick(r)}
-                aria-label={`${r.label}: ${r.text} – Karten anzeigen`}
+                aria-label={trK("{0}: {1} – Karten anzeigen", r.label, r.text)}
               >
                 {inner}
               </button>
@@ -168,7 +169,7 @@ export function Donut({ rows, total, center, onPick, aria }: { rows: BarRow[]; t
                   type="button"
                   className={cx(cls, 'min-h-9 rounded-md px-1 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]')}
                   onClick={() => onPick(r)}
-                  aria-label={`${r.label}: ${r.text} – Karten anzeigen`}
+                  aria-label={trK("{0}: {1} – Karten anzeigen", r.label, r.text)}
                 >
                   {inner}
                 </button>
@@ -213,7 +214,7 @@ export function Columns({
   return (
     <figure className="mt-1">
       {series.length > 1 && (
-        <ul className="mb-1 flex flex-wrap gap-x-3 text-xs text-[var(--ink-soft)]" aria-label="Legende">
+        <ul className="mb-1 flex flex-wrap gap-x-3 text-xs text-[var(--ink-soft)]" aria-label={trK("Legende")}>
           {series.map((s) => (
             <li key={s.name} className="flex items-center gap-1">
               <span aria-hidden className="size-2.5 rounded-sm" style={{ background: s.color }} />
@@ -249,7 +250,7 @@ export function Columns({
       <figcaption className="flex justify-between gap-2 text-xs text-[var(--ink-soft)]">
         <span>{buckets[0]?.label}</span>
         <span>
-          höchstens {max}
+          {trK("höchstens")} {max}
           {unit ? ` ${unit}` : ''}
         </span>
         <span>{buckets.at(-1)?.label}</span>

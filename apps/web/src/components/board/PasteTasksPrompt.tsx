@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useEffect, useRef, useState } from 'react';
 import { ListPlus } from 'lucide-react';
 import { CARD_IMPORT_MAX, hasSourceColumns, type CardSummary, type ParsedImport } from '@kaba/shared';
@@ -5,7 +6,7 @@ import { importGateFailures, openCardImport, runCardImport } from '../../lib/car
 import { useCreateCard } from '../../lib/board';
 import { Button } from '../ui/ui';
 
-const n = (x: number, one: string, many: string) => `${x.toLocaleString('de-DE')} ${x === 1 ? one : many}`;
+const n = (x: number, one: string, many: string) => `${x.toLocaleString(uiRegion())} ${x === 1 ? one : many}`;
 
 /**
  * 0.88: Rückfrage im Feld „Karte hinzufügen“, wenn mehrere Aufgaben eingefügt wurden:
@@ -49,9 +50,9 @@ export function PasteTasksPrompt({
   const withChecklist = plan.cards.filter((c) => c.checklist.length).length;
   const headings = hasSourceColumns(parsed);
   const details = [
-    withLabels ? `${n(withLabels, 'Karte', 'Karten')} mit Label` : '',
-    withDue ? `${withDue} mit Frist` : '',
-    withChecklist ? `${withChecklist} mit Checkliste` : '',
+    withLabels ? trK("{0} mit Label", n(withLabels, trK("Karte"), trK("Karten"))) : '',
+    withDue ? trK("{0} mit Frist", withDue) : '',
+    withChecklist ? trK("{0} mit Checkliste", withChecklist) : '',
   ].filter(Boolean);
 
   const createAll = async () => {
@@ -68,7 +69,7 @@ export function PasteTasksPrompt({
       onDone();
     } catch (err) {
       const gates = importGateFailures(err);
-      setError(gates ? `${(err as Error).message} Mit „Prüfen …“ kannst du eine andere Spalte wählen.` : (err as Error).message);
+      setError(gates ? trK("{0} Mit „Prüfen …“ kannst du eine andere Spalte wählen.", (err as Error).message) : (err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -77,7 +78,7 @@ export function PasteTasksPrompt({
   return (
     <div
       role="group"
-      aria-label="Mehrere Aufgaben erkannt"
+      aria-label={trK("Mehrere Aufgaben erkannt")}
       className="flex flex-col gap-2 rounded-xl border border-accent bg-[var(--panel)] p-2.5 text-sm shadow-sm"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
@@ -87,7 +88,7 @@ export function PasteTasksPrompt({
       }}
     >
       <p className="flex items-center gap-1.5 font-medium">
-        <ListPlus size={16} aria-hidden /> {n(count, 'Aufgabe', 'Aufgaben')} erkannt
+        <ListPlus size={16} aria-hidden /> {n(count, trK("Aufgabe"), trK("Aufgaben"))} {trK("erkannt")}
       </p>
       <ol className="list-inside list-decimal text-[var(--ink-soft)]" data-testid="paste-preview">
         {plan.cards.slice(0, 5).map((c) => (
@@ -96,16 +97,16 @@ export function PasteTasksPrompt({
           </li>
         ))}
       </ol>
-      {count > 5 && <p className="text-xs text-[var(--ink-soft)]">… und {n(count - 5, 'weitere', 'weitere')}</p>}
+      {count > 5 && <p className="text-xs text-[var(--ink-soft)]">{trK("… und {0} weitere", count - 5)}</p>}
       {details.length > 0 && !offline && <p className="text-xs text-[var(--ink-soft)]">{details.join(' · ')}</p>}
-      {headings && !offline && <p className="text-xs text-[var(--ink-soft)]">Überschriften kommen hier nicht als Spalten mit – das geht über „Prüfen …“.</p>}
+      {headings && !offline && <p className="text-xs text-[var(--ink-soft)]">{trK("Überschriften kommen hier nicht als Spalten mit – das geht über „Prüfen …“.")}</p>}
       {warnings.map((w) => (
         <p key={w} className="text-xs text-amber-800 dark:text-amber-200">
           {w}
         </p>
       ))}
-      {offline && <p className="text-xs text-amber-800 dark:text-amber-200">Ohne Verbindung werden nur die Titel übernommen (keine Labels, Termine, Checklisten).</p>}
-      {tooMany && <p className="text-xs text-amber-800 dark:text-amber-200">Höchstens {CARD_IMPORT_MAX} Karten auf einmal – bitte die Liste teilen.</p>}
+      {offline && <p className="text-xs text-amber-800 dark:text-amber-200">{trK("Ohne Verbindung werden nur die Titel übernommen (keine Labels, Termine, Checklisten).")}</p>}
+      {tooMany && <p className="text-xs text-amber-800 dark:text-amber-200">{trK("Höchstens")} {CARD_IMPORT_MAX} {trK("Karten auf einmal – bitte die Liste teilen.")}</p>}
       {error && (
         <p role="alert" className="rounded-lg bg-rose-50 p-2 text-xs text-rose-700 dark:bg-rose-950 dark:text-rose-200">
           {error}
@@ -113,7 +114,7 @@ export function PasteTasksPrompt({
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="button" ref={primary} variant="primary" disabled={busy || tooMany} onClick={() => void createAll()}>
-          {busy ? 'Lege an …' : `${n(count, 'Karte', 'Karten')} anlegen`}
+          {busy ? trK("Lege an …") : trK("{0} anlegen", n(count, trK("Karte"), trK("Karten")))}
         </Button>
         {!offline && (
           <Button
@@ -123,11 +124,11 @@ export function PasteTasksPrompt({
               onDone();
             }}
           >
-            Prüfen …
+            {trK("Prüfen …")}
           </Button>
         )}
         <Button type="button" variant="ghost" onClick={onSingle}>
-          Als eine Karte
+          {trK("Als eine Karte")}
         </Button>
       </div>
     </div>

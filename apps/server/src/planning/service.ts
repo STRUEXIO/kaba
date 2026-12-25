@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { and, eq, gt, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -84,7 +85,7 @@ export const calendarKey = () => planningKey(plannerEnv('KEY'), plannerSecretCon
 const masked = (items: PlanOccurrence[], details: boolean) =>
   details
     ? items
-    : items.map((e) => ({ ...e, title: 'Belegt', location: null, url: null }));
+    : items.map((e) => ({ ...e, title: trK("Belegt"), location: null, url: null }));
 export { masked };
 function blockDto(b: typeof planBlock.$inferSelect, task?: PlanCandidate | null): PlanBlock {
   const inactive = !!task && !task.active && b.state === 'planned' && b.endAt.getTime() > Date.now();
@@ -92,7 +93,7 @@ function blockDto(b: typeof planBlock.$inferSelect, task?: PlanCandidate | null)
     id: b.id, taskId: b.taskId, title: task?.title ?? b.title, kind: b.kind,
     start: b.startAt.toISOString(), end: b.endAt.toISOString(), zone: b.zone,
     state: inactive ? 'inactive' : b.state,
-    reason: inactive ? 'Aufgabe erledigt oder archiviert' : b.reason,
+    reason: inactive ? trK("Aufgabe erledigt oder archiviert") : b.reason,
     version: b.version, context: task?.context, href: task?.href,
   };
 }
@@ -100,7 +101,7 @@ export async function taskPlanning(userId: string, taskId: string, zone: string)
   // Derselbe Rechtefilter wie in der Tagesplanung, auch für lesende Boardmitglieder.
   const { candidates } = await plannerInternal(userId, '', '', [taskId]);
   const task = candidates.find(t => t.id === taskId);
-  if (!task) planningFail('task_unavailable', 'Diese Aufgabe ist nicht verfügbar.', 404);
+  if (!task) planningFail('task_unavailable', trK("Diese Aufgabe ist nicht verfügbar."), 404);
   const a = await accountOf(db, userId, zone);
   const now = new Date();
   const rows = await db.select().from(planBlock)
@@ -164,7 +165,7 @@ export async function timeline(
       endDay: null,
       busy: block.state === 'planned' || block.state === 'performed',
       hidden: false,
-      context: task?.context ?? 'Persönlich',
+      context: task?.context ?? trK("Persönlich"),
       color: '#3a8176',
       href: task?.href,
       block,
@@ -188,14 +189,14 @@ export async function timeline(
     if (s.blocksTime && !fresh) {
       complete = false;
       warnings.push(
-        `${c.name} · ${s.name}: Verfügbarkeit nicht vollständig geprüft.`,
+        trK("{0} · {1}: Verfügbarkeit nicht vollständig geprüft.", c.name, s.name),
       );
     }
     for (const e of s.occurrences) {
       if (e.cancelled || e.declined) continue;
       if (e.incomplete && s.blocksTime) {
         complete = false;
-        warnings.push(`${s.name}: Ein Termin hat keine verlässliche Dauer.`);
+        warnings.push(trK("{0}: Ein Termin hat keine verlässliche Dauer.", s.name));
       }
       const busy =
         s.blocksTime &&
@@ -208,14 +209,14 @@ export async function timeline(
       items.push({
         id: `external:${s.id}:${planHash(e.key).slice(0, 24)}`,
         kind: 'external',
-        title: details ? e.title : 'Belegt',
+        title: details ? e.title : trK("Belegt"),
         start: e.start,
         end: e.end,
         startDay: e.startDay,
         endDay: e.endDay,
         busy,
         hidden,
-        context: details ? `${c.name} · ${s.name}` : 'Privater Kalender',
+        context: details ? `${c.name} · ${s.name}` : trK("Privater Kalender"),
         sourceId: s.id,
         color: s.color,
         href: details ? (e.url ?? undefined) : undefined,
@@ -225,7 +226,7 @@ export async function timeline(
   }
   if (items.some((i) => i.busy && !planItemInterval(i, zone))) {
     complete = false;
-    warnings.push('Ein interner Termin hat keine verlässliche Dauer.');
+    warnings.push(trK("Ein interner Termin hat keine verlässliche Dauer."));
   }
   const bounded = items.filter((i) => {
     const span = planItemInterval(i, zone);
@@ -331,7 +332,7 @@ async function blockPreview(userId: string, b: BlockInput, q: Tx | typeof db) {
     )
       planningFail(
         'task_unavailable',
-        'Diese Aufgabe ist nicht mehr verfügbar oder bereits abgeschlossen.',
+        trK("Diese Aufgabe ist nicht mehr verfügbar oder bereits abgeschlossen."),
         409,
       );
   }
@@ -353,7 +354,7 @@ async function blockPreview(userId: string, b: BlockInput, q: Tx | typeof db) {
     })
     .map((i) => ({
       id: i.id,
-      title: i.hidden ? 'Belegt' : i.title,
+      title: i.hidden ? trK("Belegt") : i.title,
       start: i.start,
       end: i.end,
     }));
@@ -393,7 +394,7 @@ export async function saveBlock(userId: string, b: BlockInput) {
       )
         planningFail(
           'confirmation_required',
-          'Bitte die aktuellen Überschneidungen prüfen.',
+          trK("Bitte die aktuellen Überschneidungen prüfen."),
           409,
           preview,
         );
@@ -423,7 +424,7 @@ export async function saveBlock(userId: string, b: BlockInput) {
       if (!inserted.length)
         planningFail(
           'version_conflict',
-          'Diese Blockkennung ist bereits vergeben. Bitte neu anlegen.',
+          trK("Diese Blockkennung ist bereits vergeben. Bitte neu anlegen."),
           409,
         );
     }
@@ -449,7 +450,7 @@ export async function removeBlock(
         .select()
         .from(planBlock)
         .where(and(eq(planBlock.id, id), eq(planBlock.userId, userId)));
-      if (!b) planningFail('not_found', 'Zeitblock nicht gefunden.', 404);
+      if (!b) planningFail('not_found', trK("Zeitblock nicht gefunden."), 404);
       expectVersion(b!.version, expectedVersion);
       await tx
         .delete(planBlock)
@@ -501,12 +502,12 @@ async function storeConnection(
   if (!discovered.length)
     planningFail(
       'no_calendars',
-      'In diesem Konto wurden keine lesbaren Kalender gefunden.',
+      trK("In diesem Konto wurden keine lesbaren Kalender gefunden."),
     );
   if (discovered.length > 100)
     planningFail(
       'calendar_limit',
-      'Dieses Konto enthält mehr als 100 Kalender. Bitte eine gezielte Kalenderadresse verwenden.',
+      trK("Dieses Konto enthält mehr als 100 Kalender. Bitte eine gezielte Kalenderadresse verwenden."),
     );
   return db.transaction(async (tx) => {
     await lockPlan(tx, userId);
@@ -518,26 +519,26 @@ async function storeConnection(
       (c) => c.provider === provider && (c.identity === identity || c.identity === legacyIdentity),
     );
     if (reconnectId) {
-      if (duplicate && duplicate.id !== reconnectId) planningFail('already_connected', 'Dieses Konto ist bereits verbunden.', 409);
+      if (duplicate && duplicate.id !== reconnectId) planningFail('already_connected', trK("Dieses Konto ist bereits verbunden."), 409);
       const target = await connectionOf(tx, userId, reconnectId);
       if (target.provider !== provider || (target.identity !== identity && target.identity !== legacyIdentity))
         planningFail(
           'wrong_account',
-          'Bitte genau das bisher verbundene Konto auswählen.',
+          trK("Bitte genau das bisher verbundene Konto auswählen."),
           409,
         );
       if (reconnectGeneration !== undefined && target.generation !== reconnectGeneration)
-        planningFail('connection_changed', 'Die Verbindung wurde inzwischen geändert. Bitte die Anmeldung erneut starten.', 409);
+        planningFail('connection_changed', trK("Die Verbindung wurde inzwischen geändert. Bitte die Anmeldung erneut starten."), 409);
     } else if (duplicate)
       planningFail(
         'already_connected',
-        'Dieses Konto ist bereits verbunden.',
+        trK("Dieses Konto ist bereits verbunden."),
         409,
       );
     if (!reconnectId && all.length >= 20)
       planningFail(
         'connection_limit',
-        'Maximal 20 Kalenderkonten können verbunden werden.',
+        trK("Maximal 20 Kalenderkonten können verbunden werden."),
       );
     const count = await tx
       .select({ n: sql<number>`count(*)::int` })
@@ -547,7 +548,7 @@ async function storeConnection(
     if (!reconnectId && (count[0]?.n ?? 0) + discovered.length > 100)
       planningFail(
         'calendar_limit',
-        'Maximal 100 Kalender können verbunden werden.',
+        trK("Maximal 100 Kalender können verbunden werden."),
       );
     const id = reconnectId ?? randomUUID();
     const encrypted = sealPlan(secret, calendarKey(), userId);
@@ -607,7 +608,7 @@ async function storeConnection(
             occurrences: [],
             syncState: {},
             health: 'error',
-            error: 'Kalenderzugriff entzogen',
+            error: trK("Kalenderzugriff entzogen"),
             generation: s.generation + 1,
           })
           .where(eq(planSource.id, s.id));
@@ -624,13 +625,13 @@ export async function connectCalendar(
   if (input.provider === 'caldav' && (!input.username || !input.password))
     planningFail(
       'credentials_required',
-      'Bitte Benutzername und Kalenderpasswort angeben.',
+      trK("Bitte Benutzername und Kalenderpasswort angeben."),
     );
   const u = new URL(input.url.replace(/^webcal:/i, 'https:'));
   if (input.provider === 'caldav' && u.search)
     planningFail(
       'invalid_url',
-      'Bitte eine CalDAV-Adresse ohne Zugangsdaten im Query verwenden.',
+      trK("Bitte eine CalDAV-Adresse ohne Zugangsdaten im Query verwenden."),
     );
   const secret: CalendarSecret = {
     url: u.href,
@@ -643,7 +644,7 @@ export async function connectCalendar(
     input.provider,
     planHash({ url: u.href, username: input.username ?? '' }),
     input.name,
-    input.provider === 'caldav' ? input.username! : 'Kalender-Abonnement',
+    input.provider === 'caldav' ? input.username! : trK("Kalender-Abonnement"),
     secret,
   );
 }
@@ -787,7 +788,7 @@ function applicationFor(provider: 'google' | 'microsoft', saved?: CalendarApplic
 export async function calendarApplication(userId: string, id: string) {
   const c = await connectionOf(db, userId, id);
   if (c.provider !== 'google' && c.provider !== 'microsoft')
-    planningFail('invalid_provider', 'Diese Verbindung verwendet keine OAuth-App.');
+    planningFail('invalid_provider', trK("Diese Verbindung verwendet keine OAuth-App."));
   const secret = openPlan<CalendarSecret>(c.secret, calendarKey(), userId);
   const runtime = calendarRuntime();
   const clientId = secret.oauth?.clientId ?? (c.provider === 'google' ? runtime.googleId : runtime.microsoftId) ?? '';
@@ -800,7 +801,7 @@ export async function startOAuth(userId: string, input: z.infer<typeof oauthInpu
   let previous: CalendarApplication | undefined, reconnectGeneration: number | undefined;
   if (input.reconnectId) {
     const c = await connectionOf(db, userId, input.reconnectId);
-    if (c.provider !== input.provider) planningFail('invalid_provider', 'Anbieter und Verbindung passen nicht zusammen.');
+    if (c.provider !== input.provider) planningFail('invalid_provider', trK("Anbieter und Verbindung passen nicht zusammen."));
     if (input.expectedVersion !== undefined) expectVersion(c.version, input.expectedVersion);
     reconnectGeneration = c.generation;
     const stored = openPlan<CalendarSecret>(c.secret, key, userId);
@@ -816,7 +817,7 @@ export async function startOAuth(userId: string, input: z.infer<typeof oauthInpu
   if (input.application) {
     const clientSecret = input.application.clientSecret ??
       (previous?.clientId === input.application.clientId ? previous.clientSecret : undefined);
-    if (!clientSecret) planningFail('credentials_required', 'Bitte das Client-Secret für diese Client-ID angeben.');
+    if (!clientSecret) planningFail('credentials_required', trK("Bitte das Client-Secret für diese Client-ID angeben."));
     application = { clientId: input.application.clientId, clientSecret: clientSecret!, tenant: input.provider === 'microsoft' ? input.application.tenant : 'common' };
   } else application = applicationFor(input.provider, previous);
   const runtime = calendarRuntime(application), cfg = oauthConfig(input.provider, runtime);
@@ -841,11 +842,11 @@ export async function startOAuth(userId: string, input: z.infer<typeof oauthInpu
 
 export async function finishOAuth(userId: string, state: string, code: string) {
   if (!state || state.length > 128 || !code || code.length > 4096)
-    planningFail('oauth_expired', 'Kalenderverbindung abgebrochen oder abgelaufen.');
+    planningFail('oauth_expired', trK("Kalenderverbindung abgebrochen oder abgelaufen."));
   const [flow] = await db.delete(planOAuth)
     .where(and(eq(planOAuth.id, planHash(state)), eq(planOAuth.userId, userId), gt(planOAuth.expiresAt, new Date())))
     .returning();
-  if (!flow) planningFail('oauth_expired', 'Diese Kalenderanmeldung ist abgelaufen oder wurde bereits verwendet.');
+  if (!flow) planningFail('oauth_expired', trK("Diese Kalenderanmeldung ist abgelaufen oder wurde bereits verwendet."));
   const f = flow!, secret = openPlan<OAuthSecret>(f.secret, calendarKey(), f.userId);
   const application = applicationFor(f.provider, secret.application);
   const runtime = calendarRuntime(application);
@@ -853,7 +854,7 @@ export async function finishOAuth(userId: string, state: string, code: string) {
     grant_type: 'authorization_code', code, redirect_uri: runtime.redirectUri, code_verifier: secret.verifier,
   });
   if (!tokens.id_token || !tokens.refresh_token)
-    planningFail('oauth_incomplete', 'Der Anbieter hat keinen dauerhaften Lesezugang erteilt. Bitte erneut verbinden.');
+    planningFail('oauth_incomplete', trK("Der Anbieter hat keinen dauerhaften Lesezugang erteilt. Bitte erneut verbinden."));
   const identity = await calendarIdentity(f.provider, runtime, tokens.id_token!, secret.nonce);
   await storeConnection(f.userId, f.provider, identity.identity, identity.account, identity.account, {
     zone: secret.zone, oauth: application, accessToken: tokens.access_token,

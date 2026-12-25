@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../locale';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileJson, Upload } from 'lucide-react';
@@ -12,7 +13,7 @@ import { PlacementSelect } from './home/PlacementSelect';
 import { Button, cx } from './ui/ui';
 
 const field = 'min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-base sm:min-h-10 sm:text-sm';
-const n = (x: number, one: string, many: string) => `${x.toLocaleString('de-DE')} ${x === 1 ? one : many}`;
+const n = (x: number, one: string, many: string) => `${x.toLocaleString(uiRegion())} ${x === 1 ? one : many}`;
 
 interface Contact {
   id: string;
@@ -54,7 +55,7 @@ export function ImportTrelloForm({ open, onClose, onCancel, target }: { open: bo
     if (!f) return;
     try {
       const data: unknown = JSON.parse(await f.text());
-      if (!isTrelloExport(data)) throw new Error('Das sieht nicht nach einem Trello-Export aus. Bitte die JSON-Datei aus Trello wählen.');
+      if (!isTrelloExport(data)) throw new Error(trK("Das sieht nicht nach einem Trello-Export aus. Bitte die JSON-Datei aus Trello wählen."));
       const s = summarizeTrello(data);
       setSummary(s);
       setTitle(s.boardName);
@@ -66,7 +67,7 @@ export function ImportTrelloForm({ open, onClose, onCancel, target }: { open: bo
       }
       setMap(auto);
     } catch (err) {
-      setError(err instanceof SyntaxError ? 'Die Datei ist kein gültiges JSON.' : (err as Error).message);
+      setError(err instanceof SyntaxError ? trK("Die Datei ist kein gültiges JSON.") : (err as Error).message);
     }
   };
 
@@ -89,7 +90,7 @@ export function ImportTrelloForm({ open, onClose, onCancel, target }: { open: bo
             const r = await api.upload<{ boardId: string; cards: number; comments: number }>('/api/import/trello', form);
             await queryClient.invalidateQueries({ queryKey: ['boards'] });
             refreshStructure();
-            toast.info(`Importiert: ${n(r.cards, 'Karte', 'Karten')}${r.comments ? `, ${n(r.comments, 'Kommentar', 'Kommentare')}` : ''}.`);
+            toast.info(trK("Importiert: {0}{1}.", n(r.cards, trK("Karte"), trK("Karten")), r.comments ? `, ${n(r.comments, trK("Kommentar"), trK("Kommentare"))}` : ''));
             onClose();
             navigate(`/b/${r.boardId}`);
           } catch (err) {
@@ -100,9 +101,9 @@ export function ImportTrelloForm({ open, onClose, onCancel, target }: { open: bo
         }}
       >
         <ol className="list-decimal space-y-1 pl-5 text-sm text-[var(--ink-soft)]">
-          <li>In Trello das Board öffnen → Menü (⋯) → „Drucken, Exportieren und Teilen“ → „Als JSON exportieren“.</li>
-          <li>Die Seite mit Strg/Cmd+S als Datei speichern (am Handy: Teilen → In Dateien sichern).</li>
-          <li>Die Datei hier auswählen. Dein Trello-Board bleibt unverändert.</li>
+          <li>{trK("In Trello das Board öffnen → Menü (⋯) → „Drucken, Exportieren und Teilen“ → „Als JSON exportieren“.")}</li>
+          <li>{trK("Die Seite mit Strg/Cmd+S als Datei speichern (am Handy: Teilen → In Dateien sichern).")}</li>
+          <li>{trK("Die Datei hier auswählen. Dein Trello-Board bleibt unverändert.")}</li>
         </ol>
 
         <label
@@ -111,9 +112,9 @@ export function ImportTrelloForm({ open, onClose, onCancel, target }: { open: bo
             summary ? 'border-accent bg-accent-soft/40' : 'border-[var(--line)] hover:bg-black/[0.02] dark:hover:bg-white/5',
           )}
         >
-          <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => void choose(e.target.files?.[0] ?? null)} aria-label="Trello-Export auswählen" />
+          <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => void choose(e.target.files?.[0] ?? null)} aria-label={trK("Trello-Export auswählen")} />
           {file ? <FileJson size={20} /> : <Upload size={20} />}
-          <span className="truncate">{file ? file.name : 'JSON-Datei auswählen'}</span>
+          <span className="truncate">{file ? file.name : trK("JSON-Datei auswählen")}</span>
         </label>
         {error && (
           <p role="alert" className="rounded-lg bg-rose-50 p-2.5 text-sm text-rose-700 dark:bg-rose-950 dark:text-rose-200">
@@ -124,38 +125,37 @@ export function ImportTrelloForm({ open, onClose, onCancel, target }: { open: bo
         {summary && (
           <>
             <p className="rounded-xl bg-[var(--column)] p-3 text-sm">
-              <strong>„{summary.boardName}“</strong>: {n(summary.lists, 'Liste', 'Listen')}, {n(summary.cards, 'Karte', 'Karten')}, {n(summary.labels, 'Label', 'Labels')},{' '}
-              {n(summary.checklistItems, 'Checklistenpunkt', 'Checklistenpunkte')}, {n(summary.comments, 'Kommentar', 'Kommentare')}.
+              <strong>„{summary.boardName}“</strong>: {n(summary.lists, trK("Liste"), trK("Listen"))}, {n(summary.cards, trK("Karte"), trK("Karten"))}, {n(summary.labels, trK("Label"), 'Labels')},{' '}
+              {n(summary.checklistItems, trK("Checklistenpunkt"), trK("Checklistenpunkte"))}, {n(summary.comments, trK("Kommentar"), trK("Kommentare"))}.
             </p>
             <label className="flex flex-col gap-1.5 text-sm font-medium">
-              Name des neuen Boards
+              {trK("Name des neuen Boards")}
               <input className={field} required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
             </label>
             {!!nav?.areas.length && (
               <div className="flex flex-col gap-1.5 text-sm font-medium">
-                <label htmlFor="import-place">Ablage</label>
+                <label htmlFor="import-place">{trK("Ablage")}</label>
                 <PlacementSelect id="import-place" nav={nav} value={place} onChange={setPlace} />
               </div>
             )}
             <div className="flex flex-col gap-1">
               <label className="flex min-h-11 items-center gap-3 text-sm">
                 <input type="checkbox" checked={comments} onChange={(e) => setComments(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-                Kommentare übernehmen
+                {trK("Kommentare übernehmen")}
               </label>
               {summary.archivedCards > 0 && (
                 <label className="flex min-h-11 items-center gap-3 text-sm">
                   <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-                  {n(summary.archivedCards, 'archivierte Karte', 'archivierte Karten')} mitnehmen (bleiben archiviert)
+                  {n(summary.archivedCards, trK("archivierte Karte"), trK("archivierte Karten"))} {trK("mitnehmen (bleiben archiviert)")}
                 </label>
               )}
             </div>
 
             {summary.members.length > 0 && (
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-1 text-sm font-medium">Personen zuordnen</legend>
+                <legend className="mb-1 text-sm font-medium">{trK("Personen zuordnen")}</legend>
                 <p className="text-xs text-[var(--ink-soft)]">
-                  Zugeordnete Personen werden zuständig für ihre Karten, ihre Kommentare erscheinen unter ihrem Namen, und sie kommen als Bearbeiter ins
-                  Board. Ohne Zuordnung bleibt der Name im Kommentartext erhalten.
+                  {trK("Zugeordnete Personen werden zuständig für ihre Karten, ihre Kommentare erscheinen unter ihrem Namen, und sie kommen als Bearbeiter ins Board. Ohne Zuordnung bleibt der Name im Kommentartext erhalten.")}
                 </p>
                 {summary.members.map((m) => (
                   <label key={m.key} className="flex flex-wrap items-center gap-2 text-sm">
@@ -163,12 +163,12 @@ export function ImportTrelloForm({ open, onClose, onCancel, target }: { open: bo
                       {m.name} {m.username && <span className="text-xs text-[var(--ink-soft)]">@{m.username}</span>}
                     </span>
                     <select
-                      aria-label={`${m.name} zuordnen`}
+                      aria-label={trK("{0} zuordnen", m.name)}
                       className={cx(field, 'w-auto min-w-48 flex-1')}
                       value={map[m.key] ?? ''}
                       onChange={(e) => setMap((x) => ({ ...x, [m.key]: e.target.value }))}
                     >
-                      <option value="">nicht zuordnen</option>
+                      <option value="">{trK("nicht zuordnen")}</option>
                       {contacts?.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.id === me?.id ? `${c.name} (ich)` : c.name}
@@ -181,10 +181,9 @@ export function ImportTrelloForm({ open, onClose, onCancel, target }: { open: bo
             )}
 
             <p className="text-xs text-[var(--ink-soft)]">
-              Nicht übernommen werden: hochgeladene Dateien (sie stehen als Link in der Beschreibung; zum Öffnen braucht es weiterhin Trello), Power-Ups
-              {summary.customFields ? ` und ${n(summary.customFields, 'eigenes Feld', 'eigene Felder')}` : ''}
-              {summary.closedLists ? `, ${n(summary.closedLists, 'archivierte Liste', 'archivierte Listen')}` : ''}. Trello gibt im Export höchstens die
-              letzten 1000 Aktionen mit – bei sehr alten Boards können frühe Kommentare fehlen.
+              {trK("Nicht übernommen werden: hochgeladene Dateien (sie stehen als Link in der Beschreibung; zum Öffnen braucht es weiterhin Trello), Power-Ups")}
+              {summary.customFields ? trK(" und {0}", n(summary.customFields, trK("eigenes Feld"), trK("eigene Felder"))) : ''}
+              {summary.closedLists ? `, ${n(summary.closedLists, trK("archivierte Liste"), trK("archivierte Listen"))}` : ''}{trK(". Trello gibt im Export höchstens die letzten 1000 Aktionen mit – bei sehr alten Boards können frühe Kommentare fehlen.")}
             </p>
           </>
         )}
@@ -192,11 +191,11 @@ export function ImportTrelloForm({ open, onClose, onCancel, target }: { open: bo
         <div className="flex justify-end gap-2">
           {onCancel && (
             <Button type="button" onClick={onCancel}>
-              Abbrechen
+              {trK("Abbrechen")}
             </Button>
           )}
           <Button type="submit" variant="primary" disabled={!summary || !title.trim() || busy}>
-            {busy ? 'Importiere …' : 'Importieren'}
+            {busy ? trK("Importiere …") : trK("Importieren")}
           </Button>
         </div>
       </form>

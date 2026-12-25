@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useState } from 'react';
 import { Button, Sheet } from './ui';
 
@@ -8,7 +9,7 @@ export function PromptDialog({
   label,
   initial = '',
   type = 'text',
-  confirm = 'Speichern',
+  confirm = trK("Speichern"),
   hint,
   onClose,
   onSubmit,
@@ -49,7 +50,7 @@ export function PromptDialog({
         {hint && <p className="text-xs text-[var(--ink-soft)]">{hint}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary">
             {confirm}

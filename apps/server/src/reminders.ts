@@ -1,3 +1,5 @@
+import { uiRegion } from '@kaba/shared';
+import { trK } from './locale.js';
 /*
  * Erinnerungen, Eskalationen und Übergaben – zentrale Planung und Ausführung (Bericht „Erinnerungen
  * und Übergaben“, T01–T03).
@@ -77,11 +79,11 @@ export function timeRef(rule: Rule, card: Card): { ref: string; base: ReturnType
 }
 
 export function waitingState(rule: Rule, card: Card): string | null {
-  if (!rule.enabled) return 'Pausiert';
-  if (card.archivedAt) return 'Aufgabe archiviert';
-  if (rule.onlyOpen && card.completedAt && rule.trigger.type !== 'event') return 'Aufgabe erledigt';
-  if (rule.trigger.type === 'due' && !card.dueAt) return 'Wartet auf Fälligkeitsdatum';
-  if (rule.trigger.type === 'start' && !card.startAt) return 'Wartet auf Startdatum';
+  if (!rule.enabled) return trK("Pausiert");
+  if (card.archivedAt) return trK("Aufgabe archiviert");
+  if (rule.onlyOpen && card.completedAt && rule.trigger.type !== 'event') return trK("Aufgabe erledigt");
+  if (rule.trigger.type === 'due' && !card.dueAt) return trK("Wartet auf Fälligkeitsdatum");
+  if (rule.trigger.type === 'start' && !card.startAt) return trK("Wartet auf Startdatum");
   return null;
 }
 
@@ -103,7 +105,7 @@ export async function planCard(tx: Tx, cardId: string, now = new Date()): Promis
   const active = new Set(effective.map((r) => r.id));
   // Überschriebene oder gelöschte Regeln: offene Ausführungen dieser Karte entfallen
   const inactive = all.map((r) => r.id).filter((id) => !active.has(id));
-  if (inactive.length) await cancelPending(tx, { cardId, ruleIds: inactive }, 'Regel gilt für diese Karte nicht mehr');
+  if (inactive.length) await cancelPending(tx, { cardId, ruleIds: inactive }, trK("Regel gilt für diese Karte nicht mehr"));
   for (const rule of rules) await planRuleForCard(tx, rule, card, now);
 }
 
@@ -120,10 +122,10 @@ async function planRuleForCard(tx: Tx, rule: Rule, card: Card, now: Date) {
   const state = waitingState(rule, card);
   const tr = state ? null : timeRef(rule, card);
   if (!tr) {
-    await cancelPending(tx, { cardId: card.id, ruleId: rule.id }, state ?? 'Kein Termin');
+    await cancelPending(tx, { cardId: card.id, ruleId: rule.id }, state ?? trK("Kein Termin"));
     return;
   }
-  await cancelPending(tx, { cardId: card.id, ruleId: rule.id, exceptRef: tr.ref }, 'Termin oder Regel geändert – neu geplant');
+  await cancelPending(tx, { cardId: card.id, ruleId: rule.id, exceptRef: tr.ref }, trK("Termin oder Regel geändert – neu geplant"));
   const tz = ruleTz(rule);
   for (let i = 0; i < rule.stages.length; i++) {
     const at = stageTime(rule.stages[i]!.offset, tr.base, tz);
@@ -132,10 +134,10 @@ async function planRuleForCard(tx: Tx, rule: Rule, card: Card, now: Date) {
     let result: string | null = null;
     if (rule.legacy && i === 0 && card.dueReminderSentAt) {
       status = 'done';
-      result = 'Bereits durch die bisherige 24-Stunden-Erinnerung versendet';
+      result = trK("Bereits durch die bisherige 24-Stunden-Erinnerung versendet");
     } else if (at.getTime() < now.getTime() - GRACE_MS) {
       status = 'skipped';
-      result = 'Zeitpunkt bereits vergangen';
+      result = trK("Zeitpunkt bereits vergangen");
     }
     await tx
       .insert(schema.reminderRun)
@@ -157,7 +159,7 @@ export async function planRule(ruleId: string, now = new Date()): Promise<void> 
     // Andere Versionen dieser Regel: offene Ausführungen entfallen
     await tx
       .update(schema.reminderRun)
-      .set({ status: 'cancelled', result: 'Regel geändert – neu geplant', finishedAt: now })
+      .set({ status: 'cancelled', result: trK("Regel geändert – neu geplant"), finishedAt: now })
       .where(and(eq(schema.reminderRun.ruleId, rule.id), eq(schema.reminderRun.status, 'pending'), dsql`${schema.reminderRun.ref} not like ${`v${rule.version}|%`}`));
     if (isTimeRule(rule)) {
       const t = rule.trigger.type;
@@ -245,12 +247,12 @@ export async function resolveRecipients(q: Q, rule: Rule, card: Card, r: Reminde
 
 function defaultText(rule: Rule, stage: ReminderStage, card: Card, columnName?: string): string {
   const when = offsetText(rule.trigger, stage.offset, columnName);
-  if (rule.trigger.type === 'ready') return 'Kann beginnen: alle Vorgänger sind erledigt.';
+  if (rule.trigger.type === 'ready') return trK("Kann beginnen: alle Vorgänger sind erledigt.");
   if (rule.trigger.type === 'due' && card.dueAt) {
     const due = card.dueHasTime
-      ? card.dueAt.toLocaleString('de-DE', { timeZone: ruleTz(rule), dateStyle: 'medium', timeStyle: 'short' })
-      : card.dueAt.toLocaleDateString('de-DE', { timeZone: 'UTC', dateStyle: 'medium' });
-    return `${when} · fällig ${due}`;
+      ? card.dueAt.toLocaleString(uiRegion(), { timeZone: ruleTz(rule), dateStyle: 'medium', timeStyle: 'short' })
+      : card.dueAt.toLocaleDateString(uiRegion(), { timeZone: 'UTC', dateStyle: 'medium' });
+    return trK("{0} · fällig {1}", when, due);
   }
   return when;
 }
@@ -285,22 +287,22 @@ async function deliver(tx: Tx, run: typeof schema.reminderRun.$inferSelect, rule
 
 /** Prüft eine fällige Ausführung erneut und gibt den Grund zurück, falls sie entfällt */
 async function staleReason(tx: Tx, run: typeof schema.reminderRun.$inferSelect, rule: Rule | undefined, card: Card | undefined, now: Date): Promise<string | null> {
-  if (!rule) return 'Regel entfernt';
-  if (!card) return 'Aufgabe entfernt';
-  if (!rule.enabled) return 'Regel pausiert';
-  if (!run.ref.startsWith(`v${rule.version}|`)) return 'Regel geändert';
+  if (!rule) return trK("Regel entfernt");
+  if (!card) return trK("Aufgabe entfernt");
+  if (!rule.enabled) return trK("Regel pausiert");
+  if (!run.ref.startsWith(`v${rule.version}|`)) return trK("Regel geändert");
   const active = await rulesForCard(tx, card);
-  if (!active.some((r) => r.id === rule.id)) return 'Regel gilt für diese Karte nicht mehr';
+  if (!active.some((r) => r.id === rule.id)) return trK("Regel gilt für diese Karte nicht mehr");
   const w = waitingState(rule, card);
   if (w) return w;
   if (isTimeRule(rule)) {
     const tr = timeRef(rule, card);
-    if (!tr || tr.ref !== run.ref) return 'Termin geändert';
+    if (!tr || tr.ref !== run.ref) return trK("Termin geändert");
   }
   const t = rule.trigger;
   const parts = run.ref.split('|');
   if (t.type === 'column' && (card.columnId !== parts[2] || String(card.columnEnteredAt?.getTime() ?? '') !== parts[3])) {
-    return 'Karte liegt nicht mehr in der Spalte';
+    return trK("Karte liegt nicht mehr in der Spalte");
   }
   if (t.type === 'event') {
     const holds: Record<ReminderEvent, boolean> = {
@@ -310,10 +312,10 @@ async function staleReason(tx: Tx, run: typeof schema.reminderRun.$inferSelect, 
       unblocked: !card.blocked,
       assigned: true,
     };
-    if (!holds[t.event]) return 'Bedingung trifft nicht mehr zu';
+    if (!holds[t.event]) return trK("Bedingung trifft nicht mehr zu");
   }
-  if (t.type === 'ready' && (!card.readySince || String(card.readyPhase) !== parts[2])) return 'Übergabe wieder blockiert';
-  if (now.getTime() - run.dueAt.getTime() > STALE_MS) return 'Verpasst (Server war nicht erreichbar) – nicht nachträglich gesendet';
+  if (t.type === 'ready' && (!card.readySince || String(card.readyPhase) !== parts[2])) return trK("Übergabe wieder blockiert");
+  if (now.getTime() - run.dueAt.getTime() > STALE_MS) return trK("Verpasst (Server war nicht erreichbar) – nicht nachträglich gesendet");
   return null;
 }
 
@@ -344,7 +346,7 @@ export async function runDue(now = new Date(), limit = 100): Promise<number> {
         } else {
           const stage = rule!.stages[run.stage];
           if (!stage) {
-            await tx.update(schema.reminderRun).set({ status: 'cancelled', result: 'Stufe entfernt', finishedAt: now }).where(eq(schema.reminderRun.id, run.id));
+            await tx.update(schema.reminderRun).set({ status: 'cancelled', result: trK("Stufe entfernt"), finishedAt: now }).where(eq(schema.reminderRun.id, run.id));
             return;
           }
           const users = await resolveRecipients(tx, rule!, card!, stage.recipients, run.actorId);
@@ -353,7 +355,7 @@ export async function runDue(now = new Date(), limit = 100): Promise<number> {
             .update(schema.reminderRun)
             .set({
               status: 'done',
-              result: users.length ? `In der App an ${users.length === 1 ? '1 Person' : `${users.length} Personen`}${n < users.length ? ` (${users.length - n} schon durch eine andere Regel erinnert)` : ''}` : 'Derzeit keine berechtigten Empfänger',
+              result: users.length ? trK("In der App an {0}{1}", users.length === 1 ? trK("1 Person") : trK("{0} Personen", users.length), n < users.length ? (" " + trK("({0} schon durch eine andere Regel erinnert)", users.length - n)) : '') : trK("Derzeit keine berechtigten Empfänger"),
               finishedAt: now,
             })
             .where(eq(schema.reminderRun.id, run.id));
@@ -386,11 +388,11 @@ export async function runDue(now = new Date(), limit = 100): Promise<number> {
         .update(schema.reminderRun)
         .set(
           final
-            ? { status: 'failed', result: `Fehler: ${(err as Error).message.slice(0, 200)}`, finishedAt: now }
-            : { lockedUntil: new Date(now.getTime() + 60_000 * 2 ** (r?.attempts ?? 1)), result: `Neuer Versuch nach Fehler: ${(err as Error).message.slice(0, 120)}` },
+            ? { status: 'failed', result: trK("Fehler: {0}", (err as Error).message.slice(0, 200)), finishedAt: now }
+            : { lockedUntil: new Date(now.getTime() + 60_000 * 2 ** (r?.attempts ?? 1)), result: trK("Neuer Versuch nach Fehler: {0}", (err as Error).message.slice(0, 120)) },
         )
         .where(eq(schema.reminderRun.id, Number(id)));
-      console.error('Erinnerung', id, err);
+      console.error(trK("Erinnerung"), id, err);
     }
   }
   return done;
@@ -462,7 +464,7 @@ export async function createDefaultRules(tx: Tx, boardId: string, actorId: strin
   await tx.insert(schema.reminderRule).values({
     boardId,
     scope: 'board',
-    name: '24 Stunden vor Fälligkeit',
+    name: trK("24 Stunden vor Fälligkeit"),
     trigger: { type: 'due' },
     stages: [{ offset: { mode: 'duration', minutes: -1440 }, recipients: { assignees: true, users: [], groups: [] } }],
     channels: { email: true, push: true },
@@ -594,6 +596,6 @@ export function kickReminders() {
   if (kickTimer || process.env.VITEST) return;
   kickTimer = setTimeout(() => {
     kickTimer = null;
-    void reminderTick().catch((e) => console.error('Erinnerungen', e));
+    void reminderTick().catch((e) => console.error(trK("Erinnerungen"), e));
   }, 1500);
 }

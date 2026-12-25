@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, CalendarPlus, CalendarRange, Maximize2, MoreHorizontal } from 'lucide-react';
 import {
@@ -25,7 +26,7 @@ import { HolidayToggle, useHolidayDisplay } from '../HolidaySelect';
 
 type Zoom = 'week' | 'month' | 'quarter';
 const PX: Record<Zoom, number> = { week: 44, month: 20, quarter: 8 };
-const ZOOM_LABEL: Record<Zoom, string> = { week: 'Wochen', month: 'Monate', quarter: 'Quartal' };
+const ZOOM_LABEL: Record<Zoom, string> = { week: trK("Wochen"), month: trK("Monate"), quarter: trK("Quartal") };
 const ROW = 40;
 const GROUP = 36;
 const ZOOM_KEY = 'kaba.timeline.zoom';
@@ -38,8 +39,8 @@ interface Drag {
   delta: number;
 }
 
-const monthFmt = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
-const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
+const monthFmt = new Intl.DateTimeFormat(uiRegion(), { month: 'long', year: 'numeric' });
+const dayFmt = new Intl.DateTimeFormat(uiRegion(), { weekday: 'short', day: 'numeric', month: 'short' });
 const dayDate = (d: string) => new Date(`${d}T12:00:00`);
 
 /** Neue Grenzen nach Ziehen/Tastatur */
@@ -366,29 +367,29 @@ export function TimelineView({
             if (el) el.scrollTo({ left: Math.max(0, x(today) - el.clientWidth / 3), behavior: 'smooth' });
           }}
         >
-          Heute
+          {trK("Heute")}
         </button>
         <HolidayToggle display={hol} />
         {hol.show && (
           <p className="sr-only" aria-live="polite">
             {holidayDays.length
-              ? `Feiertage im Zeitraum: ${holidayDays.map(([d, name]) => `${name} (${dayDate(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' })})`).join(', ')}`
-              : 'Keine Feiertage im Zeitraum.'}
+              ? trK("Feiertage im Zeitraum: {0}", holidayDays.map(([d, name]) => `${name} (${dayDate(d).toLocaleDateString(uiRegion(), { day: 'numeric', month: 'numeric', year: 'numeric' })})`).join(', '))
+              : trK("Keine Feiertage im Zeitraum.")}
           </p>
         )}
         {conflicts.length > 0 && (
           <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-            {conflicts.length === 1 ? '1 Terminkonflikt' : `${conflicts.length} Terminkonflikte`}
+            {conflicts.length === 1 ? trK("1 Terminkonflikt") : trK("{0} Terminkonflikte", conflicts.length)}
           </span>
         )}
         {canEdit && (
           <span className="hidden text-xs text-[var(--ink-soft)] lg:inline">
-            Ziehen verschiebt · Ränder ändern Start/Frist · Menü ⋯, Rechtsklick, langes Halten oder T: Zeitraum bearbeiten · ←/→ verschiebt, mit Umschalt die Frist, mit Alt den Start
+            {trK("Ziehen verschiebt · Ränder ändern Start/Frist · Menü ⋯, Rechtsklick, langes Halten oder T: Zeitraum bearbeiten · ←/→ verschiebt, mit Umschalt die Frist, mit Alt den Start")}
           </span>
         )}
       </div>
 
-      <div ref={scroller} className="kaba-board-scroll relative flex-1 overflow-auto pb-24 sm:pb-6" role="grid" aria-label="Zeitleiste">
+      <div ref={scroller} className="kaba-board-scroll relative flex-1 overflow-auto pb-24 sm:pb-6" role="grid" aria-label={trK("Zeitleiste")}>
         <div className="relative" style={{ width: `calc(${width}px + 14rem)` }}>
           {/* Kopf */}
           <div className="sticky top-0 z-20 flex bg-[var(--surface)]">
@@ -423,7 +424,7 @@ export function TimelineView({
                   key={`hol-${d}`}
                   aria-hidden
                   data-holiday={name}
-                  title={`${name} (${dayDate(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })})`}
+                  title={`${name} (${dayDate(d).toLocaleDateString(uiRegion(), { day: 'numeric', month: 'numeric' })})`}
                   className="absolute bottom-0 h-1.5 rounded-t-sm bg-amber-500"
                   style={{ left: x(d), width: Math.max(px, 4) }}
                 />
@@ -477,7 +478,7 @@ export function TimelineView({
                       const conflict = conflicts.some((k) => k.cardId === c.id);
                       const color = c.labelIds.map((id) => labelColor.get(id)).find(Boolean);
                       const w = (daysBetween(bar.start, bar.end) + 1) * px;
-                      const label = `${c.title}: ${dayFmt.format(dayDate(bar.start))}${bar.end !== bar.start ? ` bis ${dayFmt.format(dayDate(bar.end))}` : ''}${conflict ? ', Terminkonflikt' : ''}`;
+                      const label = `${c.title}: ${dayFmt.format(dayDate(bar.start))}${bar.end !== bar.start ? trK(" bis {0}", dayFmt.format(dayDate(bar.end))) : ''}${conflict ? trK(", Terminkonflikt") : ''}`;
                       return (
                         <div key={c.id} role="row" className="flex" style={{ height: ROW }}>
                           <div role="rowheader" className={cx(LEFT, 'sticky left-0 z-10 flex shrink-0 items-center bg-[var(--surface)] pl-7')}>
@@ -578,14 +579,14 @@ export function TimelineView({
           </div>
 
           {!groups.some((g) => g.cards.length) && (
-            <p className="px-4 py-8 text-sm text-[var(--ink-soft)]">Noch keine Karte mit Start oder Frist. Termine trägst du in den Kartendetails ein.</p>
+            <p className="px-4 py-8 text-sm text-[var(--ink-soft)]">{trK("Noch keine Karte mit Start oder Frist. Termine trägst du in den Kartendetails ein.")}</p>
           )}
         </div>
 
         {undated.length > 0 && (
           <details className="sticky left-0 mx-4 mt-6 max-w-xl rounded-xl border border-[var(--line)] bg-[var(--panel)]">
             <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm font-medium">
-              <CalendarPlus size={16} /> Ohne Termin ({undated.length})
+              <CalendarPlus size={16} /> {trK("Ohne Termin (")}{undated.length})
             </summary>
             <ul className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
               {undated.map((c) => (
@@ -594,8 +595,8 @@ export function TimelineView({
                     <span className="truncate">{c.title}</span>
                   </button>
                   {canEdit && (
-                    <Button size="sm" variant="ghost" onClick={() => setDatesFor(c)} aria-label={`Zeitraum für „${c.title}“ festlegen`}>
-                      <CalendarRange size={15} /> <span className="hidden sm:inline">Zeitraum festlegen</span>
+                    <Button size="sm" variant="ghost" onClick={() => setDatesFor(c)} aria-label={trK("Zeitraum für „{0}“ festlegen", c.title)}>
+                      <CalendarRange size={15} /> <span className="hidden sm:inline">{trK("Zeitraum festlegen")}</span>
                     </Button>
                   )}
                 </li>
@@ -616,7 +617,7 @@ function RowMenu({ card, canEdit, onOpen, onDates }: { card: CardSummary; canEdi
       <DropdownTrigger asChild>
         <button
           type="button"
-          aria-label={`Aktionen für „${card.title}“`}
+          aria-label={trK("Aktionen für „{0}“", card.title)}
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10"
         >
           <MoreHorizontal size={16} />
@@ -625,11 +626,11 @@ function RowMenu({ card, canEdit, onOpen, onDates }: { card: CardSummary; canEdi
       <DropdownContent align="start">
         {canEdit && (
           <DropdownItem icon={<CalendarRange size={16} />} onSelect={onDates}>
-            Zeitraum bearbeiten
+            {trK("Zeitraum bearbeiten")}
           </DropdownItem>
         )}
         <DropdownItem icon={<Maximize2 size={16} />} onSelect={onOpen}>
-          Karte öffnen
+          {trK("Karte öffnen")}
         </DropdownItem>
       </DropdownContent>
     </DropdownMenu>
@@ -652,7 +653,7 @@ function DatesSheet({
   const dueIso = fromDateInputs(due.date, due.time);
   const invalid = startAfterDue(startIso, !!start.time, dueIso, !!due.time);
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title="Zeitraum bearbeiten" side="center">
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={trK("Zeitraum bearbeiten")} side="center">
       <form
         className="flex flex-col gap-3 p-4"
         onSubmit={(e) => {
@@ -673,14 +674,14 @@ function DatesSheet({
           label="Start"
           date={start.date}
           time={start.time}
-          error={invalid ? 'Der Start liegt nach der Frist.' : null}
+          error={invalid ? trK("Der Start liegt nach der Frist.") : null}
           onCommit={(date, time) => {
             setStart({ date, time });
             return null;
           }}
         />
         <DateTimeField
-          label="Fällig"
+          label={trK("Fällig")}
           date={due.date}
           time={due.time}
           onCommit={(date, time) => {
@@ -688,13 +689,13 @@ function DatesSheet({
             return null;
           }}
         />
-        <p className="text-xs text-[var(--ink-soft)]">Zeiten in {localTimeZone()} · 24-Stunden-Format</p>
+        <p className="text-xs text-[var(--ink-soft)]">{trK("Zeiten in")} {localTimeZone()} {trK("· 24-Stunden-Format")}</p>
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={invalid}>
-            Speichern
+            {trK("Speichern")}
           </Button>
         </div>
       </form>

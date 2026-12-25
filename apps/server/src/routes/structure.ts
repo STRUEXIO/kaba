@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Boardstruktur: Bereiche und Ordner (Entwicklerbericht „Boards sinnvoll organisieren“).
  *
@@ -41,8 +42,8 @@ export async function areaRole(q: Q, areaId: string, userId: string): Promise<Ar
 async function assertArea(q: Q, areaId: string, userId: string, min: AreaRole) {
   const [a] = await q.select().from(schema.area).where(eq(schema.area.id, areaId));
   const role = a ? await areaRole(q, areaId, userId) : null;
-  if (!a || !role) throw new HTTPException(404, { message: 'Bereich nicht gefunden' });
-  if (min === 'manager' && role !== 'manager') throw new HTTPException(403, { message: 'Das dürfen nur Verwalter des Bereichs.' });
+  if (!a || !role) throw new HTTPException(404, { message: trK("Bereich nicht gefunden") });
+  if (min === 'manager' && role !== 'manager') throw new HTTPException(403, { message: trK("Das dürfen nur Verwalter des Bereichs.") });
   return { area: a, role };
 }
 
@@ -75,18 +76,18 @@ export async function placementFor(q: Q, b: typeof schema.board.$inferSelect, us
  */
 export async function assertPlacementTarget(tx: Tx, teamId: string | null, areaId: string | null, folderId: string | null, userId: string): Promise<void> {
   if (!areaId) {
-    if (folderId) throw new HTTPException(400, { message: 'Ein Ordner liegt immer in einem Bereich.' });
+    if (folderId) throw new HTTPException(400, { message: trK("Ein Ordner liegt immer in einem Bereich.") });
     return;
   }
   await lockArea(tx, areaId);
   const [a] = await tx.select().from(schema.area).where(eq(schema.area.id, areaId));
-  if (!a || !(await areaRole(tx, areaId, userId))) throw new HTTPException(404, { message: 'Diesen Bereich gibt es nicht (mehr) oder du gehörst nicht dazu.' });
+  if (!a || !(await areaRole(tx, areaId, userId))) throw new HTTPException(404, { message: trK("Diesen Bereich gibt es nicht (mehr) oder du gehörst nicht dazu.") });
   if (a.teamId !== teamId) {
-    throw new HTTPException(400, { message: teamId ? 'Der Bereich gehört zu einem anderen Team als das Board.' : 'Nur Boards eines Teams lassen sich in Bereiche einsortieren. Übernimm das Board zuerst ins Team.' });
+    throw new HTTPException(400, { message: teamId ? trK("Der Bereich gehört zu einem anderen Team als das Board.") : trK("Nur Boards eines Teams lassen sich in Bereiche einsortieren. Übernimm das Board zuerst ins Team.") });
   }
   if (folderId) {
     const [f] = await tx.select().from(schema.folder).where(eq(schema.folder.id, folderId));
-    if (!f || f.areaId !== areaId) throw new HTTPException(404, { message: 'Diesen Ordner gibt es in dem Bereich nicht (mehr).' });
+    if (!f || f.areaId !== areaId) throw new HTTPException(404, { message: trK("Diesen Ordner gibt es in dem Bereich nicht (mehr).") });
   }
 }
 
@@ -222,7 +223,7 @@ export const structure = new Hono<AppEnv>()
       const [f] = await tx.select({ id: schema.folder.id }).from(schema.folder).where(eq(schema.folder.areaId, id)).limit(1);
       if (f || (await hasBoards(tx, { areaId: id }))) {
         // Keine Namen oder Zahlen nennen – auch nicht sichtbare Boards zählen
-        throw new HTTPException(409, { message: 'Der Bereich ist nicht leer. Entferne zuerst alle Ordner; Boards müssen ihre Besitzer verschieben.' });
+        throw new HTTPException(409, { message: trK("Der Bereich ist nicht leer. Entferne zuerst alle Ordner; Boards müssen ihre Besitzer verschieben.") });
       }
       await notifyStructure(tx, id);
       await tx.delete(schema.area).where(eq(schema.area.id, id));
@@ -255,10 +256,10 @@ export const structure = new Hono<AppEnv>()
     await db.transaction(async (tx) => {
       const { area } = await assertArea(tx, id, user.id, 'manager');
       await lockArea(tx, id);
-      if (!(await teamRole(tx, area.teamId, target))) throw new HTTPException(400, { message: 'Bereichsmitglieder müssen zum Team gehören.' });
+      if (!(await teamRole(tx, area.teamId, target))) throw new HTTPException(400, { message: trK("Bereichsmitglieder müssen zum Team gehören.") });
       const before = await areaRole(tx, id, target);
       if (before === 'manager' && role !== 'manager' && (await managerCount(tx, id)) <= 1) {
-        throw new HTTPException(409, { message: 'Ein Bereich braucht mindestens einen Verwalter.' });
+        throw new HTTPException(409, { message: trK("Ein Bereich braucht mindestens einen Verwalter.") });
       }
       await tx
         .insert(schema.areaMember)
@@ -279,9 +280,9 @@ export const structure = new Hono<AppEnv>()
       const { area } = await assertArea(tx, id, user.id, target === user.id ? 'member' : 'manager');
       await lockArea(tx, id);
       const before = await areaRole(tx, id, target);
-      if (!before) throw new HTTPException(404, { message: 'Diese Person gehört nicht zum Bereich.' });
+      if (!before) throw new HTTPException(404, { message: trK("Diese Person gehört nicht zum Bereich.") });
       if (before === 'manager' && (await managerCount(tx, id)) <= 1) {
-        throw new HTTPException(409, { message: 'Ein Bereich braucht mindestens einen Verwalter. Ernenne zuerst eine andere Person.' });
+        throw new HTTPException(409, { message: trK("Ein Bereich braucht mindestens einen Verwalter. Ernenne zuerst eine andere Person.") });
       }
       await notifyStructure(tx, id);
       await tx.delete(schema.areaMember).where(and(eq(schema.areaMember.areaId, id), eq(schema.areaMember.userId, target)));
@@ -312,7 +313,7 @@ export const structure = new Hono<AppEnv>()
       if (!a) throw new HTTPException(404);
       await assertTeam(a.teamId, user.id, 'owner', tx);
       await lockArea(tx, id);
-      if ((await managerCount(tx, id)) > 0) throw new HTTPException(409, { message: 'Der Bereich hat schon einen Verwalter.' });
+      if ((await managerCount(tx, id)) > 0) throw new HTTPException(409, { message: trK("Der Bereich hat schon einen Verwalter.") });
       await tx
         .insert(schema.areaMember)
         .values({ areaId: id, userId: user.id, role: 'manager' })
@@ -333,7 +334,7 @@ export const structure = new Hono<AppEnv>()
       const { area } = await assertArea(tx, areaId, user.id, 'manager');
       await lockArea(tx, areaId);
       const [row] = await tx.insert(schema.folder).values({ areaId, name }).onConflictDoNothing().returning();
-      if (!row) throw new HTTPException(409, { message: `Einen Ordner „${name}“ gibt es in diesem Bereich schon.` });
+      if (!row) throw new HTTPException(409, { message: trK("Einen Ordner „{0}“ gibt es in diesem Bereich schon.", name) });
       await audit(tx, { teamId: area.teamId, actorId: user.id, action: 'folder.create', targetType: 'folder', targetId: row.id, after: { name, area: area.name } });
       await notifyStructure(tx, areaId);
       return row;
@@ -352,7 +353,7 @@ export const structure = new Hono<AppEnv>()
       try {
         await tx.update(schema.folder).set({ name, updatedAt: new Date(), version: f.version + 1 }).where(eq(schema.folder.id, id));
       } catch (e) {
-        if ((e as { code?: string }).code === '23505') throw new HTTPException(409, { message: `Einen Ordner „${name}“ gibt es in diesem Bereich schon.` });
+        if ((e as { code?: string }).code === '23505') throw new HTTPException(409, { message: trK("Einen Ordner „{0}“ gibt es in diesem Bereich schon.", name) });
         throw e;
       }
       await audit(tx, { teamId: area.teamId, actorId: user.id, action: 'folder.update', targetType: 'folder', targetId: id, before: { name: f.name }, after: { name } });
@@ -370,7 +371,7 @@ export const structure = new Hono<AppEnv>()
       const { area } = await assertArea(tx, f.areaId, user.id, 'manager');
       await lockArea(tx, f.areaId);
       if (await hasBoards(tx, { folderId: id })) {
-        throw new HTTPException(409, { message: 'Der Ordner ist nicht leer. Boards müssen zuerst von ihren Besitzern verschoben werden.' });
+        throw new HTTPException(409, { message: trK("Der Ordner ist nicht leer. Boards müssen zuerst von ihren Besitzern verschoben werden.") });
       }
       await tx.delete(schema.folder).where(eq(schema.folder.id, id));
       await audit(tx, { teamId: area.teamId, actorId: user.id, action: 'folder.delete', targetType: 'folder', targetId: id, before: { name: f.name } });
@@ -396,7 +397,7 @@ export const structure = new Hono<AppEnv>()
       const [b] = await tx.select().from(schema.board).where(eq(schema.board.id, boardId));
       if (!b) throw new HTTPException(404);
       if (b.placementVersion !== expectedVersion) {
-        throw new HTTPException(409, { message: 'Das Board wurde inzwischen an einen anderen Ort verschoben. Bitte wähle das Ziel erneut.' });
+        throw new HTTPException(409, { message: trK("Das Board wurde inzwischen an einen anderen Ort verschoben. Bitte wähle das Ziel erneut.") });
       }
       await assertPlacementTarget(tx, b.teamId, areaId, folderId, user.id);
       const [row] = await tx

@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Webhooks: Board-Ereignisse per HTTP POST an fremde Dienste (n8n, Zapier, eigene Skripte).
  *
@@ -97,11 +98,11 @@ function guardedLookup(allowPrivate: boolean): LookupFunction {
       const list = addresses as unknown as { address: string; family: number }[];
       if (!allowPrivate) {
         const bad = list.find((a) => isPrivateAddress(a.address));
-        if (bad) return callback(new WebhookTargetError(`Ziel ${hostname} liegt im internen Netz (${bad.address}).`), '', 4);
+        if (bad) return callback(new WebhookTargetError(trK("Ziel {0} liegt im internen Netz ({1}).", hostname, bad.address)), '', 4);
       }
       if ((options as { all?: boolean }).all) return (callback as unknown as (e: null, a: typeof list) => void)(null, list);
       const first = list[0];
-      if (!first) return callback(new Error(`${hostname} nicht gefunden`), '', 4);
+      if (!first) return callback(new Error(trK("{0} nicht gefunden", hostname)), '', 4);
       callback(null, first.address, first.family);
     });
   };
@@ -113,19 +114,19 @@ export async function checkWebhookTarget(url: string): Promise<string | null> {
   try {
     u = new URL(url);
   } catch {
-    return 'Ungültige Adresse';
+    return trK("Ungültige Adresse");
   }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return 'Nur http(s)-Adressen';
-  if (u.username || u.password) return 'Bitte keine Zugangsdaten in der Adresse – dafür gibt es die Signatur.';
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return trK("Nur http(s)-Adressen");
+  if (u.username || u.password) return trK("Bitte keine Zugangsdaten in der Adresse – dafür gibt es die Signatur.");
   const { webhooksAllowPrivate } = await getGeneral();
   if (webhooksAllowPrivate) return null;
   const host = u.hostname.replace(/^\[|\]$/g, '');
-  if (isIP(host)) return isPrivateAddress(host) ? 'Adressen im internen Netz sind auf dieser Instanz nicht erlaubt.' : null;
-  if (host === 'localhost' || host.endsWith('.localhost')) return 'Adressen im internen Netz sind auf dieser Instanz nicht erlaubt.';
+  if (isIP(host)) return isPrivateAddress(host) ? trK("Adressen im internen Netz sind auf dieser Instanz nicht erlaubt.") : null;
+  if (host === 'localhost' || host.endsWith('.localhost')) return trK("Adressen im internen Netz sind auf dieser Instanz nicht erlaubt.");
   return await new Promise((resolve) => {
     guardedLookup(false)(host, { all: true }, (err) => {
-      if (err instanceof WebhookTargetError) resolve('Adressen im internen Netz sind auf dieser Instanz nicht erlaubt.');
-      else if (err) resolve(`Adresse nicht auflösbar (${host}).`);
+      if (err instanceof WebhookTargetError) resolve(trK("Adressen im internen Netz sind auf dieser Instanz nicht erlaubt."));
+      else if (err) resolve(trK("Adresse nicht auflösbar ({0}).", host));
       else resolve(null);
     });
   });
@@ -155,7 +156,7 @@ function httpPost(url: string, headers: Record<string, string>, body: string, al
     const mod = u.protocol === 'https:' ? https : http;
     const host = u.hostname.replace(/^\[|\]$/g, '');
     if (isIP(host) && !allowPrivate && isPrivateAddress(host)) {
-      reject(new WebhookTargetError(`Ziel ${host} liegt im internen Netz.`));
+      reject(new WebhookTargetError(trK("Ziel {0} liegt im internen Netz.", host)));
       return;
     }
     const req = mod.request(
@@ -173,7 +174,7 @@ function httpPost(url: string, headers: Record<string, string>, body: string, al
         res.on('error', reject);
       },
     );
-    req.on('timeout', () => req.destroy(new Error(`Keine Antwort nach ${TIMEOUT_MS / 1000} s`)));
+    req.on('timeout', () => req.destroy(new Error(trK("Keine Antwort nach {0} s", TIMEOUT_MS / 1000))));
     req.on('error', reject);
     req.end(body);
   });
@@ -193,7 +194,7 @@ export async function sendWebhook(url: string, secret: string, event: string, bo
   try {
     const { status } = await sender(url, headers, body, allowPrivate);
     const ok = status >= 200 && status < 300;
-    return { status, error: ok ? null : `Antwort ${status}${status >= 300 && status < 400 ? ' (Weiterleitungen werden nicht verfolgt)' : ''}`, durationMs: Date.now() - started };
+    return { status, error: ok ? null : trK("Antwort {0}{1}", status, status >= 300 && status < 400 ? (" " + trK("(Weiterleitungen werden nicht verfolgt)")) : ''), durationMs: Date.now() - started };
   } catch (err) {
     return { status: null, error: (err as Error).message.slice(0, 300), durationMs: Date.now() - started };
   }
@@ -281,7 +282,7 @@ async function deliverHook(h: typeof schema.webhook.$inferSelect, allowPrivate: 
   if (!secret) {
     await db
       .update(schema.webhook)
-      .set({ enabled: false, lastError: 'Schlüssel nicht lesbar (KABA_SECRET geändert?) – bitte neuen Schlüssel erzeugen.' })
+      .set({ enabled: false, lastError: trK("Schlüssel nicht lesbar (KABA_SECRET geändert?) – bitte neuen Schlüssel erzeugen.") })
       .where(eq(schema.webhook.id, h.id));
     return;
   }
@@ -313,7 +314,7 @@ async function deliverHook(h: typeof schema.webhook.$inferSelect, allowPrivate: 
             cursor,
             failCount,
             lastStatus: r.status,
-            lastError: failCount >= MAX_FAILS ? `${r.error} – nach ${MAX_FAILS} Fehlschlägen pausiert` : r.error,
+            lastError: failCount >= MAX_FAILS ? trK("{0} – nach {1} Fehlschlägen pausiert", r.error, MAX_FAILS) : r.error,
             lastDeliveryAt: new Date(),
             nextAttemptAt: new Date(Date.now() + backoffMs(failCount)),
             enabled: failCount < MAX_FAILS,
@@ -336,7 +337,7 @@ async function deliverHook(h: typeof schema.webhook.$inferSelect, allowPrivate: 
 /** Testlieferung („ping“), unabhängig vom Cursor */
 export async function pingWebhook(h: typeof schema.webhook.$inferSelect, userName: string, userId: string): Promise<SendResult> {
   const secret = decryptSecret(h.secretEnc);
-  if (!secret) return { status: null, error: 'Schlüssel nicht lesbar – bitte neuen Schlüssel erzeugen.', durationMs: 0 };
+  if (!secret) return { status: null, error: trK("Schlüssel nicht lesbar – bitte neuen Schlüssel erzeugen."), durationMs: 0 };
   const [board] = await db.select({ id: schema.board.id, title: schema.board.title }).from(schema.board).where(eq(schema.board.id, h.boardId));
   const { webhooksAllowPrivate } = await getGeneral();
   const body = JSON.stringify({
@@ -347,7 +348,7 @@ export async function pingWebhook(h: typeof schema.webhook.$inferSelect, userNam
     board: board ? { id: board.id, title: board.title, url: `${config.publicUrl}/b/${board.id}` } : null,
     actor: { id: userId, name: userName },
     entityId: null,
-    data: { message: 'Testlieferung von KaBa' },
+    data: { message: trK("Testlieferung von KaBa") },
   });
   const r = await sendWebhook(h.url, secret, 'ping', body, webhooksAllowPrivate);
   await logDelivery(h.id, { seq: null, type: 'ping' }, r);

@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -29,10 +30,10 @@ import { addDays, cardDay, cardTime, daysBetween, resolveSource, sourceOptions, 
 import { useUpdateCard } from '../../lib/board';
 import { Button, cx, IconButton, LABEL_BG } from '../ui/ui';
 
-const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const monthFmt = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
-const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+const WEEKDAYS = [trK("Mo"), trK("Di"), trK("Mi"), trK("Do"), trK("Fr"), trK("Sa"), trK("So")];
+const monthFmt = new Intl.DateTimeFormat(uiRegion(), { month: 'long', year: 'numeric' });
+const dayFmt = new Intl.DateTimeFormat(uiRegion(), { weekday: 'long', day: 'numeric', month: 'long' });
+const timeFmt = new Intl.DateTimeFormat(uiRegion(), { hour: '2-digit', minute: '2-digit' });
 
 /** Lokales Datum als Schlüssel JJJJ-MM-TT */
 export function dayKey(d: Date) {
@@ -147,26 +148,26 @@ export function CalendarView({
       onDragEnd={onDragEnd}
       onDragCancel={() => setActiveId(null)}
       accessibility={{
-        screenReaderInstructions: { draggable: 'Zum Ändern des Datums die Karte öffnen und es dort eintragen.' },
+        screenReaderInstructions: { draggable: trK("Zum Ändern des Datums die Karte öffnen und es dort eintragen.") },
       }}
     >
       <div className="flex h-full flex-col">
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
-          <IconButton label="Vorheriger Monat" onClick={() => shift(-1)}>
+          <IconButton label={trK("Vorheriger Monat")} onClick={() => shift(-1)}>
             <ChevronLeft size={20} />
           </IconButton>
           <h2 className="min-w-36 text-center text-base font-semibold capitalize">{monthFmt.format(month)}</h2>
-          <IconButton label="Nächster Monat" onClick={() => shift(1)}>
+          <IconButton label={trK("Nächster Monat")} onClick={() => shift(1)}>
             <ChevronRight size={20} />
           </IconButton>
           <Button size="sm" onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>
-            Heute
+            {trK("Heute")}
           </Button>
           <HolidayToggle display={hol} className="ml-auto" />
           <label className="flex items-center gap-1.5 text-sm">
-            <span className="text-[var(--ink-soft)]">Datum</span>
+            <span className="text-[var(--ink-soft)]">{trK("Datum")}</span>
             <select
-              aria-label="Welches Datum zeigt der Kalender?"
+              aria-label={trK("Welches Datum zeigt der Kalender?")}
               value={source}
               onChange={(e) => {
                 setSourceValue(e.target.value);
@@ -181,10 +182,10 @@ export function CalendarView({
               ))}
             </select>
           </label>
-          <div role="group" aria-label="Darstellung" className="flex rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
+          <div role="group" aria-label={trK("Darstellung")} className="flex rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
             {(
               [
-                ['month', 'Monat'],
+                ['month', trK("Monat")],
                 ['agenda', 'Agenda'],
               ] as const
             ).map(([k, label]) => (
@@ -229,9 +230,9 @@ export function CalendarView({
 
           <aside className="hidden w-60 shrink-0 flex-col overflow-hidden rounded-2xl bg-[var(--column)] lg:flex">
             <h3 className="px-3 pt-3 pb-1 text-sm font-semibold">
-              Ohne {src.noun} ({undated.length})
+              {trK("Ohne")} {src.noun} ({undated.length})
             </h3>
-            <p className="px-3 pb-2 text-xs text-[var(--ink-soft)]">Auf einen Tag ziehen, um {source === 'due' ? 'die Frist' : source === 'start' ? 'den Start' : src.noun} zu setzen.</p>
+            <p className="px-3 pb-2 text-xs text-[var(--ink-soft)]">{trK("Auf einen Tag ziehen, um")} {source === 'due' ? trK("die Frist") : source === 'start' ? trK("den Start") : src.noun} {trK("zu setzen.")}</p>
             <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2 pb-2">
               {undated.map((c) => (
                 <Chip key={c.id} card={c} snapshot={snapshot} onOpen={onOpenCard} canEdit={canEdit} source={source} large />
@@ -271,7 +272,7 @@ function DayCell({
   return (
     <div
       ref={setNodeRef}
-      aria-label={holiday ? `${dayFmt.format(date)}, Feiertag: ${holiday}` : dayFmt.format(date)}
+      aria-label={holiday ? trK("{0}, Feiertag: {1}", dayFmt.format(date), holiday) : dayFmt.format(date)}
       data-holiday={holiday}
       className={cx(
         'flex min-h-0 flex-col gap-0.5 overflow-hidden border-r border-b border-[var(--line)] p-1 [&:nth-child(7n)]:border-r-0',
@@ -373,13 +374,13 @@ function Agenda({
   const cols = new Map(snapshot.columns.map((c) => [c.id, c.title]));
   return (
     <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-1 flex-col gap-4 overflow-y-auto">
-      {days.every((d) => !byDay.has(dayKey(d)) && dayKey(d) !== today) && <p className="p-4 text-sm text-[var(--ink-soft)]">In diesem Monat ist bei keiner Karte {source === 'due' ? 'eine Frist' : source === 'start' ? 'ein Start' : noun} eingetragen.</p>}
+      {days.every((d) => !byDay.has(dayKey(d)) && dayKey(d) !== today) && <p className="p-4 text-sm text-[var(--ink-soft)]">{trK("In diesem Monat ist bei keiner Karte")} {source === 'due' ? trK("eine Frist") : source === 'start' ? trK("ein Start") : noun} {trK("eingetragen.")}</p>}
       {days.map((d) => {
         const k = dayKey(d);
         const list = byDay.get(k) ?? [];
         return (
           <AgendaDay key={k} dayK={k} label={dayFmt.format(d)} isToday={k === today} holiday={holidays.get(k)}>
-            {list.length === 0 && !holidays.has(k) && <p className="px-3 py-2 text-sm text-[var(--ink-soft)]">{source === 'due' ? 'Nichts fällig.' : 'Nichts eingetragen.'}</p>}
+            {list.length === 0 && !holidays.has(k) && <p className="px-3 py-2 text-sm text-[var(--ink-soft)]">{source === 'due' ? trK("Nichts fällig.") : trK("Nichts eingetragen.")}</p>}
             {list.map((c) => {
               const state = dueState(c.dueAt, c.dueHasTime, c.completedAt);
               return (
@@ -390,13 +391,13 @@ function Agenda({
                       state === 'overdue' ? 'font-semibold text-rose-600' : 'text-[var(--ink-soft)]',
                     )}
                   >
-                    {cardTime(c, source) ? timeFmt.format(new Date(cardTime(c, source)!)) : 'Ganztag'}
+                    {cardTime(c, source) ? timeFmt.format(new Date(cardTime(c, source)!)) : trK("Ganztag")}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={cx('block truncate text-sm', c.completedAt && 'line-through opacity-60')}>{c.title}</span>
                     <span className="text-xs text-[var(--ink-soft)]">{cols.get(c.columnId)}</span>
                   </span>
-                  {c.recurrence && <Repeat size={14} className="shrink-0 text-[var(--ink-soft)]" aria-label="Wiederkehrend" />}
+                  {c.recurrence && <Repeat size={14} className="shrink-0 text-[var(--ink-soft)]" aria-label={trK("Wiederkehrend")} />}
                 </AgendaRow>
               );
             })}
@@ -415,8 +416,8 @@ function AgendaDay({ dayK, label, isToday, holiday, children }: { dayK: string; 
       className={cx('shrink-0 overflow-hidden rounded-2xl border bg-[var(--panel)]', isOver ? 'border-accent' : 'border-[var(--line)]')}
     >
       <h3 className={cx('px-3 py-2 text-sm font-semibold', isToday ? 'bg-accent text-on-accent' : 'bg-[var(--column)]')}>
-        {isToday ? `Heute · ${label}` : label}
-        {holiday && <span className={cx('ml-2 text-xs font-normal', isToday ? '' : 'text-amber-800 dark:text-amber-300')}>Feiertag: {holiday}</span>}
+        {isToday ? trK("Heute · {0}", label) : label}
+        {holiday && <span className={cx('ml-2 text-xs font-normal', isToday ? '' : 'text-amber-800 dark:text-amber-300')}>{trK("Feiertag:")} {holiday}</span>}
       </h3>
       <div className="flex flex-col divide-y divide-[var(--line)]">{children}</div>
     </section>

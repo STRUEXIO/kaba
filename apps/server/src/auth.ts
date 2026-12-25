@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { AVATAR_URL } from '@kaba/shared';
 import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
@@ -91,16 +92,16 @@ function buildAuth(oidc: StoredProvider | null) {
     sendResetPassword: async ({ user, url }) => {
       const mail = await renderMail({
         to: user.email,
-        subject: 'Passwort zurücksetzen',
-        heading: 'Neues Passwort festlegen',
+        subject: trK("Passwort zurücksetzen"),
+        heading: trK("Neues Passwort festlegen"),
         lines: [
-          `Hallo ${user.name},`,
-          'jemand (hoffentlich du) möchte das Passwort für dein Konto zurücksetzen. Der Link ist eine Stunde gültig.',
-          'Mit dem neuen Passwort wirst du auf allen Geräten abgemeldet. Persönliche API-Tokens werden gelöscht – eigene Skripte brauchen danach einen neuen.',
-          'Wenn du das nicht warst, kannst du diese E-Mail ignorieren – dein Passwort bleibt unverändert.',
+          trK("Hallo {0},", user.name),
+          trK("jemand (hoffentlich du) möchte das Passwort für dein Konto zurücksetzen. Der Link ist eine Stunde gültig."),
+          trK("Mit dem neuen Passwort wirst du auf allen Geräten abgemeldet. Persönliche API-Tokens werden gelöscht – eigene Skripte brauchen danach einen neuen."),
+          trK("Wenn du das nicht warst, kannst du diese E-Mail ignorieren – dein Passwort bleibt unverändert."),
         ],
-        button: { label: 'Passwort zurücksetzen', url },
-        footer: 'Diese E-Mail wurde automatisch verschickt.',
+        button: { label: trK("Passwort zurücksetzen"), url },
+        footer: trK("Diese E-Mail wurde automatisch verschickt."),
       });
       await enqueueMail(db, mail);
       void processOutbox();
@@ -139,7 +140,7 @@ function buildAuth(oidc: StoredProvider | null) {
       emailDomainName: GUEST_EMAIL_DOMAIN,
       generateName: () => {
         const ctx = signupContext.getStore();
-        return ctx?.kind === 'guest' ? ctx.name : 'Gast';
+        return ctx?.kind === 'guest' ? ctx.name : trK("Gast");
       },
       // Beiträge behalten ihren Namen, auch wenn sich der Gast später mit einem Konto anmeldet
       disableDeleteAnonymousUser: true,
@@ -179,22 +180,22 @@ function buildAuth(oidc: StoredProvider | null) {
           if (oidc) throw new APIError('FORBIDDEN', { message: 'oidc_no_account' });
           if ((u as { isAnonymous?: boolean }).isAnonymous) {
             // Gäste entstehen nur über einen gültigen Gastlink (routes/share.ts)
-            if (ctx?.kind !== 'guest') throw new APIError('FORBIDDEN', { message: 'Gastzugang nur über einen Gastlink.' });
+            if (ctx?.kind !== 'guest') throw new APIError('FORBIDDEN', { message: trK("Gastzugang nur über einen Gastlink.") });
             return { data: { ...u, emailVerified: false } };
           }
-          if (ctx?.kind === 'guest') throw new APIError('FORBIDDEN', { message: 'Ungültiger Weg.' });
+          if (ctx?.kind === 'guest') throw new APIError('FORBIDDEN', { message: trK("Ungültiger Weg.") });
           // Das erste Konto entsteht nur über die Einrichtung (Schlüssel), nie über die normale Registrierung
           if (ctx?.kind !== 'setup' && (await needsSetup())) {
-            throw new APIError('FORBIDDEN', { message: 'KaBa ist noch nicht eingerichtet.' });
+            throw new APIError('FORBIDDEN', { message: trK("KaBa ist noch nicht eingerichtet.") });
           }
           if (ctx) {
             // Geprüfter Weg: Adresse muss genau die geprüfte sein; Postfach gilt damit als bestätigt
-            if (ctx.email !== email) throw new APIError('FORBIDDEN', { message: 'Die E-Mail-Adresse passt nicht zur Einladung.' });
+            if (ctx.email !== email) throw new APIError('FORBIDDEN', { message: trK("Die E-Mail-Adresse passt nicht zur Einladung.") });
             return { data: { ...u, email, emailVerified: true } };
           }
           if ((await getGeneral()).signup !== 'open') {
             throw new APIError('FORBIDDEN', {
-              message: 'Registrierung nur mit Einladungslink. Bitte lass dich zu einem Board einladen.',
+              message: trK("Registrierung nur mit Einladungslink. Bitte lass dich zu einem Board einladen."),
             });
           }
           return { data: { ...u, email, emailVerified: false } };
@@ -218,7 +219,7 @@ export async function reloadAuth(): Promise<void> { instances.clear(); }
 async function authorizeProvider(p: StoredProvider, userId: string) {
   const current = await identityProvider(p.id);
   if (!current || current.version !== p.version || !await providerAllows(current, userId))
-    throw new APIError('FORBIDDEN', { message: 'Dieser Anmeldeanbieter ist für dein Konto nicht verfügbar.' });
+    throw new APIError('FORBIDDEN', { message: trK("Dieser Anmeldeanbieter ist für dein Konto nicht verfügbar.") });
 }
 
 /** Die aktuelle Konfiguration bei jedem Einstieg und Callback lesen; Sperren wirken auf laufende Anmeldungen. */
@@ -231,7 +232,7 @@ export async function identityAuthHandler(request: Request): Promise<Response> {
   }
   if (!id || !/^oidc(?:-[0-9a-f-]{36})?$/.test(id)) return auth.handler(request);
   const row = await identityProvider(id);
-  if (!row?.enabled || !providerSecret(row)) return Response.json({ message: 'Dieser Anmeldeanbieter ist nicht verfügbar.' }, { status: 400 });
+  if (!row?.enabled || !providerSecret(row)) return Response.json({ message: trK("Dieser Anmeldeanbieter ist nicht verfügbar.") }, { status: 400 });
   const key = row.id + ':' + row.version;
   let instance = instances.get(key);
   if (!instance) {
@@ -239,7 +240,7 @@ export async function identityAuthHandler(request: Request): Promise<Response> {
       const configured = buildAuth(row);
       const ctx = await configured.$context;
       const loaded = ctx.socialProviders.find((p) => p.id === row.id);
-      if (!loaded || (!row.issuer.endsWith('/.well-known/openid-configuration') && loaded.issuer !== row.issuer)) throw new Error('Ungültiger Issuer');
+      if (!loaded || (!row.issuer.endsWith('/.well-known/openid-configuration') && loaded.issuer !== row.issuer)) throw new Error(trK("Ungültiger Issuer"));
       return configured;
     })();
     if (instances.size >= 30) instances.clear();
@@ -247,11 +248,11 @@ export async function identityAuthHandler(request: Request): Promise<Response> {
   }
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    const configured = await Promise.race([instance, new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error('Zeitüberschreitung')), 12000); })]);
+    const configured = await Promise.race([instance, new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error(trK("Zeitüberschreitung"))), 12000); })]);
     return await configured.handler(request);
   } catch {
     instances.delete(key);
-    return Response.json({ message: 'Der Anmeldeanbieter ist nicht erreichbar oder nicht korrekt eingerichtet.' }, { status: 503 });
+    return Response.json({ message: trK("Der Anmeldeanbieter ist nicht erreichbar oder nicht korrekt eingerichtet.") }, { status: 503 });
   } finally { clearTimeout(timeout); }
 }
 

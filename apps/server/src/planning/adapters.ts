@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import ICAL from 'ical.js';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { createRemoteJWKSet, decodeJwt, jwtVerify } from 'jose';
@@ -58,13 +59,13 @@ function ensure(r: PlanHttpResponse): void {
     throw new PlanningError(
       401,
       'reauth',
-      'Bitte den Kalenderzugang erneuern.',
+      trK("Bitte den Kalenderzugang erneuern."),
     );
   if (r.status === 429)
     throw new PlanningError(
       429,
       'rate_limit',
-      'Der Kalenderanbieter begrenzt die Abrufe.',
+      trK("Der Kalenderanbieter begrenzt die Abrufe."),
       { retryAfter: Math.max(30, Number(r.headers['retry-after']) || 300) },
     );
   if (r.status === 403) {
@@ -72,19 +73,19 @@ function ensure(r: PlanHttpResponse): void {
       throw new PlanningError(
         429,
         'rate_limit',
-        'Der Kalenderanbieter begrenzt die Abrufe.',
+        trK("Der Kalenderanbieter begrenzt die Abrufe."),
       );
     throw new PlanningError(
       403,
       'access_revoked',
-      'Der Zugriff auf diesen Kalender wurde entzogen.',
+      trK("Der Zugriff auf diesen Kalender wurde entzogen."),
     );
   }
   if (r.status < 200 || r.status >= 300)
     throw new PlanningError(
       502,
       'source_error',
-      'Der Kalender konnte nicht vollständig abgerufen werden.',
+      trK("Der Kalender konnte nicht vollständig abgerufen werden."),
     );
 }
 function json<T>(r: PlanHttpResponse): T {
@@ -94,7 +95,7 @@ function json<T>(r: PlanHttpResponse): T {
   } catch {
     return planningFail(
       'invalid_source',
-      'Ungültige Antwort des Kalenderanbieters.',
+      trK("Ungültige Antwort des Kalenderanbieters."),
       502,
     );
   }
@@ -107,7 +108,7 @@ function emptyOccurrence(key: string, zone: string): PlanOccurrence {
     key,
     uid: null,
     recurrenceKey: null,
-    title: 'Belegt',
+    title: trK("Belegt"),
     start: null,
     end: null,
     startDay: null,
@@ -144,7 +145,7 @@ export function parseCalendar(
   if (body.length > 10 * 1024 * 1024 || !/^\s*BEGIN:VCALENDAR/i.test(body))
     return planningFail(
       'invalid_calendar',
-      'Die Antwort ist kein gültiges Kalender-Abonnement.',
+      trK("Die Antwort ist kein gültiges Kalender-Abonnement."),
       502,
     );
   let root: ICAL.Component;
@@ -153,7 +154,7 @@ export function parseCalendar(
   } catch {
     return planningFail(
       'invalid_calendar',
-      'Kalenderdaten konnten nicht gelesen werden.',
+      trK("Kalenderdaten konnten nicht gelesen werden."),
       502,
     );
   }
@@ -180,7 +181,7 @@ export function parseCalendar(
       if (!match)
         return planningFail(
           'invalid_local_time',
-          'Ein Kalendertermin liegt in einer ungültigen Ortszeit.',
+          trK("Ein Kalendertermin liegt in einer ungültigen Ortszeit."),
           502,
         );
       return new Date(Date.parse(match) + t.second * 1000).toISOString();
@@ -193,7 +194,7 @@ export function parseCalendar(
       return t.toJSDate().toISOString();
     return planningFail(
       'unknown_timezone',
-      'Eine Zeitzone dieses Kalenders ist unbekannt.',
+      trK("Eine Zeitzone dieses Kalenders ist unbekannt."),
       502,
     );
   };
@@ -209,13 +210,13 @@ export function parseCalendar(
     if (!event.uid)
       return planningFail(
         'invalid_calendar',
-        'Ein Kalendertermin hat keine stabile Kennung.',
+        trK("Ein Kalendertermin hat keine stabile Kennung."),
         502,
       );
     const o = emptyOccurrence(key, zone);
     o.uid = event.uid;
     o.recurrenceKey = recurrence;
-    o.title = String(event.summary || 'Belegt').slice(0, 500);
+    o.title = String(event.summary || trK("Belegt")).slice(0, 500);
     o.cancelled =
       String(event.component.getFirstPropertyValue('status')).toUpperCase() ===
       'CANCELLED';
@@ -261,7 +262,7 @@ export function parseCalendar(
     if (items.size > 50000)
       return planningFail(
         'source_too_large',
-        'Dieser Kalender enthält zu viele Vorkommen.',
+        trK("Dieser Kalender enthält zu viele Vorkommen."),
         502,
       );
   };
@@ -284,7 +285,7 @@ export function parseCalendar(
         if (++iterations > 250000 || Date.now() - started > 4000)
           return planningFail(
             'expansion_limit',
-            'Die Kalender-Serie ist zu umfangreich. Der Stand bleibt unvollständig.',
+            trK("Die Kalender-Serie ist zu umfangreich. Der Stand bleibt unvollständig."),
             502,
           );
         if (next.toString().slice(0, 10) > planAddDays(to, 2)) break;
@@ -302,7 +303,7 @@ export function parseCalendar(
     if (err instanceof PlanningError) throw err;
     return planningFail(
       'invalid_calendar',
-      'Eine Kalender-Serie konnte nicht vollständig verarbeitet werden.',
+      trK("Eine Kalender-Serie konnte nicht vollständig verarbeitet werden."),
       502,
     );
   }
@@ -340,7 +341,7 @@ function davParse(r: PlanHttpResponse): DavResponse[] {
     /<!DOCTYPE|<!ENTITY/i.test(r.body) ||
     XMLValidator.validate(r.body) !== true
   )
-    return planningFail('invalid_xml', 'Ungültige Kalenderantwort.', 502);
+    return planningFail('invalid_xml', trK("Ungültige Kalenderantwort."), 502);
   const parsed = new XMLParser({
     removeNSPrefix: true,
     ignoreAttributes: true,
@@ -394,7 +395,7 @@ export async function discoverCalendar(
       planAddDays(planLocal(Date.now(), secret.zone).day, 1),
     );
     return [
-      { id: 'feed', name: 'Kalender-Abo', color: '#79569c', zone: secret.zone },
+      { id: 'feed', name: trK("Kalender-Abo"), color: '#79569c', zone: secret.zone },
     ];
   }
   if (provider === 'caldav') {
@@ -409,7 +410,7 @@ export async function discoverCalendar(
       if (!davOriginAllowed(u, new URL(endpoint)))
         return planningFail(
           'unsafe_discovery',
-          'Kalender-Discovery verweist auf einen anderen Server. Bitte dessen direkte Adresse verwenden.',
+          trK("Kalender-Discovery verweist auf einen anderen Server. Bitte dessen direkte Adresse verwenden."),
         );
       return u.href;
     };
@@ -433,7 +434,7 @@ export async function discoverCalendar(
         const p = davProps(r);
         return {
           id: safe(r.href ?? ''),
-          name: String(p.displayname ?? 'Kalender'),
+          name: String(p.displayname ?? trK("Kalender")),
           color: '#79569c',
           zone: secret.zone,
         };
@@ -459,7 +460,7 @@ export async function discoverCalendar(
       for (const c of data.items ?? [])
         result.push({
           id: c.id,
-          name: c.summary ?? 'Kalender',
+          name: c.summary ?? trK("Kalender"),
           color: /^#[0-9a-f]{6}$/i.test(c.backgroundColor ?? '')
             ? c.backgroundColor!
             : '#426aa8',
@@ -487,14 +488,14 @@ export async function discoverCalendar(
     if (result.length > 5000)
       return planningFail(
         'source_too_large',
-        'Zu viele Kalender in diesem Konto.',
+        trK("Zu viele Kalender in diesem Konto."),
         502,
       );
   }
   if (url)
     return planningFail(
       'source_too_large',
-      'Kalenderliste ist unvollständig.',
+      trK("Kalenderliste ist unvollständig."),
       502,
     );
   return result;
@@ -515,7 +516,7 @@ function trustedProviderLink(
   )
     return planningFail(
       'unsafe_provider_url',
-      'Ungültiger Folgelink des Anbieters.',
+      trK("Ungültiger Folgelink des Anbieters."),
       502,
     );
   return u.href;
@@ -550,7 +551,7 @@ interface MicrosoftEvent {
 export function googleOccurrence(e: GoogleEvent, zone: string): PlanOccurrence {
   const o = emptyOccurrence(e.id, zone);
   o.uid = e.iCalUID ?? null;
-  o.title = e.summary?.slice(0, 500) || 'Belegt';
+  o.title = e.summary?.slice(0, 500) || trK("Belegt");
   o.recurrenceKey =
     e.originalStartTime?.dateTime ?? e.originalStartTime?.date ?? null;
   o.cancelled = e.status === 'cancelled';
@@ -578,7 +579,7 @@ export function microsoftOccurrence(
 ): PlanOccurrence {
   const o = emptyOccurrence(e.id, zone);
   o.uid = e.iCalUId ?? null;
-  o.title = e.subject?.slice(0, 500) || 'Belegt';
+  o.title = e.subject?.slice(0, 500) || trK("Belegt");
   o.cancelled = !!e.isCancelled;
   o.busy = e.showAs !== 'free' && e.showAs !== 'workingElsewhere';
   o.declined = e.responseStatus?.response === 'declined';
@@ -591,7 +592,7 @@ export function microsoftOccurrence(
     if (!planZoneValid(v.timeZone))
       return planningFail(
         'unknown_timezone',
-        'Unbekannte Zeitzone des Anbieters.',
+        trK("Unbekannte Zeitzone des Anbieters."),
         502,
       );
     return (
@@ -655,7 +656,7 @@ export async function fetchCalendar(
     if (!davOriginAllowed(new URL(source.externalId), new URL(secret.url!)))
       return planningFail(
         'unsafe_discovery',
-        'Abweichender Kalenderserver.',
+        trK("Abweichender Kalenderserver."),
         502,
       );
     const rows = await davRequest(
@@ -672,7 +673,7 @@ export async function fetchCalendar(
       if (!p['calendar-data'])
         return planningFail(
           'partial_calendar',
-          'Ein Teil des Kalenders konnte nicht gelesen werden.',
+          trK("Ein Teil des Kalenders konnte nicht gelesen werden."),
           502,
         );
       items.push(
@@ -681,7 +682,7 @@ export async function fetchCalendar(
       if (items.length > 50000)
         return planningFail(
           'source_too_large',
-          'Kalender enthält zu viele Termine.',
+          trK("Kalender enthält zu viele Termine."),
           502,
         );
     }
@@ -743,14 +744,14 @@ export async function fetchCalendar(
     if (items.size > 50000)
       return planningFail(
         'source_too_large',
-        'Dieser Kalender enthält zu viele Termine.',
+        trK("Dieser Kalender enthält zu viele Termine."),
         502,
       );
   }
   if (url)
     return planningFail(
       'partial_calendar',
-      'Kalender konnte nicht vollständig geladen werden.',
+      trK("Kalender konnte nicht vollständig geladen werden."),
       502,
     );
   return {
@@ -774,11 +775,11 @@ export function oauthConfig(
   const clientSecret = runtime.oauth?.clientSecret ?? (google ? runtime.googleSecret : runtime.microsoftSecret);
   const tenant = runtime.oauth?.tenant ?? 'common';
   if (!/^(common|organizations|consumers|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(tenant))
-    planningFail('invalid_tenant', 'Bitte eine gültige Microsoft-Tenant-ID oder common, organizations, consumers angeben.');
+    planningFail('invalid_tenant', trK("Bitte eine gültige Microsoft-Tenant-ID oder common, organizations, consumers angeben."));
   if (!clientId || !clientSecret)
     return planningFail(
       'provider_unconfigured',
-      'Dieser Kalenderanbieter ist noch nicht eingerichtet.',
+      trK("Dieser Kalenderanbieter ist noch nicht eingerichtet."),
       503,
     );
   return {
@@ -816,7 +817,7 @@ export async function exchangeCalendar(
   )
     planningFail(
       'reauth',
-      'Der Kalenderzugang ist abgelaufen oder wurde widerrufen. Bitte erneut verbinden.',
+      trK("Der Kalenderzugang ist abgelaufen oder wurde widerrufen. Bitte erneut verbinden."),
       401,
     );
   const token = json<{
@@ -832,7 +833,7 @@ export async function exchangeCalendar(
   )
     planningFail(
       'invalid_token_response',
-      'Der Anbieter hat keinen gültigen Kalenderzugang geliefert.',
+      trK("Der Anbieter hat keinen gültigen Kalenderzugang geliefert."),
       502,
     );
   return token;
@@ -851,7 +852,7 @@ export async function calendarIdentity(
   if (provider === 'microsoft') {
     const tid = decodeJwt(token).tid;
     if (typeof tid !== 'string' || !/^[a-f0-9-]{36}$/i.test(tid))
-      return planningFail('invalid_identity', 'Ungültige Kontoidentität.');
+      return planningFail('invalid_identity', trK("Ungültige Kontoidentität."));
     issuer = `https://login.microsoftonline.com/${tid}/v2.0`;
   }
   const { payload } = await jwtVerify(
@@ -865,12 +866,12 @@ export async function calendarIdentity(
     const consumer = tid === '9188040d-6c67-4c5b-b112-36a304b66dad';
     if ((tenant === 'organizations' && consumer) || (tenant === 'consumers' && !consumer) ||
         (!['common', 'organizations', 'consumers'].includes(tenant) && tid !== tenant.toLowerCase()))
-      return planningFail('wrong_tenant', 'Bitte ein Konto aus dem eingerichteten Microsoft-Tenant auswählen.');
+      return planningFail('wrong_tenant', trK("Bitte ein Konto aus dem eingerichteten Microsoft-Tenant auswählen."));
   }
   if (payload.nonce !== nonce || !payload.sub)
     return planningFail(
       'invalid_identity',
-      'Die Kalenderanmeldung passt nicht zu diesem Vorgang.',
+      trK("Die Kalenderanmeldung passt nicht zu diesem Vorgang."),
     );
   return {
     identity: `${payload.iss}/${provider === 'microsoft' && typeof payload.oid === 'string' ? payload.oid : payload.sub}`,
@@ -879,7 +880,7 @@ export async function calendarIdentity(
       payload.email ??
         payload.preferred_username ??
         payload.name ??
-        'Kalenderkonto',
+        trK("Kalenderkonto"),
     ).slice(0, 200),
   };
 }

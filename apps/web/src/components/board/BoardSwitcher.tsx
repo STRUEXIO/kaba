@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Clock, House, LayoutGrid, Search, Star } from 'lucide-react';
 import { BrandLogo } from '../BrandLogo';
@@ -15,7 +16,7 @@ import { cx, Sheet } from '../ui/ui';
  */
 export function BoardSwitcher({ open, onClose, currentId }: { open: boolean; onClose: () => void; currentId: string }) {
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Board wechseln" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Board wechseln")} side="center">
       {open && <SwitcherBody onClose={onClose} currentId={currentId} />}
     </Sheet>
   );
@@ -35,7 +36,7 @@ function SwitcherBody({ onClose, currentId }: { onClose: () => void; currentId: 
       const hits = all.filter((b) => `${b.title} ${b.placement?.kind === 'visible' ? placementPath(b.placement) : ''}`.toLowerCase().includes(term));
       // Treffer am Wortanfang zuerst
       hits.sort((a, b) => Number(!a.title.toLowerCase().startsWith(term)) - Number(!b.title.toLowerCase().startsWith(term)));
-      return [{ title: `Treffer (${hits.length})`, icon: Search, boards: hits }];
+      return [{ title: trK("Treffer ({0})", hits.length), icon: Search, boards: hits }];
     }
     const byId = new Map(all.map((b) => [b.id, b]));
     const favs = all.filter((b) => b.favorite).sort((a, b) => a.title.localeCompare(b.title, 'de'));
@@ -46,9 +47,9 @@ function SwitcherBody({ onClose, currentId }: { onClose: () => void; currentId: 
     const shown = new Set([...favs, ...recent].map((b) => b.id));
     const rest = all.filter((b) => !shown.has(b.id)).sort((a, b) => a.title.localeCompare(b.title, 'de'));
     return [
-      { title: 'Favoriten', icon: Star, boards: favs },
-      { title: 'Zuletzt geöffnet', icon: Clock, boards: recent },
-      { title: favs.length || recent.length ? 'Weitere Boards' : 'Alle Boards', icon: LayoutGrid, boards: rest },
+      { title: trK("Favoriten"), icon: Star, boards: favs },
+      { title: trK("Zuletzt geöffnet"), icon: Clock, boards: recent },
+      { title: favs.length || recent.length ? trK("Weitere Boards") : trK("Alle Boards"), icon: LayoutGrid, boards: rest },
     ].filter((s) => s.boards.length);
   }, [boards, q]);
 
@@ -85,8 +86,8 @@ function SwitcherBody({ onClose, currentId }: { onClose: () => void; currentId: 
               go(first.id);
             }
           }}
-          placeholder="Board suchen …"
-          aria-label="Board suchen"
+          placeholder={trK("Board suchen …")}
+          aria-label={trK("Board suchen")}
           className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] pr-2 pl-8 text-base sm:min-h-10 sm:text-sm"
         />
       </div>
@@ -102,10 +103,10 @@ function SwitcherBody({ onClose, currentId }: { onClose: () => void; currentId: 
             className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2.5 text-left text-sm font-medium outline-none hover:bg-black/5 focus-visible:bg-black/5 focus-visible:ring-2 focus-visible:ring-accent dark:hover:bg-white/10 dark:focus-visible:bg-white/10"
           >
             <House size={17} className="shrink-0 text-[var(--ink-soft)]" aria-hidden />
-            Zur Übersicht
+            {trK("Zur Übersicht")}
           </button>
         )}
-        {!sections.length && <p className="p-3 text-sm text-[var(--ink-soft)]">{boards ? 'Kein Board gefunden.' : 'Lade …'}</p>}
+        {!sections.length && <p className="p-3 text-sm text-[var(--ink-soft)]">{boards ? trK("Kein Board gefunden.") : trK("Lade …")}</p>}
         {sections.map((s) => (
           <section key={s.title} aria-label={s.title}>
             <h3 className="flex items-center gap-1.5 px-2 pb-1 text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">
@@ -138,7 +139,7 @@ function SwitcherBody({ onClose, currentId }: { onClose: () => void; currentId: 
                         <span className="truncate text-xs font-normal text-[var(--ink-soft)]">{placementPath(b.placement)}</span>
                       )}
                     </span>
-                    {b.id === currentId && <span className="ml-2 shrink-0 text-xs font-normal text-[var(--ink-soft)]">geöffnet</span>}
+                    {b.id === currentId && <span className="ml-2 shrink-0 text-xs font-normal text-[var(--ink-soft)]">{trK("geöffnet")}</span>}
                   </button>
                   <FavoriteButton board={b} onToggle={(favorite) => fav.mutate({ id: b.id, favorite })} />
                 </li>
@@ -157,8 +158,8 @@ export function FavoriteButton({ board, onToggle, className }: { board: Pick<Boa
     <button
       type="button"
       aria-pressed={on}
-      aria-label={on ? `„${board.title}“ aus den Favoriten nehmen` : `„${board.title}“ als Favorit merken`}
-      title={on ? 'Favorit (gilt auf allen deinen Geräten)' : 'Als Favorit merken'}
+      aria-label={on ? trK("„{0}“ aus den Favoriten nehmen", board.title) : trK("„{0}“ als Favorit merken", board.title)}
+      title={on ? trK("Favorit (gilt auf allen deinen Geräten)") : trK("Als Favorit merken")}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();

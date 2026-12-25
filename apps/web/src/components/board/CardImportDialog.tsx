@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useEffect, useMemo, useState } from 'react';
 import { FileSpreadsheet, FileText } from 'lucide-react';
 import {
@@ -15,7 +16,7 @@ import { FilePick, isPlanner, readImportFile, Syntax, type SheetChoice } from '.
 import { fieldClass } from '../newboard/target';
 import { Button, cx, Sheet } from '../ui/ui';
 
-const n = (x: number, one: string, many: string) => `${x.toLocaleString('de-DE')} ${x === 1 ? one : many}`;
+const n = (x: number, one: string, many: string) => `${x.toLocaleString(uiRegion())} ${x === 1 ? one : many}`;
 
 /** 0.88: Board-Menü / Spaltenmenü / Kartenfeld → mehrere Karten in DIESES Board übernehmen */
 export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
@@ -79,7 +80,7 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
     .map((t) => {
       const col = columns.find((c) => c.id === t.target);
       const now = snapshot.cards.filter((c) => c.columnId === t.target && !c.completedAt).length;
-      return col?.wipLimit && now + t.cards > col.wipLimit ? `„${col.title}“ hat danach ${now + t.cards} von ${col.wipLimit} erlaubten Karten (WIP-Limit).` : null;
+      return col?.wipLimit && now + t.cards > col.wipLimit ? trK("„{0}“ hat danach {1} von {2} erlaubten Karten (WIP-Limit).", col.title, now + t.cards, col.wipLimit) : null;
     })
     .filter((x): x is string => !!x);
   const gated = (targets?.counts ?? []).filter((t) => !t.isNew && columns.find((c) => c.id === t.target)?.entryGate).map((t) => t.title);
@@ -102,12 +103,12 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
   };
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && closeCardImport()} title="Karten importieren" side="wide" description="Mehrere Karten auf einmal in dieses Board übernehmen">
+    <Sheet open={open} onOpenChange={(o) => !o && closeCardImport()} title={trK("Karten importieren")} side="wide" description={trK("Mehrere Karten auf einmal in dieses Board übernehmen")}>
       <div className="flex flex-col gap-4 p-4">
-        <div role="tablist" aria-label="Importieren aus" className="flex gap-1">
+        <div role="tablist" aria-label={trK("Importieren aus")} className="flex gap-1">
           {(
             [
-              { id: 'text', label: 'Liste einfügen', icon: <FileText size={16} /> },
+              { id: 'text', label: trK("Liste einfügen"), icon: <FileText size={16} /> },
               { id: 'file', label: 'Excel / Planner / CSV', icon: <FileSpreadsheet size={16} /> },
             ] as const
           ).map((t) => (
@@ -131,43 +132,43 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
         {tab === 'text' ? (
           <div className="grid gap-3 lg:grid-cols-[1fr_16rem]">
             <label className="flex flex-col gap-1.5 text-sm font-medium">
-              Aufgaben – eine pro Zeile
+              {trK("Aufgaben – eine pro Zeile")}
               <textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={9}
                 spellCheck={false}
                 autoFocus
-                placeholder={'Getränke bestellen #Einkauf @15.6.\nPlakat gestalten\n  [ ] Format A3\nHelferliste aufstellen'}
+                placeholder={trK("Getränke bestellen #Einkauf @15.6.\nPlakat gestalten\n  [ ] Format A3\nHelferliste aufstellen")}
                 className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 font-mono text-sm leading-relaxed font-normal max-lg:h-40"
               />
             </label>
             {/* Am Handy eingeklappt, damit die Vorschau nicht weit nach unten rutscht */}
-            <aside className="hidden rounded-xl bg-[var(--column)] p-3 text-xs leading-relaxed lg:block" aria-label="So schreibst du die Liste">
+            <aside className="hidden rounded-xl bg-[var(--column)] p-3 text-xs leading-relaxed lg:block" aria-label={trK("So schreibst du die Liste")}>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                <Syntax code="- Titel" text="eine Karte je Zeile" />
-                <Syntax code="#Label" text="Label (neu, falls es fehlt)" />
-                <Syntax code="@3.11." text="Frist, auch mit Uhrzeit" />
-                <Syntax code="  [ ] Punkt" text="eingerückt: Checkliste" />
-                <Syntax code="  Notiz" text="eingerückt: Beschreibung" />
-                <Syntax code="## Spalte" text="Spalte (optional)" />
-                <Syntax code="[x] Titel" text="schon erledigt" />
+                <Syntax code="- Titel" text={trK("eine Karte je Zeile")} />
+                <Syntax code="#Label" text={trK("Label (neu, falls es fehlt)")} />
+                <Syntax code="@3.11." text={trK("Frist, auch mit Uhrzeit")} />
+                <Syntax code="  [ ] Punkt" text={trK("eingerückt: Checkliste")} />
+                <Syntax code="  Notiz" text={trK("eingerückt: Beschreibung")} />
+                <Syntax code="## Spalte" text={trK("Spalte (optional)")} />
+                <Syntax code="[x] Titel" text={trK("schon erledigt")} />
               </dl>
-              <p className="mt-2 text-[var(--ink-soft)]">Zeilen aus Excel oder Google Sheets mit Überschriften werden als Tabelle erkannt.</p>
+              <p className="mt-2 text-[var(--ink-soft)]">{trK("Zeilen aus Excel oder Google Sheets mit Überschriften werden als Tabelle erkannt.")}</p>
             </aside>
             <details className="rounded-xl bg-[var(--column)] p-3 text-xs leading-relaxed lg:hidden">
-              <summary className="cursor-pointer text-sm font-medium">So schreibst du die Liste</summary>
+              <summary className="cursor-pointer text-sm font-medium">{trK("So schreibst du die Liste")}</summary>
               <div className="mt-2">
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                  <Syntax code="- Titel" text="eine Karte je Zeile" />
-                  <Syntax code="#Label" text="Label (neu, falls es fehlt)" />
-                  <Syntax code="@3.11." text="Frist, auch mit Uhrzeit" />
-                  <Syntax code="  [ ] Punkt" text="eingerückt: Checkliste" />
-                  <Syntax code="  Notiz" text="eingerückt: Beschreibung" />
-                  <Syntax code="## Spalte" text="Spalte (optional)" />
-                  <Syntax code="[x] Titel" text="schon erledigt" />
+                  <Syntax code="- Titel" text={trK("eine Karte je Zeile")} />
+                  <Syntax code="#Label" text={trK("Label (neu, falls es fehlt)")} />
+                  <Syntax code="@3.11." text={trK("Frist, auch mit Uhrzeit")} />
+                  <Syntax code="  [ ] Punkt" text={trK("eingerückt: Checkliste")} />
+                  <Syntax code="  Notiz" text={trK("eingerückt: Beschreibung")} />
+                  <Syntax code="## Spalte" text={trK("Spalte (optional)")} />
+                  <Syntax code="[x] Titel" text={trK("schon erledigt")} />
                 </dl>
-                <p className="mt-2 text-[var(--ink-soft)]">Zeilen aus Excel oder Google Sheets mit Überschriften werden als Tabelle erkannt.</p>
+                <p className="mt-2 text-[var(--ink-soft)]">{trK("Zeilen aus Excel oder Google Sheets mit Überschriften werden als Tabelle erkannt.")}</p>
               </div>
             </details>
           </div>
@@ -175,8 +176,8 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
           <div className="flex flex-col gap-3">
             <FilePick
               accept=".xlsx,.csv,.tsv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              label="Excel- oder CSV-Datei auswählen"
-              hint="Planner, Asana, Jira, Todoist, TickTick oder eigene Tabelle – oder hierher ziehen"
+              label={trK("Excel- oder CSV-Datei auswählen")}
+              hint={trK("Planner, Asana, Jira, Todoist, TickTick oder eigene Tabelle – oder hierher ziehen")}
               file={file}
               onFile={async (f) => {
                 setFile(f);
@@ -200,11 +201,11 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
             )}
             {sheets && sheets.length > 1 && (
               <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Tabellenblatt
+                {trK("Tabellenblatt")}
                 <select className={fieldClass} value={sheet} onChange={(e) => setSheet(Number(e.target.value))}>
                   {sheets.map((s, i) => (
                     <option key={s.name} value={i}>
-                      {s.name} ({n(s.parsed.plan.cards.length, 'Karte', 'Karten')})
+                      {s.name} ({n(s.parsed.plan.cards.length, trK("Karte"), trK("Karten"))})
                     </option>
                   ))}
                 </select>
@@ -212,7 +213,7 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
             )}
             {parsed?.mapping?.length ? (
               <div className="flex flex-wrap items-center gap-1.5 text-sm">
-                <span className="text-[var(--ink-soft)]">Erkannt:</span>
+                <span className="text-[var(--ink-soft)]">{trK("Erkannt:")}</span>
                 {parsed.mapping.map((m) => (
                   <span key={m.field} className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs">
                     {CSV_FIELD_LABELS[m.field]} ← „{m.header}“
@@ -224,18 +225,18 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
         )}
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="sr-only">Ziel</legend>
+          <legend className="sr-only">{trK("Ziel")}</legend>
           {sourceCols && (
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1 size-4" checked={useSourceColumns} onChange={(e) => setUseSource(e.target.checked)} />
               <span>
-                Spalten aus der Quelle übernehmen
-                <span className="block text-xs text-[var(--ink-soft)]">Gleichnamige Spalten werden genutzt, fehlende hinten angelegt.</span>
+                {trK("Spalten aus der Quelle übernehmen")}
+                <span className="block text-xs text-[var(--ink-soft)]">{trK("Gleichnamige Spalten werden genutzt, fehlende hinten angelegt.")}</span>
               </span>
             </label>
           )}
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            {useSourceColumns ? 'Spalte für Karten ohne Spaltenangabe' : 'In Spalte'}
+            {useSourceColumns ? trK("Spalte für Karten ohne Spaltenangabe") : trK("In Spalte")}
             <select className={fieldClass} value={columnId} onChange={(e) => setColumnId(e.target.value)}>
               {columns.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -247,23 +248,23 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
         </fieldset>
 
         {parsed && targets && (
-          <section className="flex flex-col gap-2" aria-live="polite" aria-label="Vorschau">
-            <h3 className="text-sm font-semibold">Vorschau</h3>
+          <section className="flex flex-col gap-2" aria-live="polite" aria-label={trK("Vorschau")}>
+            <h3 className="text-sm font-semibold">{trK("Vorschau")}</h3>
             {count ? (
               <ul className="flex flex-col gap-1 text-sm" data-testid="import-targets">
                 {targets.counts.map((t) => (
                   <li key={t.target} className="flex flex-wrap items-center gap-2">
-                    <span className="tabular-nums">{n(t.cards, 'Karte', 'Karten')}</span>→<span className="font-medium">„{t.title}“</span>
-                    {t.isNew && <span className="rounded-full bg-accent-soft px-2 py-px text-xs">neue Spalte</span>}
+                    <span className="tabular-nums">{n(t.cards, trK("Karte"), trK("Karten"))}</span>→<span className="font-medium">„{t.title}“</span>
+                    {t.isNew && <span className="rounded-full bg-accent-soft px-2 py-px text-xs">{trK("neue Spalte")}</span>}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-[var(--ink-soft)]">Noch keine Karten erkannt.</p>
+              <p className="text-sm text-[var(--ink-soft)]">{trK("Noch keine Karten erkannt.")}</p>
             )}
             {targets.newLabels.length > 0 && (
               <p className="text-sm">
-                Neue Labels: <span className="text-[var(--ink-soft)]">{targets.newLabels.map((l) => l.name).join(', ')}</span>
+                {trK("Neue Labels:")} <span className="text-[var(--ink-soft)]">{targets.newLabels.map((l) => l.name).join(', ')}</span>
               </p>
             )}
             {count > 0 && (
@@ -273,7 +274,7 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
                     {c.title}
                   </li>
                 ))}
-                {count > 50 && <li className="list-none">… und {n(count - 50, 'weitere', 'weitere')}</li>}
+                {count > 50 && <li className="list-none">{trK("… und {0} weitere", count - 50)}</li>}
               </ol>
             )}
             {[...parsed.warnings, ...wip].map((w) => (
@@ -283,12 +284,12 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
             ))}
             {gated.length > 0 && (
               <p className="text-sm text-[var(--ink-soft)]">
-                {gated.map((g) => `„${g}“`).join(', ')} {gated.length === 1 ? 'hat eine verbindliche Eingangsregel' : 'haben verbindliche Eingangsregeln'} – die Karten müssen sie erfüllen.
+                {gated.map((g) => `„${g}“`).join(', ')} {gated.length === 1 ? trK("hat eine verbindliche Eingangsregel") : trK("haben verbindliche Eingangsregeln")} {trK("– die Karten müssen sie erfüllen.")}
               </p>
             )}
             {tooMany && (
               <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-                Höchstens {CARD_IMPORT_MAX} Karten auf einmal. Bitte teile die Liste oder lege für größere Bestände ein neues Board per Import an.
+                {trK("Höchstens")} {CARD_IMPORT_MAX} {trK("Karten auf einmal. Bitte teile die Liste oder lege für größere Bestände ein neues Board per Import an.")}
               </p>
             )}
           </section>
@@ -296,13 +297,13 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
 
         {parsed && parsed.plan.members.length > 0 && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">Personen zuordnen</legend>
-            <p className="text-xs text-[var(--ink-soft)]">Nur Mitglieder dieses Boards. Ohne Zuordnung steht der Name in der Kartenbeschreibung.</p>
+            <legend className="mb-1 text-sm font-medium">{trK("Personen zuordnen")}</legend>
+            <p className="text-xs text-[var(--ink-soft)]">{trK("Nur Mitglieder dieses Boards. Ohne Zuordnung steht der Name in der Kartenbeschreibung.")}</p>
             {parsed.plan.members.map((m) => (
               <label key={m.key} className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="min-w-32 flex-1 truncate">{m.name}</span>
-                <select aria-label={`${m.name} zuordnen`} className={cx(fieldClass, 'w-auto min-w-48 flex-1')} value={map[m.key] ?? ''} onChange={(e) => setMap((x) => ({ ...x, [m.key]: e.target.value }))}>
-                  <option value="">nicht zuordnen</option>
+                <select aria-label={trK("{0} zuordnen", m.name)} className={cx(fieldClass, 'w-auto min-w-48 flex-1')} value={map[m.key] ?? ''} onChange={(e) => setMap((x) => ({ ...x, [m.key]: e.target.value }))}>
+                  <option value="">{trK("nicht zuordnen")}</option>
                   {people.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -324,7 +325,7 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
                     „{g.title}“ – {g.message}
                   </li>
                 ))}
-                {(error.total ?? 0) > error.items.length && <li className="list-none">… und {(error.total ?? 0) - error.items.length} weitere</li>}
+                {(error.total ?? 0) > error.items.length && <li className="list-none">{trK("… und {0} weitere", (error.total ?? 0) - error.items.length)}</li>}
               </ul>
             )}
           </div>
@@ -332,10 +333,10 @@ export function CardImportDialog({ snapshot }: { snapshot: BoardSnapshot }) {
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={closeCardImport}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="button" variant="primary" disabled={busy || !count || tooMany} onClick={() => void submit()}>
-            {busy ? `Lege ${n(count, 'Karte', 'Karten')} an …` : count ? `${n(count, 'Karte', 'Karten')} anlegen` : 'Karten anlegen'}
+            {busy ? trK("Lege {0} an …", n(count, trK("Karte"), trK("Karten"))) : count ? trK("{0} anlegen", n(count, trK("Karte"), trK("Karten"))) : trK("Karten anlegen")}
           </Button>
         </div>
       </div>

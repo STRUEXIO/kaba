@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * PDF-Renderer (E05): Chromium über playwright-core, ein Browser je Prozess, je Auftrag ein eigener
  * Kontext ohne JavaScript und ohne Netz (nur data:-Inhalte). Zeitlimit, Neustart nach Absturz,
@@ -34,7 +35,7 @@ export function pdfAvailable(): boolean {
 async function getBrowser(): Promise<Browser> {
   if (!browser) {
     const p = executable();
-    if (!p) throw new RenderError('PDF-Erstellung ist auf diesem Server nicht eingerichtet (Chromium fehlt).');
+    if (!p) throw new RenderError(trK("PDF-Erstellung ist auf diesem Server nicht eingerichtet (Chromium fehlt)."));
     browser = chromium
       .launch({ executablePath: p, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run'], timeout: 30_000 })
       .then((b) => {
@@ -96,7 +97,7 @@ export async function renderPdf(html: string, opts: { landscape: boolean; header
       });
     })();
     const timeout = new Promise<never>((_, rej) => {
-      timer = setTimeout(() => rej(new RenderError('Die Erstellung hat zu lange gedauert. Bitte wähle weniger Karten oder ohne Bilder.')), TIMEOUT_MS);
+      timer = setTimeout(() => rej(new RenderError(trK("Die Erstellung hat zu lange gedauert. Bitte wähle weniger Karten oder ohne Bilder."))), TIMEOUT_MS);
     });
     return await Promise.race([work, timeout]);
   } catch (e) {
@@ -105,7 +106,7 @@ export async function renderPdf(html: string, opts: { landscape: boolean; header
       await closeRenderer();
       throw e;
     }
-    throw new RenderError(`PDF konnte nicht erstellt werden: ${(e as Error).message.split('\n')[0]}`);
+    throw new RenderError(trK("PDF konnte nicht erstellt werden: {0}", (e as Error).message.split('\n')[0]));
   } finally {
     clearTimeout(timer);
     await ctx.close().catch(() => undefined);

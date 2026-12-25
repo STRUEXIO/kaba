@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import type { Navigation } from '@kaba/shared';
 import type { Target } from '../../lib/structure';
 
@@ -18,9 +19,9 @@ export function PlacementSelect({ nav, value, onChange, id }: { nav: Navigation 
       onChange={(e) => onChange(dec(e.target.value))}
       className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-base font-normal sm:text-sm"
     >
-      <option value="">Nicht einsortiert</option>
+      <option value="">{trK("Nicht einsortiert")}</option>
       {teams.map(([teamId, teamName]) => (
-        <optgroup key={teamId} label={teams.length > 1 ? `Team ${teamName}` : 'Bereiche'}>
+        <optgroup key={teamId} label={teams.length > 1 ? `Team ${teamName}` : trK("Bereiche")}>
           {nav!.areas
             .filter((a) => a.teamId === teamId)
             .flatMap((a) => [

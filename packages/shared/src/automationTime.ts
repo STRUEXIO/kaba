@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /* ---------- Automationen: Start, Frist und Aufwand (0.61, Paket B Teil 2) ---------- */
 /*
  * Eine Zeitsemantik für alle Regeln, gemeinsam für Server (Ausführung, Planung) und Browser (Vorschau):
@@ -208,19 +209,19 @@ function resolveBase(a: Extract<AutomationAction, { type: 'setDate' }>, s: CardD
     case 'start':
     case 'due': {
       const d = cardDate(s, a.base);
-      if (!d) return a.base === 'start' ? 'Wartet auf Datum: Der Start fehlt.' : 'Wartet auf Datum: Die Frist fehlt.';
+      if (!d) return a.base === 'start' ? trK("Wartet auf Datum: Der Start fehlt.") : trK("Wartet auf Datum: Die Frist fehlt.");
       const b = triggerBase(a.base, d.iso, d.hasTime, c.tz);
       return { instant: b.instant, date: b.date, hasTime: d.hasTime };
     }
     case 'field': {
       const v = a.baseFieldId ? s.custom[a.baseFieldId] : null;
-      if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(v)) return 'Wartet auf Datum: Das Datumsfeld ist leer.';
+      if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(v)) return trK("Wartet auf Datum: Das Datumsfeld ist leer.");
       const date = v.slice(0, 10);
       return { instant: zonedTime(date, '00:00', c.tz), date, hasTime: false };
     }
     case 'fixed': {
       const date = a.baseDate ?? '';
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'Wartet auf Datum: Kein fester Termin gewählt.';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return trK("Wartet auf Datum: Kein fester Termin gewählt.");
       return a.baseTime ? { instant: zonedTime(date, a.baseTime, c.tz), date, hasTime: true } : { instant: zonedTime(date, '00:00', c.tz), date, hasTime: false };
     }
   }
@@ -253,35 +254,35 @@ export function computeSetDate(a: Extract<AutomationAction, { type: 'setDate' }>
 /** Ergebnis von „Termin verschieben“ */
 export function computeShiftDate(a: Extract<AutomationAction, { type: 'shiftDate' }>, s: CardDates, c: DateCtx): DateResult {
   const d = cardDate(s, a.which);
-  if (!d) return { ok: false, waiting: a.which === 'start' ? 'Wartet auf Datum: Der Start fehlt.' : 'Wartet auf Datum: Die Frist fehlt.' };
+  if (!d) return { ok: false, waiting: a.which === 'start' ? trK("Wartet auf Datum: Der Start fehlt.") : trK("Wartet auf Datum: Die Frist fehlt.") };
   if (a.amount === 0) return { ok: true, value: d, changed: false };
   if (isCalendar(a.unit)) {
     if (!d.hasTime) return { ok: true, value: { iso: allDayIso(moveDay(d.iso.slice(0, 10), a.amount, a.unit, a.holidays)), hasTime: false }, changed: true };
     const cl = localClock(new Date(d.iso), c.tz);
     return { ok: true, value: { iso: zonedTime(moveDay(cl.date, a.amount, a.unit, a.holidays), hhmmOf(cl.minutes), c.tz).toISOString(), hasTime: true }, changed: true };
   }
-  if (!d.hasTime) return { ok: false, waiting: 'Ein ganztägiger Termin lässt sich nur um Tage oder Wochen verschieben.', error: true };
+  if (!d.hasTime) return { ok: false, waiting: trK("Ein ganztägiger Termin lässt sich nur um Tage oder Wochen verschieben."), error: true };
   return { ok: true, value: { iso: new Date(new Date(d.iso).getTime() + a.amount * UNIT_MIN[a.unit as 'minutes' | 'hours'] * 60_000).toISOString(), hasTime: true }, changed: true };
 }
 
 /* ---------- Lesbare Texte ---------- */
 
 export const DATE_NAME: Record<DateWhich, { nom: string; dat: string; acc: string }> = {
-  start: { nom: 'der Start', dat: 'dem Start', acc: 'den Start' },
-  due: { nom: 'die Frist', dat: 'der Frist', acc: 'die Frist' },
+  start: { nom: trK("der Start"), dat: trK("dem Start"), acc: trK("den Start") },
+  due: { nom: trK("die Frist"), dat: trK("der Frist"), acc: trK("die Frist") },
 };
 
 export function minutesText(m: number): string {
   const v = Math.round(Math.abs(m));
-  if (v % 1440 === 0 && v >= 1440) return v === 1440 ? '1 Tag' : `${v / 1440} Tage`;
-  if (v % 60 === 0 && v >= 60) return v === 60 ? '1 Stunde' : `${v / 60} Stunden`;
-  if (v > 60) return `${Math.floor(v / 60)} Std. ${v % 60} Min.`;
-  return v === 1 ? '1 Minute' : `${v} Minuten`;
+  if (v % 1440 === 0 && v >= 1440) return v === 1440 ? trK("1 Tag") : trK("{0} Tage", v / 1440);
+  if (v % 60 === 0 && v >= 60) return v === 60 ? trK("1 Stunde") : trK("{0} Stunden", v / 60);
+  if (v > 60) return trK("{0} Std. {1} Min.", Math.floor(v / 60), v % 60);
+  return v === 1 ? trK("1 Minute") : trK("{0} Minuten", v);
 }
 
 export function unitText(n: number, u: DateUnit): string {
   const a = Math.abs(n);
-  const w = { minutes: ['Minute', 'Minuten'], hours: ['Stunde', 'Stunden'], days: ['Kalendertag', 'Kalendertage'], weeks: ['Woche', 'Wochen'], workdays: ['Arbeitstag', 'Arbeitstage'] }[u];
+  const w = { minutes: [trK("Minute"), trK("Minuten")], hours: [trK("Stunde"), trK("Stunden")], days: [trK("Kalendertag"), trK("Kalendertage")], weeks: [trK("Woche"), trK("Wochen")], workdays: [trK("Arbeitstag"), trK("Arbeitstage")] }[u];
   return `${a} ${a === 1 ? w[0] : w[1]}`;
 }
 
@@ -289,17 +290,17 @@ export function unitText(n: number, u: DateUnit): string {
 export function dateOffsetText(which: DateWhich, o: ReminderOffset, fieldName?: string): string {
   // 0.81: eigenes Datumsfeld statt Start/Frist
   const n = fieldName ? { nom: `„${fieldName}“`, dat: `„${fieldName}“`, acc: `„${fieldName}“` } : DATE_NAME[which];
-  if (o.mode === 'at' || (o.mode === 'duration' && o.minutes === 0)) return `${n.nom} erreicht ist`;
-  if (o.mode === 'duration') return `es ${minutesText(o.minutes)} ${o.minutes < 0 ? 'vor' : 'nach'} ${n.dat} ist`;
+  if (o.mode === 'at' || (o.mode === 'duration' && o.minutes === 0)) return trK("{0} erreicht ist", n.nom);
+  if (o.mode === 'duration') return trK("es {0} {1} {2} ist", minutesText(o.minutes), o.minutes < 0 ? trK("vor") : trK("nach"), n.dat);
   const d = Math.abs(o.days);
-  if (o.days === 0) return `es am Tag ${fieldName ? `von ${n.nom}` : which === 'due' ? 'der Frist' : 'des Starts'} ${o.time} Uhr ist`;
+  if (o.days === 0) return trK("es am Tag {0} {1} Uhr ist", fieldName ? trK("von {0}", n.nom) : which === 'due' ? trK("der Frist") : trK("des Starts"), o.time);
   if (o.mode === 'workdays')
-    return `es ${d === 1 ? 'am Arbeitstag' : `${d} Arbeitstage`} ${o.days < 0 ? 'vor' : 'nach'} ${n.dat} um ${o.time} Uhr ist${o.holidays ? ` (ohne Wochenenden und Feiertage in ${HOLIDAY_REGION_NAME[o.holidays]})` : ' (ohne Wochenenden)'}`;
-  return `es ${d === 1 ? 'am Kalendertag' : `${d} Kalendertage`} ${o.days < 0 ? 'vor' : 'nach'} ${n.dat} um ${o.time} Uhr ist`;
+    return trK("es {0} {1} {2} um {3} Uhr ist{4}", d === 1 ? trK("am Arbeitstag") : trK("{0} Arbeitstage", d), o.days < 0 ? trK("vor") : trK("nach"), n.dat, o.time, o.holidays ? (" " + trK("(ohne Wochenenden und Feiertage in {0})", HOLIDAY_REGION_NAME[o.holidays])) : (" " + trK("(ohne Wochenenden)")));
+  return trK("es {0} {1} {2} um {3} Uhr ist", d === 1 ? trK("am Kalendertag") : trK("{0} Kalendertage", d), o.days < 0 ? trK("vor") : trK("nach"), n.dat, o.time);
 }
 
 export function formatInstantDe(iso: string, hasTime: boolean, tz: string): string {
   const d = new Date(iso);
   if (!hasTime) return d.toLocaleDateString('de-DE', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
-  return `${d.toLocaleString('de-DE', { timeZone: tz, weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} Uhr`;
+  return trK("{0} Uhr", d.toLocaleString('de-DE', { timeZone: tz, weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
 }

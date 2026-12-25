@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { BackupStatus } from '@kaba/shared';
@@ -34,6 +35,6 @@ export async function readBackupStatus(): Promise<BackupStatus | null> {
       error: s.error || undefined,
     };
   } catch {
-    return { ok: false, time: null, error: 'status.json ist nicht lesbar' };
+    return { ok: false, time: null, error: trK("status.json ist nicht lesbar") };
   }
 }

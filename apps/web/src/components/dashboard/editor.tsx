@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useMemo, useState } from 'react';
 import { DecimalInput } from '../ui/DecimalInput';
 import { useQuery } from '@tanstack/react-query';
@@ -53,7 +54,7 @@ import type { DashCtx } from './DashboardView';
 
 const PERSONAL: DashCtx = { scope: 'personal', teamId: null };
 
-export const SIZE_TEXT: Record<WidgetSize, string> = { 4: 'Schmal (ein Drittel)', 6: 'Halb', 12: 'Ganze Breite' };
+export const SIZE_TEXT: Record<WidgetSize, string> = { 4: trK("Schmal (ein Drittel)"), 6: trK("Halb"), 12: trK("Ganze Breite") };
 
 /** Zufällige, stabile Baustein-ID (auch ohne https) */
 export function newWidgetId(): string {
@@ -95,15 +96,15 @@ function BoardsField({ value, onChange, id, ctx = PERSONAL }: { value: DashBoard
             );
           }}
         >
-          {ctx.scope === 'team' && <option value="team">Alle Boards des Teams (wird jedes Mal neu bestimmt)</option>}
-          <option value="all">{ctx.scope === 'team' ? 'Alle Boards, auf die die jeweilige Person Zugriff hat' : 'Alle Boards, auf die ich Zugriff habe'}</option>
-          <option value="selected">Ausgewählte Boards</option>
-          {!!nav?.areas.length && <option value="area">Alle Boards eines Bereichs (wird jedes Mal neu bestimmt)</option>}
+          {ctx.scope === 'team' && <option value="team">{trK("Alle Boards des Teams (wird jedes Mal neu bestimmt)")}</option>}
+          <option value="all">{ctx.scope === 'team' ? trK("Alle Boards, auf die die jeweilige Person Zugriff hat") : trK("Alle Boards, auf die ich Zugriff habe")}</option>
+          <option value="selected">{trK("Ausgewählte Boards")}</option>
+          {!!nav?.areas.length && <option value="area">{trK("Alle Boards eines Bereichs (wird jedes Mal neu bestimmt)")}</option>}
         </select>
       </label>
       {value.mode === 'selected' && (
         <fieldset className="max-h-56 overflow-y-auto rounded-lg border border-[var(--line)] p-2">
-          <legend className="sr-only">Boards auswählen</legend>
+          <legend className="sr-only">{trK("Boards auswählen")}</legend>
           {active.map((b) => (
             <label key={b.id} className={row}>
               <input
@@ -116,13 +117,13 @@ function BoardsField({ value, onChange, id, ctx = PERSONAL }: { value: DashBoard
             </label>
           ))}
           {value.ids.some((x) => !active.some((b) => b.id === x)) && (
-            <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">Mindestens ein ausgewähltes Board ist nicht mehr verfügbar und wird nicht berücksichtigt.</p>
+            <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{trK("Mindestens ein ausgewähltes Board ist nicht mehr verfügbar und wird nicht berücksichtigt.")}</p>
           )}
         </fieldset>
       )}
       {value.mode === 'area' && (
-        <select aria-label="Bereich" className={inputCls} value={value.areaId} onChange={(e) => onChange({ mode: 'area', areaId: e.target.value })}>
-          {!nav?.areas.some((a) => a.id === value.areaId) && <option value={value.areaId}>Nicht mehr verfügbarer Bereich</option>}
+        <select aria-label={trK("Bereich")} className={inputCls} value={value.areaId} onChange={(e) => onChange({ mode: 'area', areaId: e.target.value })}>
+          {!nav?.areas.some((a) => a.id === value.areaId) && <option value={value.areaId}>{trK("Nicht mehr verfügbarer Bereich")}</option>}
           {nav?.areas.map((a) => (
             <option key={a.id} value={a.id}>
               {a.teamName} / {a.name}
@@ -130,15 +131,15 @@ function BoardsField({ value, onChange, id, ctx = PERSONAL }: { value: DashBoard
           ))}
         </select>
       )}
-      <p className="text-xs text-[var(--ink-soft)]">Bereiche ordnen nur. Gezählt werden immer nur Boards, auf die du selbst Zugriff hast.</p>
+      <p className="text-xs text-[var(--ink-soft)]">{trK("Bereiche ordnen nur. Gezählt werden immer nur Boards, auf die du selbst Zugriff hast.")}</p>
     </div>
   );
 }
 
 const WHO: [string, string][] = [
-  ['', 'Alle'],
-  ['me', 'Mir zugewiesen'],
-  ['none', 'Ohne Zuständige'],
+  ['', trK("Alle")],
+  ['me', trK("Mir zugewiesen")],
+  ['none', trK("Ohne Zuständige")],
 ];
 
 /** Ein Filterwert der Übersicht (auch als Abweichung am Baustein) */
@@ -149,7 +150,7 @@ export function FilterField({ k, f, set, id, ctx = PERSONAL }: { k: keyof DashFi
   if (k === 'priority')
     return (
       <fieldset className={fieldset}>
-        <legend className={legend}>Priorität (leer = jede)</legend>
+        <legend className={legend}>{trK("Priorität (leer = jede)")}</legend>
         <div className="flex flex-wrap gap-x-4">
           {PRIORITIES.map((p) => (
             <label key={p.value} className={row}>
@@ -163,7 +164,7 @@ export function FilterField({ k, f, set, id, ctx = PERSONAL }: { k: keyof DashFi
   if (k === 'due')
     return (
       <fieldset className={fieldset}>
-        <legend className={legend}>Frist (leer = jede)</legend>
+        <legend className={legend}>{trK("Frist (leer = jede)")}</legend>
         <div className="flex flex-wrap gap-x-4">
           {DUE_FILTERS.map((d: DueFilter) => (
             <label key={d} className={row}>
@@ -176,11 +177,11 @@ export function FilterField({ k, f, set, id, ctx = PERSONAL }: { k: keyof DashFi
     );
   return (
     <label className="flex flex-col gap-1 text-sm" htmlFor={`${id}-days`}>
-      <span className="font-semibold">Zeitraum für Kennzahlen, Zeiten und Aktivität</span>
+      <span className="font-semibold">{trK("Zeitraum für Kennzahlen, Zeiten und Aktivität")}</span>
       <select id={`${id}-days`} className={inputCls} value={f.days} onChange={(e) => set({ days: Number(e.target.value) })}>
         {DASH_DAYS.map((d) => (
           <option key={d} value={d}>
-            {d === 365 ? 'Letztes Jahr' : `Letzte ${d} Tage`}
+            {d === 365 ? trK("Letztes Jahr") : trK("Letzte {0} Tage", d)}
           </option>
         ))}
       </select>
@@ -197,14 +198,14 @@ export function DashFilterSheet({ open, filter, onClose, onApply, ctx = PERSONAL
     if (open) setF(filter);
   }, [open, filter]);
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Filter der Übersicht" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Filter der Übersicht")} side="center">
       <div className="flex flex-col gap-4 p-4">
-        <p className="text-sm text-[var(--ink-soft)]">Gelten für alle Bausteine, die nichts Abweichendes festlegen.</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Gelten für alle Bausteine, die nichts Abweichendes festlegen.")}</p>
         {FILTER_KEYS.filter((k) => ctx.scope !== 'board' || k !== 'boards').map((k) => (
           <FilterField key={k} k={k} f={f} ctx={ctx} id={`df-${k}`} set={(p) => setF({ ...f, ...p })} />
         ))}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Abbrechen</Button>
+          <Button onClick={onClose}>{trK("Abbrechen")}</Button>
           <Button
             variant="primary"
             disabled={f.boards.mode === 'selected' && !f.boards.ids.length}
@@ -213,7 +214,7 @@ export function DashFilterSheet({ open, filter, onClose, onApply, ctx = PERSONAL
               onClose();
             }}
           >
-            Übernehmen
+            {trK("Übernehmen")}
           </Button>
         </div>
       </div>
@@ -251,14 +252,14 @@ export function WidgetSettings({
   const badLink = links.some((l) => !l.title.trim() || !safeLink(l.url));
   const badBoards = (w.type === 'boards' && w.config.source === 'selected' && !w.config.boardIds.length) || (w.type === 'metric' && !w.config.map.length);
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={`Baustein „${info.title}“`} side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Baustein „{0}“", info.title)} side="center">
       <div className="flex flex-col gap-4 p-4">
         <label className="flex flex-col gap-1 text-sm" htmlFor="ws-title">
-          <span className="font-semibold">Titel</span>
+          <span className="font-semibold">{trK("Titel")}</span>
           <input id="ws-title" className={inputCls} maxLength={80} placeholder={info.title} value={w.title ?? ''} onChange={(e) => setW({ ...w, title: e.target.value || null })} />
         </label>
         <label className="flex flex-col gap-1 text-sm" htmlFor="ws-size">
-          <span className="font-semibold">Breite am großen Bildschirm</span>
+          <span className="font-semibold">{trK("Breite am großen Bildschirm")}</span>
           <select id="ws-size" className={inputCls} value={w.size} onChange={(e) => setW({ ...w, size: Number(e.target.value) as WidgetSize })}>
             {([4, 6, 12] as WidgetSize[]).map((s) => (
               <option key={s} value={s}>
@@ -269,7 +270,7 @@ export function WidgetSettings({
         </label>
         {'rows' in cfg && (
           <label className="flex flex-col gap-1 text-sm" htmlFor="ws-rows">
-            <span className="font-semibold">Sichtbare Zeilen</span>
+            <span className="font-semibold">{trK("Sichtbare Zeilen")}</span>
             <select id="ws-rows" className={inputCls} value={cfg.rows as number} onChange={(e) => setCfg({ rows: Number(e.target.value) })}>
               {ROW_CHOICES.map((n) => (
                 <option key={n} value={n}>
@@ -281,21 +282,21 @@ export function WidgetSettings({
         )}
         {w.type === 'tasks' && (
           <label className="flex flex-col gap-1 text-sm" htmlFor="ws-sort">
-            <span className="font-semibold">Sortierung</span>
+            <span className="font-semibold">{trK("Sortierung")}</span>
             <select id="ws-sort" className={inputCls} value={w.config.sort} onChange={(e) => setCfg({ sort: e.target.value })}>
-              <option value="due">Nach Frist, dann Priorität</option>
-              <option value="priority">Nach Priorität, dann Frist</option>
-              <option value="updated">Zuletzt geändert</option>
+              <option value="due">{trK("Nach Frist, dann Priorität")}</option>
+              <option value="priority">{trK("Nach Priorität, dann Frist")}</option>
+              <option value="updated">{trK("Zuletzt geändert")}</option>
             </select>
           </label>
         )}
         {w.type === 'agenda' && (
           <label className="flex flex-col gap-1 text-sm" htmlFor="ws-adays">
-            <span className="font-semibold">Vorschau</span>
+            <span className="font-semibold">{trK("Vorschau")}</span>
             <select id="ws-adays" className={inputCls} value={w.config.days} onChange={(e) => setCfg({ days: Number(e.target.value) })}>
               {[7, 14, 30].map((d) => (
                 <option key={d} value={d}>
-                  {d} Tage
+                  {d} {trK("Tage")}
                 </option>
               ))}
             </select>
@@ -304,11 +305,11 @@ export function WidgetSettings({
         {w.type === 'boards' && (
           <>
             <label className="flex flex-col gap-1 text-sm" htmlFor="ws-src">
-              <span className="font-semibold">Welche Boards</span>
+              <span className="font-semibold">{trK("Welche Boards")}</span>
               <select id="ws-src" className={inputCls} value={w.config.source} onChange={(e) => setCfg({ source: e.target.value })}>
-                <option value="favorites">Favoriten</option>
-                <option value="recent">Zuletzt geöffnet (auf diesem Gerät)</option>
-                <option value="selected">Ausgewählte Boards</option>
+                <option value="favorites">{trK("Favoriten")}</option>
+                <option value="recent">{trK("Zuletzt geöffnet (auf diesem Gerät)")}</option>
+                <option value="selected">{trK("Ausgewählte Boards")}</option>
               </select>
             </label>
             {w.config.source === 'selected' && (
@@ -319,25 +320,25 @@ export function WidgetSettings({
         {w.type === 'calendar' && <CalendarSettings cfg={w.config} onChange={(c) => setCfg(c)} />}
         {w.type === 'distribution' && (
           <>
-            <Select id="ws-by" label="Aufteilen nach" value={w.config.by} onChange={(by) => setCfg({ by })} options={DIST_BY.map((k) => [k, DIST_BY_TEXT[k]])} />
+            <Select id="ws-by" label={trK("Aufteilen nach")} value={w.config.by} onChange={(by) => setCfg({ by })} options={DIST_BY.map((k) => [k, DIST_BY_TEXT[k]])} />
             <Choice
-              label="Darstellung"
+              label={trK("Darstellung")}
               name="ws-chart"
               value={w.config.chart}
               onChange={(chart) => setCfg({ chart })}
               options={[
-                ['bars', 'Balken'],
-                ['donut', 'Ring mit Legende'],
+                ['bars', trK("Balken")],
+                ['donut', trK("Ring mit Legende")],
               ]}
             />
             <Select
               id="ws-cards"
-              label="Welche Karten"
+              label={trK("Welche Karten")}
               value={w.config.cards}
               onChange={(cards) => setCfg({ cards })}
               options={[
-                ['open', 'Nur offene'],
-                ['all', 'Alle (auch erledigte, ohne Archiv)'],
+                ['open', trK("Nur offene")],
+                ['all', trK("Alle (auch erledigte, ohne Archiv)")],
               ]}
             />
           </>
@@ -345,12 +346,12 @@ export function WidgetSettings({
         {(w.type === 'trend' || w.type === 'punctuality') && (
           <Select
             id="ws-int"
-            label="Abschnitte"
+            label={trK("Abschnitte")}
             value={w.config.interval}
             onChange={(interval) => setCfg({ interval })}
             options={[
-              ['week', 'Wochen'],
-              ['month', 'Monate'],
+              ['week', trK("Wochen")],
+              ['month', trK("Monate")],
             ]}
           />
         )}
@@ -358,64 +359,64 @@ export function WidgetSettings({
           <>
             <label className={row}>
               <input type="checkbox" className={check} checked={w.config.stock} onChange={(e) => setCfg({ stock: e.target.checked })} />
-              Offenen Bestand als Verlauf zeigen
+              {trK("Offenen Bestand als Verlauf zeigen")}
             </label>
-            <p className="text-xs text-[var(--ink-soft)]">Wie weit zurück, bestimmt der Zeitraum (Filter).</p>
+            <p className="text-xs text-[var(--ink-soft)]">{trK("Wie weit zurück, bestimmt der Zeitraum (Filter).")}</p>
           </>
         )}
         {w.type === 'punctuality' && (
           <Select
             id="ws-grp"
-            label="Zusätzlich aufteilen"
+            label={trK("Zusätzlich aufteilen")}
             value={w.config.groupBy}
             onChange={(groupBy) => setCfg({ groupBy })}
             options={[
-              ['none', 'Nicht aufteilen'],
-              ['assignee', 'Nach zuständiger Person'],
-              ['board', 'Nach Board'],
+              ['none', trK("Nicht aufteilen")],
+              ['assignee', trK("Nach zuständiger Person")],
+              ['board', trK("Nach Board")],
             ]}
           />
         )}
         {w.type === 'workload' && (
           <>
             <Choice
-              label="Maß"
+              label={trK("Maß")}
               name="ws-measure"
               value={w.config.measure}
               onChange={(measure) => setCfg({ measure })}
               options={[
-                ['cards', 'Anzahl offener Karten'],
-                ['estimate', 'Geschätzter Aufwand'],
+                ['cards', trK("Anzahl offener Karten")],
+                ['estimate', trK("Geschätzter Aufwand")],
               ]}
             />
             <label className={row}>
               <input type="checkbox" className={check} checked={w.config.unassigned} onChange={(e) => setCfg({ unassigned: e.target.checked })} />
-              Karten ohne Zuständige als eigene Zeile
+              {trK("Karten ohne Zuständige als eigene Zeile")}
             </label>
           </>
         )}
         {w.type === 'timeStats' && (
           <>
             <Choice
-              label="Wessen Zeit"
+              label={trK("Wessen Zeit")}
               name="ws-people"
               value={w.config.people}
               onChange={(people) => setCfg({ people })}
               options={[
-                ['me', 'Nur meine'],
-                ['all', 'Alle Personen (in Boards, die ich sehe)'],
+                ['me', trK("Nur meine")],
+                ['all', trK("Alle Personen (in Boards, die ich sehe)")],
               ]}
             />
             <Select
               id="ws-tg"
-              label="Aufteilen nach"
+              label={trK("Aufteilen nach")}
               value={w.config.groupBy}
               onChange={(groupBy) => setCfg({ groupBy })}
               options={[
-                ['week', 'Woche'],
+                ['week', trK("Woche")],
                 ['board', 'Board'],
                 ['person', 'Person'],
-                ['card', 'Karte'],
+                ['card', trK("Karte")],
               ]}
             />
           </>
@@ -423,28 +424,28 @@ export function WidgetSettings({
         {w.type === 'metric' && <MetricSettings id="ws-m" cfg={w.config} filter={eff} onChange={(c) => setCfg(c)} />}
         {w.type === 'links' && (
           <fieldset className={fieldset}>
-            <legend className={legend}>Verknüpfungen</legend>
-            <p className="text-xs text-[var(--ink-soft)]">Seiten in KaBa (Adresse ab „/“, z. B. „/b/…“) oder sichere Adressen mit https://. Keine eingebetteten Seiten.</p>
+            <legend className={legend}>{trK("Verknüpfungen")}</legend>
+            <p className="text-xs text-[var(--ink-soft)]">{trK("Seiten in KaBa (Adresse ab „/“, z. B. „/b/…“) oder sichere Adressen mit https://. Keine eingebetteten Seiten.")}</p>
             {links.map((l, i) => {
               const bad = !!l.url && !safeLink(l.url);
               return (
                 <div key={i} className="flex flex-wrap items-start gap-2 rounded-lg border border-[var(--line)] p-2">
-                  <input aria-label={`Titel ${i + 1}`} className={cx(inputCls, 'min-w-40 flex-1')} placeholder="Titel" maxLength={80} value={l.title} onChange={(e) => setCfg({ items: links.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })} />
+                  <input aria-label={trK("Titel {0}", i + 1)} className={cx(inputCls, 'min-w-40 flex-1')} placeholder={trK("Titel")} maxLength={80} value={l.title} onChange={(e) => setCfg({ items: links.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })} />
                   <input
-                    aria-label={`Adresse ${i + 1}`}
+                    aria-label={trK("Adresse {0}", i + 1)}
                     aria-invalid={bad || undefined}
                     className={cx(inputCls, 'min-w-48 flex-[2]')}
-                    placeholder="https://… oder /b/…"
+                    placeholder={trK("https://… oder /b/…")}
                     maxLength={500}
                     value={l.url}
                     onChange={(e) => setCfg({ items: links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })}
                   />
-                  <Button variant="ghost" aria-label={`Verknüpfung ${i + 1} entfernen`} onClick={() => setCfg({ items: links.filter((_, j) => j !== i) })}>
+                  <Button variant="ghost" aria-label={trK("Verknüpfung {0} entfernen", i + 1)} onClick={() => setCfg({ items: links.filter((_, j) => j !== i) })}>
                     <Trash2 size={15} aria-hidden />
                   </Button>
                   {bad && (
                     <p className="w-full text-xs text-rose-700 dark:text-rose-300" role="alert">
-                      Nur Adressen in KaBa (/…) oder mit https://
+                      {trK("Nur Adressen in KaBa (/…) oder mit https://")}
                     </p>
                   )}
                 </div>
@@ -452,15 +453,15 @@ export function WidgetSettings({
             })}
             {links.length < 12 && (
               <Button className="self-start" onClick={() => setCfg({ items: [...links, { title: '', url: '' }] })}>
-                <Plus size={15} aria-hidden /> Verknüpfung
+                <Plus size={15} aria-hidden /> {trK("Verknüpfung")}
               </Button>
             )}
           </fieldset>
         )}
         {uses.length > 0 && (
           <fieldset className="flex flex-col gap-3 border-t border-[var(--line)] pt-3">
-            <legend className="sr-only">Filter</legend>
-            <p className="text-sm font-semibold">Filter</p>
+            <legend className="sr-only">{trK("Filter")}</legend>
+            <p className="text-sm font-semibold">{trK("Filter")}</p>
             {uses.map((k) => {
               const own = k in w.filter;
               return (
@@ -477,7 +478,7 @@ export function WidgetSettings({
                         setW({ ...w, filter: next });
                       }}
                     />
-                    Abweichend von der Übersicht: {({ boards: 'Boards', assignees: 'Zuständig', priority: 'Priorität', due: 'Frist', days: 'Zeitraum', fields: 'Eigene Felder' } as const)[k]}
+                    {trK("Abweichend von der Übersicht:")} {({ boards: 'Boards', assignees: trK("Zuständig"), priority: trK("Priorität"), due: trK("Frist"), days: trK("Zeitraum"), fields: trK("Eigene Felder") } as const)[k]}
                   </label>
                   {own && <FilterField k={k} f={eff} ctx={ctx} id={`wf-${k}`} set={(p) => setW({ ...w, filter: { ...w.filter, ...p } })} />}
                 </div>
@@ -486,7 +487,7 @@ export function WidgetSettings({
           </fieldset>
         )}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Abbrechen</Button>
+          <Button onClick={onClose}>{trK("Abbrechen")}</Button>
           <Button
             variant="primary"
             disabled={badLink || badBoards}
@@ -495,7 +496,7 @@ export function WidgetSettings({
               onClose();
             }}
           >
-            Übernehmen
+            {trK("Übernehmen")}
           </Button>
         </div>
       </div>
@@ -543,20 +544,20 @@ function CalendarSettings({ cfg, onChange }: { cfg: CalConfig; onChange: (c: Par
   const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
   return (
     <>
-      <Select id="ws-range" label="Zeitraum" value={cfg.range} onChange={(range) => onChange({ range })} options={CAL_RANGES.map((k) => [k, CAL_RANGE_TEXT[k]])} />
-      <Select id="ws-dates" label="Welche Termine" value={cfg.dates} onChange={(dates) => onChange({ dates })} options={CAL_DATES.map((k) => [k, CAL_DATES_TEXT[k]])} />
+      <Select id="ws-range" label={trK("Zeitraum")} value={cfg.range} onChange={(range) => onChange({ range })} options={CAL_RANGES.map((k) => [k, CAL_RANGE_TEXT[k]])} />
+      <Select id="ws-dates" label={trK("Welche Termine")} value={cfg.dates} onChange={(dates) => onChange({ dates })} options={CAL_DATES.map((k) => [k, CAL_DATES_TEXT[k]])} />
       <Choice
-        label="Darstellung"
+        label={trK("Darstellung")}
         name="ws-look"
         value={cfg.look}
         onChange={(look) => onChange({ look })}
         options={[
-          ['strips', 'Streifen', 'Eine Zeile je Aufgabe mit Titel – kompakt, viel auf einen Blick.'],
-          ['blocks', 'Flächen', 'Woche/Arbeitswoche: Zeitraster mit genauer Uhrzeit, Dauer von Start bis Frist als Fläche. Zwei Wochen/Monat: größere Kacheln mit allen gewählten Angaben.'],
+          ['strips', trK("Streifen"), trK("Eine Zeile je Aufgabe mit Titel – kompakt, viel auf einen Blick.")],
+          ['blocks', trK("Flächen"), trK("Woche/Arbeitswoche: Zeitraster mit genauer Uhrzeit, Dauer von Start bis Frist als Fläche. Zwei Wochen/Monat: größere Kacheln mit allen gewählten Angaben.")],
         ]}
       />
       <fieldset className={fieldset}>
-        <legend className={legend}>Angaben am Eintrag</legend>
+        <legend className={legend}>{trK("Angaben am Eintrag")}</legend>
         <div className="flex flex-wrap gap-x-4">
           {CAL_SHOW.map((k) => (
             <label key={k} className={row}>
@@ -571,18 +572,18 @@ function CalendarSettings({ cfg, onChange }: { cfg: CalConfig; onChange: (c: Par
           ))}
         </div>
       </fieldset>
-      <Select id="ws-color" label="Farbe" value={cfg.color} onChange={(color) => onChange({ color })} options={CAL_COLORS.map((k) => [k, CAL_COLOR_TEXT[k]])} />
+      <Select id="ws-color" label={trK("Farbe")} value={cfg.color} onChange={(color) => onChange({ color })} options={CAL_COLORS.map((k) => [k, CAL_COLOR_TEXT[k]])} />
       <label className={row}>
         <input type="checkbox" className={check} checked={cfg.done} onChange={(e) => onChange({ done: e.target.checked })} />
-        Erledigte Karten zeigen (durchgestrichen)
+        {trK("Erledigte Karten zeigen (durchgestrichen)")}
       </label>
       {cfg.look === 'blocks' && (cfg.range === 'week' || cfg.range === 'workweek') && (
         <fieldset className={fieldset}>
-          <legend className={legend}>Zeitraster</legend>
+          <legend className={legend}>{trK("Zeitraster")}</legend>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <label className="flex items-center gap-1.5">
-              von
-              <select aria-label="Zeitraster von" className={inputCls} value={cfg.hours[0]} onChange={(e) => onChange({ hours: [Number(e.target.value), Math.max(cfg.hours[1], Number(e.target.value) + 4)] })}>
+              {trK("von")}
+              <select aria-label={trK("Zeitraster von")} className={inputCls} value={cfg.hours[0]} onChange={(e) => onChange({ hours: [Number(e.target.value), Math.max(cfg.hours[1], Number(e.target.value) + 4)] })}>
                 {hours.slice(0, 21).map((h) => (
                   <option key={h} value={h}>
                     {hh(h)}
@@ -591,8 +592,8 @@ function CalendarSettings({ cfg, onChange }: { cfg: CalConfig; onChange: (c: Par
               </select>
             </label>
             <label className="flex items-center gap-1.5">
-              bis
-              <select aria-label="Zeitraster bis" className={inputCls} value={cfg.hours[1]} onChange={(e) => onChange({ hours: [Math.min(cfg.hours[0], Number(e.target.value) - 4), Number(e.target.value)] })}>
+              {trK("bis")}
+              <select aria-label={trK("Zeitraster bis")} className={inputCls} value={cfg.hours[1]} onChange={(e) => onChange({ hours: [Math.min(cfg.hours[0], Number(e.target.value) - 4), Number(e.target.value)] })}>
                 {hours.slice(4).map((h) => (
                   <option key={h} value={h}>
                     {hh(h)}
@@ -601,7 +602,7 @@ function CalendarSettings({ cfg, onChange }: { cfg: CalConfig; onChange: (c: Par
               </select>
             </label>
           </div>
-          <p className="text-xs text-[var(--ink-soft)]">Termine außerhalb erscheinen am Rand des Rasters.</p>
+          <p className="text-xs text-[var(--ink-soft)]">{trK("Termine außerhalb erscheinen am Rand des Rasters.")}</p>
         </fieldset>
       )}
     </>
@@ -610,21 +611,21 @@ function CalendarSettings({ cfg, onChange }: { cfg: CalConfig; onChange: (c: Par
 
 /** Gruppen im Katalog „Baustein hinzufügen“ */
 const CATALOG: { title: string; types: WidgetType[] }[] = [
-  { title: 'Aufgaben und Termine', types: ['deadlines', 'tasks', 'blocked', 'ready', 'agenda', 'calendar', 'activity'] },
-  { title: 'Statistiken und Diagramme', types: ['flow', 'distribution', 'trend', 'punctuality', 'workload', 'metric', 'time', 'timeStats'] },
+  { title: trK("Aufgaben und Termine"), types: ['deadlines', 'tasks', 'blocked', 'ready', 'agenda', 'calendar', 'activity'] },
+  { title: trK("Statistiken und Diagramme"), types: ['flow', 'distribution', 'trend', 'punctuality', 'workload', 'metric', 'time', 'timeStats'] },
   { title: 'Navigation', types: ['boards', 'links'] },
 ];
 // Neue Typen, die hier noch fehlen, erscheinen trotzdem (unter „Weitere“)
 const UNLISTED = WIDGET_TYPES.filter((t) => !CATALOG.some((g) => g.types.includes(t)));
-if (UNLISTED.length) CATALOG.push({ title: 'Weitere', types: UNLISTED });
+if (UNLISTED.length) CATALOG.push({ title: trK("Weitere"), types: UNLISTED });
 
 /** Baustein hinzufügen: Katalog mit kurzer Erklärung */
 export function AddWidgetSheet({ open, count, onClose, onAdd, ctx = PERSONAL }: { open: boolean; count: number; onClose: () => void; onAdd: (w: Widget) => void; ctx?: DashCtx }) {
   const full = count >= MAX_WIDGETS;
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Baustein hinzufügen" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Baustein hinzufügen")} side="center">
       <div className="flex flex-col gap-2 p-4">
-        {full && <p className="text-sm text-amber-800 dark:text-amber-300">Höchstens {MAX_WIDGETS} Bausteine je Übersicht.</p>}
+        {full && <p className="text-sm text-amber-800 dark:text-amber-300">{trK("Höchstens")} {MAX_WIDGETS} {trK("Bausteine je Übersicht.")}</p>}
         {CATALOG.map((g) => (
           <section key={g.title} aria-labelledby={`cat-${g.title}`}>
             <h3 id={`cat-${g.title}`} className="mt-2 text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">
@@ -639,13 +640,13 @@ export function AddWidgetSheet({ open, count, onClose, onAdd, ctx = PERSONAL }: 
                   </div>
                   <Button
                     disabled={full}
-                    aria-label={`${WIDGET_INFO[t].title} hinzufügen`}
+                    aria-label={trK("{0} hinzufügen", WIDGET_INFO[t].title)}
                     onClick={() => {
                       onAdd({ id: newWidgetId(), type: t, size: WIDGET_INFO[t].size, title: null, filter: {}, config: defaultConfig(t) } as Widget);
                       onClose();
                     }}
                   >
-                    <Plus size={15} aria-hidden /> Hinzufügen
+                    <Plus size={15} aria-hidden /> {trK("Hinzufügen")}
                   </Button>
                 </li>
               ))}
@@ -681,7 +682,7 @@ export function NewDashboardSheet({
     }
   }, [open]);
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Neue Übersicht" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Neue Übersicht")} side="center">
       <form
         className="flex flex-col gap-4 p-4"
         onSubmit={async (e) => {
@@ -697,20 +698,20 @@ export function NewDashboardSheet({
       >
         {teams.length > 0 && (
           <label className="flex flex-col gap-1 text-sm" htmlFor="nd-for">
-            <span className="font-semibold">Für</span>
+            <span className="font-semibold">{trK("Für")}</span>
             <select id="nd-for" className={inputCls} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-              <option value="">Nur für mich</option>
+              <option value="">{trK("Nur für mich")}</option>
               {teams.map((x) => (
                 <option key={x.id} value={x.id}>
-                  Team {x.name} (gemeinsam)
+                  Team {x.name} {trK("(gemeinsam)")}
                 </option>
               ))}
             </select>
-            {teamId && <span className="text-xs text-[var(--ink-soft)]">Alle Teammitglieder sehen die Übersicht – jede Person mit den Zahlen aus ihren eigenen Boards.</span>}
+            {teamId && <span className="text-xs text-[var(--ink-soft)]">{trK("Alle Teammitglieder sehen die Übersicht – jede Person mit den Zahlen aus ihren eigenen Boards.")}</span>}
           </label>
         )}
         <fieldset className={fieldset}>
-          <legend className={legend}>Vorlage</legend>
+          <legend className={legend}>{trK("Vorlage")}</legend>
           {(Object.keys(DASHBOARD_TEMPLATES) as DashboardTemplate[]).map((k) => (
             <label key={k} className={cx('flex min-h-14 items-start gap-3 rounded-lg border p-2.5', t === k ? 'border-accent bg-accent-soft/40' : 'border-[var(--line)]')}>
               <input type="radio" name="dash-tpl" className={cx(check, 'mt-0.5')} checked={t === k} onChange={() => setT(k)} />
@@ -725,13 +726,13 @@ export function NewDashboardSheet({
           <span className="font-semibold">Name</span>
           <input id="nd-title" className={inputCls} maxLength={80} placeholder={DASHBOARD_TEMPLATES[t].title} value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
-        <p className="text-xs text-[var(--ink-soft)]">Vorlagen enthalten nur Einstellungen. Die Zahlen kommen immer aus deinen Boards.</p>
+        <p className="text-xs text-[var(--ink-soft)]">{trK("Vorlagen enthalten nur Einstellungen. Die Zahlen kommen immer aus deinen Boards.")}</p>
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={busy}>
-            Anlegen
+            {trK("Anlegen")}
           </Button>
         </div>
       </form>
@@ -758,7 +759,7 @@ function PeopleField({ id, value, onChange }: { id: string; value: string[]; onC
   return (
     <div className="flex flex-col gap-2">
       <label className="flex flex-col gap-1 text-sm" htmlFor={`${id}-who`}>
-        <span className="font-semibold">Zuständig</span>
+        <span className="font-semibold">{trK("Zuständig")}</span>
         <select
           id={`${id}-who`}
           className={inputCls}
@@ -768,22 +769,22 @@ function PeopleField({ id, value, onChange }: { id: string; value: string[]; onC
             onChange(e.target.value === 'some' || !e.target.value ? [] : [e.target.value]);
           }}
         >
-          <option value="">Alle</option>
-          <option value="me">Mir zugewiesen</option>
-          <option value="none">Ohne Zuständige</option>
-          <option value="some">Bestimmte Personen …</option>
+          <option value="">{trK("Alle")}</option>
+          <option value="me">{trK("Mir zugewiesen")}</option>
+          <option value="none">{trK("Ohne Zuständige")}</option>
+          <option value="some">{trK("Bestimmte Personen …")}</option>
         </select>
       </label>
       {mode === 'some' && (
         <fieldset className="max-h-48 overflow-y-auto rounded-lg border border-[var(--line)] p-2">
-          <legend className="sr-only">Personen auswählen</legend>
+          <legend className="sr-only">{trK("Personen auswählen")}</legend>
           {(opts?.people ?? []).map((p) => (
             <label key={p.id} className={row}>
               <input type="checkbox" className={check} checked={value.includes(p.id)} onChange={(e) => onChange(e.target.checked ? [...value.filter((x) => x !== 'me' && x !== 'none'), p.id] : value.filter((x) => x !== p.id))} />
               {p.name}
             </label>
           ))}
-          <p className="mt-1 text-xs text-[var(--ink-soft)]">Karten mit mehreren Zuständigen zählen einmal.</p>
+          <p className="mt-1 text-xs text-[var(--ink-soft)]">{trK("Karten mit mehreren Zuständigen zählen einmal.")}</p>
         </fieldset>
       )}
     </div>
@@ -809,51 +810,51 @@ function MetricSettings({ id, cfg, filter, onChange }: { id: string; cfg: Extrac
   const first = cfg.map.map((m) => fieldById.get(m.fieldId)).find(Boolean);
   return (
     <fieldset className={fieldset}>
-      <legend className={legend}>Kennzahl</legend>
+      <legend className={legend}>{trK("Kennzahl")}</legend>
       <div className="flex flex-wrap gap-2">
         <label className="flex flex-col gap-1 text-sm" htmlFor={`${id}-agg`}>
-          <span className="font-medium">Auswertung</span>
+          <span className="font-medium">{trK("Auswertung")}</span>
           <select id={`${id}-agg`} className={inputCls} value={cfg.agg} onChange={(e) => onChange({ agg: e.target.value as 'sum', map: [] })}>
             {(['sum', 'avg', 'min', 'max', 'count'] as const).map((k) => (
               <option key={k} value={k}>
-                {k === 'count' ? 'Anzahl ausgefüllt' : AGGREGATE_LABEL[k]}
+                {k === 'count' ? trK("Anzahl ausgefüllt") : AGGREGATE_LABEL[k]}
               </option>
             ))}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm" htmlFor={`${id}-cards`}>
-          <span className="font-medium">Karten</span>
+          <span className="font-medium">{trK("Karten")}</span>
           <select id={`${id}-cards`} className={inputCls} value={cfg.cards} onChange={(e) => onChange({ cards: e.target.value as 'all' })}>
-            <option value="all">alle (ohne Archiv)</option>
-            <option value="open">nur offene</option>
+            <option value="all">{trK("alle (ohne Archiv)")}</option>
+            <option value="open">{trK("nur offene")}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm" htmlFor={`${id}-grp`}>
-          <span className="font-medium">Aufteilen nach</span>
+          <span className="font-medium">{trK("Aufteilen nach")}</span>
           <select id={`${id}-grp`} className={inputCls} value={cfg.groupBy} onChange={(e) => onChange({ groupBy: e.target.value as 'none' })}>
-            <option value="none">nicht aufteilen</option>
-            <option value="column">Spalte</option>
-            <option value="label">Label</option>
-            <option value="assignee">Zuständige</option>
-            <option value="month">Monat der Frist</option>
+            <option value="none">{trK("nicht aufteilen")}</option>
+            <option value="column">{trK("Spalte")}</option>
+            <option value="label">{trK("Label")}</option>
+            <option value="assignee">{trK("Zuständige")}</option>
+            <option value="month">{trK("Monat der Frist")}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm" htmlFor={`${id}-target`}>
-          <span className="font-medium">Ziel (optional)</span>
+          <span className="font-medium">{trK("Ziel (optional)")}</span>
           <DecimalInput id={`${id}-target`} className={cx(inputCls, 'w-32')} value={cfg.target} min={-1e12} max={1e12} onChange={(target) => onChange({ target })} />
         </label>
         {cfg.target !== null && (
           <label className="flex flex-col gap-1 text-sm" htmlFor={`${id}-tmode`}>
-            <span className="font-medium">Ziel bedeutet</span>
+            <span className="font-medium">{trK("Ziel bedeutet")}</span>
             <select id={`${id}-tmode`} className={inputCls} value={cfg.targetMode ?? 'neutral'} onChange={(e) => onChange({ targetMode: e.target.value as 'neutral' })}>
-              <option value="neutral">nur Vergleich (neutral)</option>
-              <option value="reach">erreichen – mehr ist gut</option>
-              <option value="limit">Obergrenze – mehr ist schlecht</option>
+              <option value="neutral">{trK("nur Vergleich (neutral)")}</option>
+              <option value="reach">{trK("erreichen – mehr ist gut")}</option>
+              <option value="limit">{trK("Obergrenze – mehr ist schlecht")}</option>
             </select>
           </label>
         )}
       </div>
-      <span className="text-sm font-medium">Feld je Board</span>
+      <span className="text-sm font-medium">{trK("Feld je Board")}</span>
       {withFields.map((b) => {
         const m = cfg.map.find((x) => x.boardId === b.id);
         const list = b.fields.filter((f) => usable(f) && (!first || sameMeasure(first, f) || f.id === m?.fieldId));
@@ -869,7 +870,7 @@ function MetricSettings({ id, cfg, filter, onChange }: { id: string; cfg: Extrac
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="min-w-28 flex-1 break-words">{b.title}</span>
               <select
-                aria-label={`Feld in ${b.title}`}
+                aria-label={trK("Feld in {0}", b.title)}
                 className={cx(inputCls, 'w-auto min-w-40 flex-1')}
                 value={m?.fieldId ?? ''}
                 onChange={(e) => {
@@ -877,7 +878,7 @@ function MetricSettings({ id, cfg, filter, onChange }: { id: string; cfg: Extrac
                   onChange({ map: e.target.value ? [...rest, { boardId: b.id, fieldId: e.target.value, ...(m?.labelIds ? { labelIds: m.labelIds } : {}) }] : rest });
                 }}
               >
-                <option value="">– nicht zugeordnet –</option>
+                <option value="">{trK("– nicht zugeordnet –")}</option>
                 {list.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.name}
@@ -888,8 +889,8 @@ function MetricSettings({ id, cfg, filter, onChange }: { id: string; cfg: Extrac
             </div>
             {/* 0.84: nur Karten mit diesen Labels (mindestens eines) */}
             {m && (b.labels?.length ?? 0) > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label={`Nur Karten mit Label in ${b.title}`}>
-                <span className="text-[var(--ink-soft)]">Nur mit Label:</span>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label={trK("Nur Karten mit Label in {0}", b.title)}>
+                <span className="text-[var(--ink-soft)]">{trK("Nur mit Label:")}</span>
                 {b.labels!.map((l) => (
                   <button
                     key={l.id}
@@ -898,22 +899,22 @@ function MetricSettings({ id, cfg, filter, onChange }: { id: string; cfg: Extrac
                     onClick={() => toggle(l.id)}
                     className={cx('min-h-11 rounded-full border px-3 py-1', chosen.has(l.id) ? 'border-transparent bg-accent text-on-accent' : 'border-[var(--line)] hover:bg-black/5 dark:hover:bg-white/10')}
                   >
-                    {l.name || 'ohne Namen'}
+                    {l.name || trK("ohne Namen")}
                   </button>
                 ))}
-                {!chosen.size && <span className="text-[var(--ink-soft)]">(alle Karten)</span>}
+                {!chosen.size && <span className="text-[var(--ink-soft)]">{trK("(alle Karten)")}</span>}
               </div>
             )}
           </div>
         );
       })}
-      {!withFields.length && <p className="text-xs text-[var(--ink-soft)]">Die Boards im Umfang haben keine passenden Felder.</p>}
-      <p className="text-xs text-[var(--ink-soft)]">Nur Felder gleicher Art und Einheit bzw. Währung lassen sich zusammen auswerten. Karten aus Boards ohne Zuordnung zählen nicht mit.</p>
+      {!withFields.length && <p className="text-xs text-[var(--ink-soft)]">{trK("Die Boards im Umfang haben keine passenden Felder.")}</p>}
+      <p className="text-xs text-[var(--ink-soft)]">{trK("Nur Felder gleicher Art und Einheit bzw. Währung lassen sich zusammen auswerten. Karten aus Boards ohne Zuordnung zählen nicht mit.")}</p>
     </fieldset>
   );
 }
 
-const KIND_TEXT = { text: 'Text', number: 'Zahl', currency: 'Betrag', choice: 'Auswahl', date: 'Datum', checkbox: 'Ja/Nein', person: 'Person', approval: 'Freigabe' } as const;
+const KIND_TEXT = { text: trK("Text"), number: trK("Zahl"), currency: trK("Betrag"), choice: trK("Auswahl"), date: trK("Datum"), checkbox: 'Ja/Nein', person: 'Person', approval: trK("Freigabe") } as const;
 
 /**
  * Bedingungen auf eigene Felder über mehrere Boards (F02): je Board wird das Feld ausdrücklich zugeordnet,
@@ -934,10 +935,10 @@ function FieldConds({ id, f, ctx, onChange }: { id: string; f: DashFilter; ctx: 
   const upd = (i: number, c: FieldCond) => onChange(conds.map((x, j) => (j === i ? c : x)));
   return (
     <fieldset className={fieldset}>
-      <legend className={legend}>Eigene Felder</legend>
+      <legend className={legend}>{trK("Eigene Felder")}</legend>
       <p className="text-xs text-[var(--ink-soft)]">
-        Gleichnamige Felder verschiedener Boards sind nicht automatisch dasselbe. Ordne je Board ausdrücklich zu; Karten aus Boards ohne Zuordnung zählen nicht mit.
-        {ctx.scope === 'board' ? '' : ' Boards ohne eigene Felder erscheinen nicht.'}
+        {trK("Gleichnamige Felder verschiedener Boards sind nicht automatisch dasselbe. Ordne je Board ausdrücklich zu; Karten aus Boards ohne Zuordnung zählen nicht mit.")}
+        {ctx.scope === 'board' ? '' : (" " + trK("Boards ohne eigene Felder erscheinen nicht."))}
       </p>
       {conds.map((c, i) => {
         const first = c.map.map((m) => fieldById.get(m.fieldId)).find(Boolean);
@@ -947,15 +948,15 @@ function FieldConds({ id, f, ctx, onChange }: { id: string; f: DashFilter; ctx: 
           <div key={i} className="flex flex-col gap-2 rounded-lg border border-[var(--line)] p-2">
             <div className="flex flex-wrap items-end gap-2">
               <label className="flex min-w-36 flex-1 flex-col gap-1 text-sm" htmlFor={`${id}-l${i}`}>
-                <span className="font-medium">Bezeichnung</span>
+                <span className="font-medium">{trK("Bezeichnung")}</span>
                 <input id={`${id}-l${i}`} className={inputCls} maxLength={60} value={c.label} onChange={(e) => upd(i, { ...c, label: e.target.value })} />
               </label>
-              <Button variant="ghost" aria-label={`Bedingung „${c.label}“ entfernen`} onClick={() => onChange(conds.filter((_, j) => j !== i))}>
+              <Button variant="ghost" aria-label={trK("Bedingung „{0}“ entfernen", c.label)} onClick={() => onChange(conds.filter((_, j) => j !== i))}>
                 <Trash2 size={15} aria-hidden />
               </Button>
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium">Zuordnung je Board{kind ? ` (${KIND_TEXT[kind]})` : ''}</span>
+              <span className="text-sm font-medium">{trK("Zuordnung je Board")}{kind ? ` (${KIND_TEXT[kind]})` : ''}</span>
               {withFields.map((b) => {
                 const m = c.map.find((x) => x.boardId === b.id);
                 const usable = b.fields.filter((x) => !kind || fieldKind(x.type) === kind || x.id === m?.fieldId);
@@ -964,7 +965,7 @@ function FieldConds({ id, f, ctx, onChange }: { id: string; f: DashFilter; ctx: 
                   <div key={b.id} className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="min-w-28 flex-1 break-words">{b.title}</span>
                     <select
-                      aria-label={`Feld in ${b.title}`}
+                      aria-label={trK("Feld in {0}", b.title)}
                       className={cx(inputCls, 'w-auto min-w-40 flex-1')}
                       value={m?.fieldId ?? ''}
                       onChange={(e) => {
@@ -972,7 +973,7 @@ function FieldConds({ id, f, ctx, onChange }: { id: string; f: DashFilter; ctx: 
                         upd(i, { ...c, map: e.target.value ? [...rest, { boardId: b.id, fieldId: e.target.value, optionId: null }] : rest });
                       }}
                     >
-                      <option value="">– nicht zugeordnet –</option>
+                      <option value="">{trK("– nicht zugeordnet –")}</option>
                       {usable.map((x) => (
                         <option key={x.id} value={x.id}>
                           {x.name}
@@ -986,7 +987,7 @@ function FieldConds({ id, f, ctx, onChange }: { id: string; f: DashFilter; ctx: 
                         value={m?.optionId ?? ''}
                         onChange={(e) => upd(i, { ...c, map: c.map.map((x) => (x.boardId === b.id ? { ...x, optionId: e.target.value || null } : x)) })}
                       >
-                        <option value="">Option wählen …</option>
+                        <option value="">{trK("Option wählen …")}</option>
                         {fld.options.map((o) => (
                           <option key={o.id} value={o.id}>
                             {o.label}
@@ -997,12 +998,12 @@ function FieldConds({ id, f, ctx, onChange }: { id: string; f: DashFilter; ctx: 
                   </div>
                 );
               })}
-              {!withFields.length && <p className="text-xs text-[var(--ink-soft)]">Die Boards im Umfang haben keine eigenen Felder.</p>}
+              {!withFields.length && <p className="text-xs text-[var(--ink-soft)]">{trK("Die Boards im Umfang haben keine eigenen Felder.")}</p>}
             </div>
             {kind && (
               <div className="flex flex-wrap gap-2">
                 <label className="flex flex-col gap-1 text-sm" htmlFor={`${id}-o${i}`}>
-                  <span className="font-medium">Vergleich</span>
+                  <span className="font-medium">{trK("Vergleich")}</span>
                   <select id={`${id}-o${i}`} className={inputCls} value={c.op} onChange={(e) => upd(i, { ...c, op: e.target.value as FieldOp })}>
                     {ops.map((o) => (
                       <option key={o} value={o}>
@@ -1013,11 +1014,11 @@ function FieldConds({ id, f, ctx, onChange }: { id: string; f: DashFilter; ctx: 
                 </label>
                 {kind !== 'choice' && kind !== 'person' && kind !== 'approval' && c.op !== 'empty' && c.op !== 'filled' && (
                   <label className="flex min-w-32 flex-1 flex-col gap-1 text-sm" htmlFor={`${id}-v${i}`}>
-                    <span className="font-medium">Wert</span>
+                    <span className="font-medium">{trK("Wert")}</span>
                     {kind === 'checkbox' ? (
                       <select id={`${id}-v${i}`} className={inputCls} value={c.value === true ? '1' : '0'} onChange={(e) => upd(i, { ...c, value: e.target.value === '1' })}>
-                        <option value="1">ja</option>
-                        <option value="0">nein</option>
+                        <option value="1">{trK("ja")}</option>
+                        <option value="0">{trK("nein")}</option>
                       </select>
                     ) : (
                       <input
@@ -1037,8 +1038,8 @@ function FieldConds({ id, f, ctx, onChange }: { id: string; f: DashFilter; ctx: 
         );
       })}
       {conds.length < 5 && (
-        <Button className="self-start" onClick={() => onChange([...conds, { label: 'Feld', op: 'is', value: null, map: [] }])}>
-          <Plus size={15} aria-hidden /> Bedingung
+        <Button className="self-start" onClick={() => onChange([...conds, { label: trK("Feld"), op: 'is', value: null, map: [] }])}>
+          <Plus size={15} aria-hidden /> {trK("Bedingung")}
         </Button>
       )}
     </fieldset>

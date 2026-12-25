@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Copy, AlertTriangle } from 'lucide-react';
@@ -14,26 +15,26 @@ const PRESETS: { name: string; issuer: string; label: string; hint: string }[] =
   {
     name: 'Microsoft 365 / Entra ID',
     issuer: 'https://login.microsoftonline.com/<Verzeichnis-ID>/v2.0',
-    label: 'Mit Microsoft anmelden',
-    hint: 'Entra ID → App-Registrierungen → Neue Registrierung (Web, Umleitungs-URI siehe unten). Verzeichnis-ID und Anwendungs-ID stehen in der Übersicht, das Secret unter „Zertifikate & Geheimnisse“.',
+    label: trK("Mit Microsoft anmelden"),
+    hint: trK("Entra ID → App-Registrierungen → Neue Registrierung (Web, Umleitungs-URI siehe unten). Verzeichnis-ID und Anwendungs-ID stehen in der Übersicht, das Secret unter „Zertifikate & Geheimnisse“."),
   },
   {
     name: 'Google Workspace',
     issuer: 'https://accounts.google.com',
-    label: 'Mit Google anmelden',
-    hint: 'Google Cloud Console → APIs & Dienste → Anmeldedaten → OAuth-Client-ID (Webanwendung). Den Organisationszugang in der Google-Administration festlegen.',
+    label: trK("Mit Google anmelden"),
+    hint: trK("Google Cloud Console → APIs & Dienste → Anmeldedaten → OAuth-Client-ID (Webanwendung). Den Organisationszugang in der Google-Administration festlegen."),
   },
   {
-    name: 'Authentik',
+    name: trK("Authentik"),
     issuer: 'https://auth.example.de/application/o/<slug>/',
-    label: 'Mit Vereins-Konto anmelden',
-    hint: 'Authentik → Anwendungen → Anbieter „OAuth2/OpenID“ (vertraulich) anlegen, Umleitungs-URI siehe unten.',
+    label: trK("Mit Vereins-Konto anmelden"),
+    hint: trK("Authentik → Anwendungen → Anbieter „OAuth2/OpenID“ (vertraulich) anlegen, Umleitungs-URI siehe unten."),
   },
   {
     name: 'Keycloak',
     issuer: 'https://sso.example.de/realms/<realm>',
-    label: 'Mit Single Sign-on anmelden',
-    hint: 'Keycloak → Clients → Client anlegen (OpenID Connect, Client-Authentifizierung an), gültige Umleitungs-URI siehe unten.',
+    label: trK("Mit Single Sign-on anmelden"),
+    hint: trK("Keycloak → Clients → Client anlegen (OpenID Connect, Client-Authentifizierung an), gültige Umleitungs-URI siehe unten."),
   },
 ];
 
@@ -49,15 +50,15 @@ export function OidcSettingsForm({ settings }: { settings: AdminSettings }) {
       callbackUrl: settings.publicUrl.replace(/\/$/, '') + '/api/auth/callback/' + id });
   }
   return <div className="space-y-5">
-    <p className="text-sm text-[var(--ink-soft)]">Verwalte mehrere Firmenanmeldungen wie Keycloak oder Microsoft Entra ID. Neue Mitglieder richten zuerst ihr eingeladenes KaBa-Konto ein und verbinden danach ihr Firmenkonto unter Profil → Anmeldung. Gleiche E-Mail-Adressen werden nicht automatisch verknüpft.</p>
-    {providers.error && <p role="alert">Die Anbieter konnten nicht geladen werden. Bitte lade die Seite neu.</p>}
+    <p className="text-sm text-[var(--ink-soft)]">{trK("Verwalte mehrere Firmenanmeldungen wie Keycloak oder Microsoft Entra ID. Neue Mitglieder richten zuerst ihr eingeladenes KaBa-Konto ein und verbinden danach ihr Firmenkonto unter Profil → Anmeldung. Gleiche E-Mail-Adressen werden nicht automatisch verknüpft.")}</p>
+    {providers.error && <p role="alert">{trK("Die Anbieter konnten nicht geladen werden. Bitte lade die Seite neu.")}</p>}
     {!editing && <>
       {items.map((p) => <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] p-4">
-        <div className="min-w-0 flex-1"><p className="font-medium break-words">{p.label}</p><p className="text-sm text-[var(--ink-soft)]">{p.enabled ? 'Aktiv' : 'Deaktiviert'} · {p.teamId ? providers.data?.teams.find((t) => t.id === p.teamId)?.name ?? 'Team nicht mehr vorhanden' : 'Alle Konten'}</p>{p.secretUnreadable && <p className="text-sm text-rose-600">Client-Secret neu eintragen</p>}</div>
-        <Button onClick={() => setEditing(p)} aria-label={p.label + ' bearbeiten'}>Bearbeiten</Button>
+        <div className="min-w-0 flex-1"><p className="font-medium break-words">{p.label}</p><p className="text-sm text-[var(--ink-soft)]">{p.enabled ? trK("Aktiv") : trK("Deaktiviert")} · {p.teamId ? providers.data?.teams.find((t) => t.id === p.teamId)?.name ?? trK("Team nicht mehr vorhanden") : trK("Alle Konten")}</p>{p.secretUnreadable && <p className="text-sm text-rose-600">{trK("Client-Secret neu eintragen")}</p>}</div>
+        <Button onClick={() => setEditing(p)} aria-label={trK("{0} bearbeiten", p.label)}>{trK("Bearbeiten")}</Button>
       </div>)}
-      {!items.length && <p className="text-sm text-[var(--ink-soft)]">Noch kein Anmeldeanbieter eingerichtet. Passwort und Passkeys stehen weiterhin zur Verfügung.</p>}
-      <Button variant="primary" onClick={add}>Anbieter hinzufügen</Button>
+      {!items.length && <p className="text-sm text-[var(--ink-soft)]">{trK("Noch kein Anmeldeanbieter eingerichtet. Passwort und Passkeys stehen weiterhin zur Verfügung.")}</p>}
+      <Button variant="primary" onClick={add}>{trK("Anbieter hinzufügen")}</Button>
     </>}
     {editing && <ProviderForm key={editing.id + ':' + editing.version} o={editing} teams={providers.data?.teams ?? []} onCancel={() => setEditing(null)} onSaved={() => {
       setEditing(null); void qc.invalidateQueries({ queryKey: ['identity-admin'] }); void qc.invalidateQueries({ queryKey: ['admin-settings'] }); void qc.invalidateQueries({ queryKey: ['config'] });
@@ -69,7 +70,7 @@ function ProviderForm({ o, teams, onCancel, onSaved }: { o: IdentityProviderView
   const fixed = o.hasSecret || o.id === 'oidc';
   const [teamId, setTeamId] = useState(o.teamId ?? '');
   const [enabled, setEnabled] = useState(o.enabled);
-  const [label, setLabel] = useState(o.label || 'Mit Single Sign-on anmelden');
+  const [label, setLabel] = useState(o.label || trK("Mit Single Sign-on anmelden"));
   const [issuer, setIssuer] = useState(o.issuer);
   const [clientId, setClientId] = useState(o.clientId);
   const [secret, setSecret] = useState('');
@@ -98,7 +99,7 @@ function ProviderForm({ o, teams, onCancel, onSaved }: { o: IdentityProviderView
           });
           onSaved();
           setSecret('');
-          toast.info(enabled ? 'Gespeichert – die Anmeldeseite zeigt jetzt den Knopf.' : 'Gespeichert.');
+          toast.info(enabled ? trK("Gespeichert – die Anmeldeseite zeigt jetzt den Knopf.") : trK("Gespeichert."));
         } catch (err) {
           toast.error((err as Error).message);
         } finally {
@@ -107,13 +108,12 @@ function ProviderForm({ o, teams, onCancel, onSaved }: { o: IdentityProviderView
       }}
     >
       <p className="text-sm text-[var(--ink-soft)]">
-        Anmeldung über den Anmeldedienst eurer Organisation (OpenID Connect) – z. B. Microsoft 365, Google Workspace, Authentik oder Keycloak.
-        Passwort und Passkeys funktionieren weiterhin.
+        {trK("Anmeldung über den Anmeldedienst eurer Organisation (OpenID Connect) – z. B. Microsoft 365, Google Workspace, Authentik oder Keycloak. Passwort und Passkeys funktionieren weiterhin.")}
       </p>
 
       <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-        Diesen Anbieter einschalten
+        {trK("Diesen Anbieter einschalten")}
       </label>
 
       {!fixed && <div className="flex flex-wrap gap-1.5">
@@ -123,7 +123,7 @@ function ProviderForm({ o, teams, onCancel, onSaved }: { o: IdentityProviderView
             type="button"
             className="min-h-11 rounded-full border border-[var(--line)] px-3 text-xs hover:border-accent"
             onClick={() => {
-              if (!issuer || window.confirm(`Adresse und Beschriftung für „${p.name}“ vorbelegen?`)) {
+              if (!issuer || window.confirm(trK("Adresse und Beschriftung für „{0}“ vorbelegen?", p.name))) {
                 setIssuer(p.issuer);
                 setLabel(p.label);
                 setHint(p.hint);
@@ -138,26 +138,26 @@ function ProviderForm({ o, teams, onCancel, onSaved }: { o: IdentityProviderView
       }
       {hint && <p className="rounded-lg bg-accent-soft/50 p-3 text-xs">{hint}</p>}
 
-      <FormField label="Umleitungs-URI (beim Anbieter eintragen)" hint="Auch „Redirect URI“ oder „Callback URL“ genannt.">
+      <FormField label={trK("Umleitungs-URI (beim Anbieter eintragen)")} hint={trK("Auch „Redirect URI“ oder „Callback URL“ genannt.")}>
         <div className="flex gap-2">
-          <input className={cx(inputCls, 'font-mono text-xs sm:text-xs')} value={o.callbackUrl} readOnly onFocus={(e) => e.target.select()} aria-label="Umleitungs-URI" />
+          <input className={cx(inputCls, 'font-mono text-xs sm:text-xs')} value={o.callbackUrl} readOnly onFocus={(e) => e.target.select()} aria-label={trK("Umleitungs-URI")} />
           <Button
             type="button"
             onClick={async () => {
               try {
                 await writeClipboard(o.callbackUrl);
-                toast.info('Kopiert.');
+                toast.info(trK("Kopiert."));
               } catch {
-                toast.info('Bitte markieren und kopieren.');
+                toast.info(trK("Bitte markieren und kopieren."));
               }
             }}
           >
-            <Copy size={16} aria-hidden /> Kopieren
+            <Copy size={16} aria-hidden /> {trK("Kopieren")}
           </Button>
         </div>
       </FormField>
 
-      <FormField label="Adresse des Anmeldedienstes (Issuer)" htmlFor="oidc-issuer" hint="Die Basisadresse oder direkt die …/.well-known/openid-configuration.">
+      <FormField label={trK("Adresse des Anmeldedienstes (Issuer)")} htmlFor="oidc-issuer" hint={trK("Die Basisadresse oder direkt die …/.well-known/openid-configuration.")}>
         <div className="flex gap-2">
           <input id="oidc-issuer" className={inputCls} disabled={fixed} value={issuer} onChange={(e) => (setIssuer(e.target.value), setCheck(null))} placeholder="https://…" inputMode="url" />
           <Button
@@ -168,7 +168,7 @@ function ProviderForm({ o, teams, onCancel, onSaved }: { o: IdentityProviderView
               try { setCheck(await api.post<{ ok: boolean; message: string }>('/api/admin/settings/oidc/test', { issuer: issuer.trim() })); } catch (err) { setCheck({ ok: false, message: (err as Error).message }); }
             }}
           >
-            Prüfen
+            {trK("Prüfen")}
           </Button>
         </div>
       </FormField>
@@ -178,56 +178,56 @@ function ProviderForm({ o, teams, onCancel, onSaved }: { o: IdentityProviderView
           {check.message}
         </p>
       )}
-      <FormField label="Client-ID" htmlFor="oidc-client">
+      <FormField label={trK("Client-ID")} htmlFor="oidc-client">
         <input id="oidc-client" className={inputCls} disabled={fixed} value={clientId} onChange={(e) => setClientId(e.target.value)} autoComplete="off" />
       </FormField>
       <FormField
-        label="Client-Secret"
+        label={trK("Client-Secret")}
         htmlFor="oidc-secret"
         hint={
           o.secretUnreadable
-            ? 'Das gespeicherte Secret ist nicht mehr lesbar (KABA_SECRET geändert?) – bitte neu eintragen.'
+            ? trK("Das gespeicherte Secret ist nicht mehr lesbar (KABA_SECRET geändert?) – bitte neu eintragen.")
             : o.hasSecret
-              ? 'Gespeichert. Leer lassen, um es zu behalten.'
-              : 'Wird verschlüsselt gespeichert und nie wieder angezeigt.'
+              ? trK("Gespeichert. Leer lassen, um es zu behalten.")
+              : trK("Wird verschlüsselt gespeichert und nie wieder angezeigt.")
         }
       >
         <PasswordInput id="oidc-secret" className={inputCls} value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="new-password" placeholder={o.hasSecret ? '••••••••' : ''} />
       </FormField>
-      <FormField label="Beschriftung des Knopfs" htmlFor="oidc-label">
+      <FormField label={trK("Beschriftung des Knopfs")} htmlFor="oidc-label">
         <input id="oidc-label" className={inputCls} value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} />
       </FormField>
 
-      <FormField label="Zulassen für" htmlFor="oidc-team" hint="Die Team-Zuordnung erlaubt die Anmeldung nur vorhandenen Mitgliedern. Sie erteilt keine Team- oder Boardrechte.">
+      <FormField label={trK("Zulassen für")} htmlFor="oidc-team" hint={trK("Die Team-Zuordnung erlaubt die Anmeldung nur vorhandenen Mitgliedern. Sie erteilt keine Team- oder Boardrechte.")}>
         <select id="oidc-team" className={inputCls} disabled={fixed} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-          <option value="">Alle vorhandenen Konten</option>
+          <option value="">{trK("Alle vorhandenen Konten")}</option>
           {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          {teamId && !teams.some((t) => t.id === teamId) && <option value={teamId}>Team nicht mehr vorhanden</option>}
+          {teamId && !teams.some((t) => t.id === teamId) && <option value={teamId}>{trK("Team nicht mehr vorhanden")}</option>}
         </select>
       </FormField>
-      {fixed && <p className="text-xs text-[var(--ink-soft)]">Issuer, Client-ID und Team bleiben zum Schutz vorhandener Kontoverknüpfungen fest. Für einen Wechsel legst du einen neuen Anbieter an und deaktivierst den bisherigen.</p>}
+      {fixed && <p className="text-xs text-[var(--ink-soft)]">{trK("Issuer, Client-ID und Team bleiben zum Schutz vorhandener Kontoverknüpfungen fest. Für einen Wechsel legst du einen neuen Anbieter an und deaktivierst den bisherigen.")}</p>}
 
       <label className="flex items-start gap-3 rounded-xl border border-[var(--line)] p-3">
         <input type="checkbox" checked={hidePassword} onChange={(e) => setHidePassword(e.target.checked)} className="mt-0.5 size-5 accent-[var(--color-accent)]" />
         <span>
-          <span className="block text-sm font-medium">Passwort-Anmeldung einklappen</span>
+          <span className="block text-sm font-medium">{trK("Passwort-Anmeldung einklappen")}</span>
           <span className="text-xs text-[var(--ink-soft)]">
-            Die Anmeldeseite zeigt dann nur Single Sign-on und Passkey; „Mit Passwort anmelden“ bleibt als kleiner Link (Notzugang für Admins).
+            {trK("Die Anmeldeseite zeigt dann nur Single Sign-on und Passkey; „Mit Passwort anmelden“ bleibt als kleiner Link (Notzugang für Admins).")}
           </span>
         </span>
       </label>
 
       <details className="text-sm">
-        <summary className="min-h-11 cursor-pointer py-2 text-[var(--ink-soft)]">Erweitert</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-[var(--ink-soft)]">{trK("Erweitert")}</summary>
         <FormField label="Scopes" htmlFor="oidc-scopes">
           <input id="oidc-scopes" className={inputCls} value={scopes} onChange={(e) => setScopes(e.target.value)} />
         </FormField>
       </details>
 
       <div className="flex justify-end gap-2">
-        <Button type="button" onClick={onCancel} disabled={busy}>Abbrechen</Button>
+        <Button type="button" onClick={onCancel} disabled={busy}>{trK("Abbrechen")}</Button>
         <Button type="submit" variant="primary" disabled={busy}>
-          Speichern
+          {trK("Speichern")}
         </Button>
       </div>
     </form>

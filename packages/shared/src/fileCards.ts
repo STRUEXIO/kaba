@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /** Karten aus Dateien (0.105): Dateien in eine Spalte ziehen – je Datei entsteht eine Karte mit Anhang. */
 
 /** So viele Dateien auf einmal – schützt vor einem versehentlich abgelegten Fotoarchiv */
@@ -13,5 +14,5 @@ export function cardTitleFromFile(filename: string): string {
   // Kein Lookbehind: ältere Safari-Versionen lesen das nicht und die ganze App bliebe leer
   const m = /^(.+)\.([a-z0-9]{1,10})$/i.exec(name);
   const base = m && /[a-z]/i.test(m[2]!) ? m[1]!.trim() : name;
-  return (base || name || 'Datei').slice(0, 500).trim();
+  return (base || name || trK("Datei")).slice(0, 500).trim();
 }

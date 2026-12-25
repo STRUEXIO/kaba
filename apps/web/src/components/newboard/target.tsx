@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useState } from 'react';
 import { useTeams } from '../../lib/teams';
 import { refreshStructure, useNav, type Target } from '../../lib/structure';
@@ -38,7 +39,7 @@ export function TargetFields({ t, idPrefix }: { t: ReturnType<typeof useBoardTar
     <>
       {!!t.nav?.areas.length && (
         <div className="flex flex-col gap-1.5 text-sm font-medium">
-          <label htmlFor={`${idPrefix}-place`}>Ablage</label>
+          <label htmlFor={`${idPrefix}-place`}>{trK("Ablage")}</label>
           <PlacementSelect id={`${idPrefix}-place`} nav={t.nav} value={t.place} onChange={t.setPlace} />
         </div>
       )}
@@ -51,7 +52,7 @@ export function TargetFields({ t, idPrefix }: { t: ReturnType<typeof useBoardTar
                 {x.name}
               </option>
             ))}
-            <option value="">Ohne Team</option>
+            <option value="">{trK("Ohne Team")}</option>
           </select>
         </label>
       )}

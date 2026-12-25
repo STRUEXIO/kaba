@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useState } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { LABEL_COLORS, type BoardSnapshot, type Label, type LabelColor } from '@kaba/shared';
@@ -28,9 +29,9 @@ export function LabelsDialog({ open, snapshot, onClose }: { open: boolean; snaps
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Labels" side="center">
       <div className="flex flex-col gap-4 p-4">
-        <p className="text-sm text-[var(--ink-soft)]">Änderungen gelten sofort für alle Karten dieses Boards.</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Änderungen gelten sofort für alle Karten dieses Boards.")}</p>
         {snapshot.labels.length ? (
-          <ul className="flex flex-col gap-2" aria-label="Vorhandene Labels">
+          <ul className="flex flex-col gap-2" aria-label={trK("Vorhandene Labels")}>
             {snapshot.labels.map((l) => (
               <LabelRow
                 key={l.id}
@@ -40,14 +41,14 @@ export function LabelsDialog({ open, snapshot, onClose }: { open: boolean; snaps
                 onDelete={() => {
                   const n = used(l.id);
                   const name = l.name || LABEL_NAMES[l.color];
-                  if (!window.confirm(`Label „${name}“ löschen?${n ? ` Es wird von ${n === 1 ? 'einer Karte' : `${n} Karten`} entfernt.` : ''}`)) return;
+                  if (!window.confirm(trK("Label „{0}“ löschen?{1}", name, n ? (" " + trK("Es wird von {0} entfernt.", n === 1 ? trK("einer Karte") : trK("{0} Karten", n))) : ''))) return;
                   action.mutate(() => withFormConfirm((q) => api.del(`/api/labels/${l.id}${q}`)));
                 }}
               />
             ))}
           </ul>
         ) : (
-          <p className="text-sm">Dieses Board hat noch keine Labels.</p>
+          <p className="text-sm">{trK("Dieses Board hat noch keine Labels.")}</p>
         )}
         <form
           className="flex flex-col gap-2 rounded-xl border border-[var(--line)] p-3"
@@ -58,12 +59,12 @@ export function LabelsDialog({ open, snapshot, onClose }: { open: boolean; snaps
             setNewName('');
           }}
         >
-          <span className="text-sm font-semibold">Neues Label</span>
-          <input className={inputCls} aria-label="Name des neuen Labels" placeholder="Name (optional)" maxLength={40} value={newName} onChange={(e) => setNewName(e.target.value)} />
-          <Palette value={newColor} onChange={setNewColor} label="Farbe des neuen Labels" />
+          <span className="text-sm font-semibold">{trK("Neues Label")}</span>
+          <input className={inputCls} aria-label={trK("Name des neuen Labels")} placeholder="Name (optional)" maxLength={40} value={newName} onChange={(e) => setNewName(e.target.value)} />
+          <Palette value={newColor} onChange={setNewColor} label={trK("Farbe des neuen Labels")} />
           <div>
             <Button type="submit" variant="primary">
-              <Plus size={16} aria-hidden /> Anlegen
+              <Plus size={16} aria-hidden /> {trK("Anlegen")}
             </Button>
           </div>
         </form>
@@ -87,7 +88,7 @@ function LabelRow({ label, count, onSave, onDelete }: { label: Label; count: num
       <div className="flex items-center gap-2">
         <button
           type="button"
-          aria-label={`Farbe von „${shown}“: ${LABEL_NAMES[label.color]} – ändern`}
+          aria-label={trK("Farbe von „{0}“: {1} – ändern", shown, LABEL_NAMES[label.color])}
           aria-expanded={colors}
           onClick={() => setColors((x) => !x)}
           className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-black/5 sm:size-10 dark:hover:bg-white/10"
@@ -96,7 +97,7 @@ function LabelRow({ label, count, onSave, onDelete }: { label: Label; count: num
         </button>
         <input
           className={inputCls}
-          aria-label={`Name von „${shown}“`}
+          aria-label={trK("Name von „{0}“", shown)}
           placeholder={LABEL_NAMES[label.color]}
           maxLength={40}
           value={name}
@@ -113,15 +114,15 @@ function LabelRow({ label, count, onSave, onDelete }: { label: Label; count: num
             }
           }}
         />
-        <span className="hidden shrink-0 text-xs text-[var(--ink-soft)] sm:inline">{count === 1 ? '1 Karte' : `${count} Karten`}</span>
-        <IconButton label={`„${shown}“ löschen`} onClick={onDelete} className="size-11 shrink-0 sm:size-10">
+        <span className="hidden shrink-0 text-xs text-[var(--ink-soft)] sm:inline">{count === 1 ? trK("1 Karte") : trK("{0} Karten", count)}</span>
+        <IconButton label={trK("„{0}“ löschen", shown)} onClick={onDelete} className="size-11 shrink-0 sm:size-10">
           <Trash2 size={17} />
         </IconButton>
       </div>
       {colors && (
         <Palette
           value={label.color}
-          label={`Farbe von „${shown}“`}
+          label={trK("Farbe von „{0}“", shown)}
           onChange={(c) => {
             setColors(false);
             if (c !== label.color) onSave({ color: c });

@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../locale';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, Ban, Download, LayoutDashboard, LogOut, MoreHorizontal, Plus, RefreshCw, Search, ShieldAlert, Trash2, UserPlus, Users, UsersRound } from 'lucide-react';
@@ -34,13 +35,13 @@ import { Avatar, Button, cx, DropdownContent, DropdownItem, DropdownMenu, Dropdo
 const field = 'min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-base sm:min-h-10 sm:text-sm';
 
 export { GROUP_DOT };
-const GROUP_COLOR_NAMES: Record<GroupColor, string> = { gray: 'Grau', blue: 'Blau', green: 'Grün', yellow: 'Gelb', orange: 'Orange', red: 'Rot', purple: 'Lila', pink: 'Pink' };
+const GROUP_COLOR_NAMES: Record<GroupColor, string> = { gray: trK("Grau"), blue: trK("Blau"), green: trK("Grün"), yellow: trK("Gelb"), orange: 'Orange', red: trK("Rot"), purple: trK("Lila"), pink: 'Pink' };
 
 function Page({ title, back, children, actions }: { title: string; back: () => void; children: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <div className="mx-auto flex min-h-full max-w-3xl flex-col px-4 pb-16">
       <header className="pt-safe flex items-center gap-2 py-3">
-        <IconButton label="Zurück" onClick={back}>
+        <IconButton label={trK("Zurück")} onClick={back}>
           <ArrowLeft size={20} />
         </IconButton>
         <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{title}</h1>
@@ -63,19 +64,18 @@ export function TeamsPage() {
       actions={
         !me?.isGuest && (
           <Button variant="primary" onClick={() => setCreating(true)}>
-            <Plus size={17} aria-hidden /> Neues Team
+            <Plus size={17} aria-hidden /> {trK("Neues Team")}
           </Button>
         )
       }
     >
       <p className="mb-4 text-sm text-[var(--ink-soft)]">
-        Ein Team ist der gemeinsame Rahmen für Mitglieder und Gruppen. Die Aufnahme ins Team öffnet noch keine Boards – Boards werden immer ausdrücklich
-        freigegeben.
+        {trK("Ein Team ist der gemeinsame Rahmen für Mitglieder und Gruppen. Die Aufnahme ins Team öffnet noch keine Boards – Boards werden immer ausdrücklich freigegeben.")}
       </p>
       <MyInvitations />
-      {isLoading && <p className="text-sm text-[var(--ink-soft)]">Lade …</p>}
+      {isLoading && <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>}
       {teams && teams.length === 0 && (
-        <div className="rounded-2xl border-2 border-dashed border-[var(--line)] p-8 text-center text-[var(--ink-soft)]">Du gehörst noch zu keinem Team.</div>
+        <div className="rounded-2xl border-2 border-dashed border-[var(--line)] p-8 text-center text-[var(--ink-soft)]">{trK("Du gehörst noch zu keinem Team.")}</div>
       )}
       <ul className="flex flex-col gap-2">
         {teams?.map((t) => (
@@ -94,7 +94,7 @@ export function TeamsPage() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{t.name}</span>
                 <span className="text-xs text-[var(--ink-soft)]">
-                  {t.memberCount === 1 ? '1 Mitglied' : `${t.memberCount} Mitglieder`} · du: {TEAM_ROLE_LABELS[t.myRole]}
+                  {t.memberCount === 1 ? trK("1 Mitglied") : trK("{0} Mitglieder", t.memberCount)} {trK("· du:")} {TEAM_ROLE_LABELS[t.myRole]}
                 </span>
               </span>
             </a>
@@ -115,7 +115,7 @@ function MyInvitations() {
     setBusy(inv.id);
     try {
       await api.post(`/api/me/team-invitations/${inv.id}/${action}`, {});
-      toast.info(action === 'accept' ? `Du bist jetzt im Team „${inv.teamName}“.` : 'Einladung abgelehnt.');
+      toast.info(action === 'accept' ? trK("Du bist jetzt im Team „{0}“.", inv.teamName) : trK("Einladung abgelehnt."));
       if (action === 'accept') navigate(`/teams/${inv.teamId}`);
     } catch (err) {
       toast.error((err as Error).message);
@@ -129,26 +129,26 @@ function MyInvitations() {
   return (
     <section aria-labelledby="my-inv-title" className="mb-5 flex flex-col gap-2">
       <h2 id="my-inv-title" className="text-sm font-semibold">
-        Einladungen für dich
+        {trK("Einladungen für dich")}
       </h2>
       <ul className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-accent/40 bg-[var(--panel)]">
         {data.map((inv) => (
           <li key={inv.id} className="flex flex-wrap items-center gap-3 p-4">
             <div className="min-w-0 flex-1">
-              <p className="font-medium">Team „{inv.teamName}“</p>
+              <p className="font-medium">{trK("Team „")}{inv.teamName}“</p>
               <p className="text-xs text-[var(--ink-soft)]">
-                als {TEAM_ROLE_LABELS[inv.role]}
-                {inv.inviterName ? ` · eingeladen von ${inv.inviterName}` : ''}
-                {inv.expiresAt ? ` · gültig bis ${new Date(inv.expiresAt).toLocaleDateString('de-DE')}` : ''}
+                {trK("als")} {TEAM_ROLE_LABELS[inv.role]}
+                {inv.inviterName ? (" " + trK("· eingeladen von {0}", inv.inviterName)) : ''}
+                {inv.expiresAt ? (" " + trK("· gültig bis {0}", new Date(inv.expiresAt).toLocaleDateString(uiRegion()))) : ''}
               </p>
-              {inv.groups.length > 0 && <p className="mt-1 text-xs text-[var(--ink-soft)]">Mit dem Beitritt in: {inv.groups.join(', ')}</p>}
+              {inv.groups.length > 0 && <p className="mt-1 text-xs text-[var(--ink-soft)]">{trK("Mit dem Beitritt in:")} {inv.groups.join(', ')}</p>}
             </div>
             <div className="flex gap-2">
               <Button disabled={busy === inv.id} onClick={() => void act(inv, 'decline')}>
-                Ablehnen
+                {trK("Ablehnen")}
               </Button>
               <Button variant="primary" disabled={busy === inv.id} onClick={() => void act(inv, 'accept')}>
-                Annehmen
+                {trK("Annehmen")}
               </Button>
             </div>
           </li>
@@ -163,7 +163,7 @@ function CreateTeamDialog({ open, onClose }: { open: boolean; onClose: () => voi
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Neues Team" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Neues Team")} side="center">
       <form
         className="flex flex-col gap-4 p-4"
         onSubmit={async (e) => {
@@ -183,19 +183,19 @@ function CreateTeamDialog({ open, onClose }: { open: boolean; onClose: () => voi
       >
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Name
-          <input className={field} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="z. B. Geschäftsstelle" />
+          <input className={field} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder={trK("z. B. Geschäftsstelle")} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Beschreibung (optional)
+          {trK("Beschreibung (optional)")}
           <input className={field} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
-        <p className="text-xs text-[var(--ink-soft)]">Du wirst Besitzer des Teams.</p>
+        <p className="text-xs text-[var(--ink-soft)]">{trK("Du wirst Besitzer des Teams.")}</p>
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
-            Anlegen
+            {trK("Anlegen")}
           </Button>
         </div>
       </form>
@@ -210,13 +210,13 @@ import { LibraryBrowser } from './library/LibraryBrowser';
 import { refreshLibrary, useLibrary } from '../lib/library';
 
 const TABS = [
-  ['mitglieder', 'Mitglieder'],
-  ['gruppen', 'Gruppen'],
-  ['bibliothek', 'Bibliothek'],
-  ['allgemein', 'Allgemein'],
-  ['erscheinungsbild', 'Erscheinungsbild'],
-  ['verwaltung', 'Verwaltung'],
-  ['protokoll', 'Protokoll'],
+  ['mitglieder', trK("Mitglieder")],
+  ['gruppen', trK("Gruppen")],
+  ['bibliothek', trK("Bibliothek")],
+  ['allgemein', trK("Allgemein")],
+  ['erscheinungsbild', trK("Erscheinungsbild")],
+  ['verwaltung', trK("Verwaltung")],
+  ['protokoll', trK("Protokoll")],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -232,23 +232,23 @@ export function TeamSettingsPage({ teamId }: { teamId: string }) {
   if (error)
     return (
       <Page title="Team" back={() => navigate('/teams')}>
-        <p className="text-sm">Dieses Team gibt es nicht oder du gehörst nicht (mehr) dazu.</p>
+        <p className="text-sm">{trK("Dieses Team gibt es nicht oder du gehörst nicht (mehr) dazu.")}</p>
       </Page>
     );
   if (!data)
     return (
       <Page title="Team" back={() => navigate('/teams')}>
-        <p className="text-sm text-[var(--ink-soft)]">Lade …</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>
       </Page>
     );
   return (
     <Page title={data.team.name} back={() => navigate('/teams')}>
       <p className="-mt-1 mb-3 text-sm text-[var(--ink-soft)]">
-        Teameinstellungen · du bist {TEAM_ROLE_LABELS[data.team.myRole]}
+        {trK("Teameinstellungen · du bist")} {TEAM_ROLE_LABELS[data.team.myRole]}
         {data.team.description ? ` · ${data.team.description}` : ''}
       </p>
       <TeamDashboards teamId={teamId} canCreate={admin} />
-      <div role="tablist" aria-label="Teameinstellungen" className="mb-4 flex gap-1 overflow-x-auto rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
+      <div role="tablist" aria-label={trK("Teameinstellungen")} className="mb-4 flex gap-1 overflow-x-auto rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
         {tabs.map(([k, label]) => (
           <button
             key={k}
@@ -287,12 +287,11 @@ function TeamLibraryTab({ teamId, admin }: { teamId: string; admin: boolean }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-[var(--ink-soft)]">
-        Dateien, die das ganze Team braucht – Logos, Vorlagen, Satzung. Ordner der obersten Ebene gibst du über ⋯ für alle oder ausgewählte Boards des
-        Teams frei; dort stehen sie unter „Dateien → Team“ und lassen sich an Karten hängen.
+        {trK("Dateien, die das ganze Team braucht – Logos, Vorlagen, Satzung. Ordner der obersten Ebene gibst du über ⋯ für alle oder ausgewählte Boards des Teams frei; dort stehen sie unter „Dateien → Team“ und lassen sich an Karten hängen.")}
       </p>
       {admin && (
         <label className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-medium">Ändern dürfen</span>
+          <span className="font-medium">{trK("Ändern dürfen")}</span>
           <select
             className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 sm:min-h-9"
             value={edit}
@@ -303,7 +302,7 @@ function TeamLibraryTab({ teamId, admin }: { teamId: string; admin: boolean }) {
               try {
                 await api.patch(`/api/teams/${teamId}/library/settings`, { edit: value });
                 await refreshLibrary({ kind: 'team', teamId });
-                toast.info(value === 'members' ? 'Alle Mitglieder dürfen die Team-Bibliothek ändern.' : 'Nur Admins ändern die Team-Bibliothek.');
+                toast.info(value === 'members' ? trK("Alle Mitglieder dürfen die Team-Bibliothek ändern.") : trK("Nur Admins ändern die Team-Bibliothek."));
               } catch (err) {
                 toast.error((err as Error).message);
               } finally {
@@ -311,10 +310,10 @@ function TeamLibraryTab({ teamId, admin }: { teamId: string; admin: boolean }) {
               }
             }}
           >
-            <option value="admins">Nur Admins</option>
-            <option value="members">Alle Mitglieder</option>
+            <option value="admins">{trK("Nur Admins")}</option>
+            <option value="members">{trK("Alle Mitglieder")}</option>
           </select>
-          <span className="text-xs text-[var(--ink-soft)]">Lesen dürfen alle Mitglieder; freigeben nur Admins.</span>
+          <span className="text-xs text-[var(--ink-soft)]">{trK("Lesen dürfen alle Mitglieder; freigeben nur Admins.")}</span>
         </label>
       )}
       <LibraryBrowser scope={{ kind: 'team', teamId }} />
@@ -372,42 +371,42 @@ function MembersTab({ data }: { data: TeamDetail }) {
       {admin && <ViewSwitch view={view} onChange={setView} />}
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-0 flex-1">
-          <span className="sr-only">Mitglieder suchen</span>
+          <span className="sr-only">{trK("Mitglieder suchen")}</span>
           <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--ink-soft)]" aria-hidden />
-          <input className={cx(field, 'pl-9')} placeholder="Mitglieder suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className={cx(field, 'pl-9')} placeholder={trK("Mitglieder suchen …")} value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         {admin && (
           <Button variant="primary" onClick={() => setInviting(true)}>
-            <UserPlus size={17} aria-hidden /> Ins Team einladen
+            <UserPlus size={17} aria-hidden /> {trK("Ins Team einladen")}
           </Button>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <label className="w-full sm:w-auto">
-          <span className="sr-only">Nach Rolle filtern</span>
+          <span className="sr-only">{trK("Nach Rolle filtern")}</span>
           <select className={cx(field, 'sm:w-44')} value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as TeamRole | '')}>
-            <option value="">Alle Rollen</option>
-            <option value="owner">Besitzer</option>
-            <option value="admin">Administratoren</option>
-            <option value="member">Mitglieder</option>
+            <option value="">{trK("Alle Rollen")}</option>
+            <option value="owner">{trK("Besitzer")}</option>
+            <option value="admin">{trK("Administratoren")}</option>
+            <option value="member">{trK("Mitglieder")}</option>
           </select>
         </label>
         {data.groups.length > 0 && (
           <label className="w-full sm:w-auto">
-            <span className="sr-only">Nach Gruppe filtern</span>
+            <span className="sr-only">{trK("Nach Gruppe filtern")}</span>
             <select className={cx(field, 'sm:w-52')} value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
-              <option value="">Alle Gruppen</option>
+              <option value="">{trK("Alle Gruppen")}</option>
               {data.groups.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
                 </option>
               ))}
-              {admin && <option value="ohne">Ohne Gruppe</option>}
+              {admin && <option value="ohne">{trK("Ohne Gruppe")}</option>}
             </select>
           </label>
         )}
         <p className="w-full text-xs text-[var(--ink-soft)] sm:ml-auto sm:w-auto" aria-live="polite">
-          {filtered ? `${shown.length} von ${data.members.length}` : data.members.length === 1 ? '1 Mitglied' : `${data.members.length} Mitglieder`}
+          {filtered ? trK("{0} von {1}", shown.length, data.members.length) : data.members.length === 1 ? trK("1 Mitglied") : trK("{0} Mitglieder", data.members.length)}
         </p>
         {filtered && (
           <Button
@@ -418,22 +417,22 @@ function MembersTab({ data }: { data: TeamDetail }) {
               setGroupFilter('');
             }}
           >
-            Filter zurücksetzen
+            {trK("Filter zurücksetzen")}
           </Button>
         )}
       </div>
-      <ul className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]" aria-label="Mitglieder">
+      <ul className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]" aria-label={trK("Mitglieder")}>
         {shown.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center gap-3 p-3">
             <Avatar user={m} size={36} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">
                 <PersonName id={m.id} name={m.name} />
-                {m.id === me?.id && <span className="font-normal text-[var(--ink-soft)]"> (du)</span>}
+                {m.id === me?.id && <span className="font-normal text-[var(--ink-soft)]"> {trK("(du)")}</span>}
               </p>
               <Headline text={m.headline} />
               <p className="truncate text-xs text-[var(--ink-soft)]">
-                {m.email} · seit {new Date(m.createdAt).toLocaleDateString('de-DE')}
+                {m.email} {trK("· seit")} {new Date(m.createdAt).toLocaleDateString(uiRegion())}
               </p>
               {m.groupIds.length > 0 && (
                 <p className="mt-1 flex flex-wrap gap-1">
@@ -450,11 +449,11 @@ function MembersTab({ data }: { data: TeamDetail }) {
             </div>
             {canEditRole(m) ? (
               <label className="text-sm">
-                <span className="sr-only">Rolle von {m.name}</span>
+                <span className="sr-only">{trK("Rolle von")} {m.name}</span>
                 <select
                   className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 sm:min-h-9"
                   value={m.role}
-                  onChange={(e) => void run(() => api.patch(`/api/teams/${teamId}/members/${m.id}`, { role: e.target.value }), 'Rolle geändert.')}
+                  onChange={(e) => void run(() => api.patch(`/api/teams/${teamId}/members/${m.id}`, { role: e.target.value }), trK("Rolle geändert."))}
                 >
                   {roleOptions(m).map((r) => (
                     <option key={r} value={r}>
@@ -467,7 +466,7 @@ function MembersTab({ data }: { data: TeamDetail }) {
               <span className="rounded-full bg-black/5 px-2.5 py-1 text-xs font-medium dark:bg-white/10">{TEAM_ROLE_LABELS[m.role]}</span>
             )}
             {admin && data.groups.length > 0 && (
-              <IconButton label={`Gruppen von ${m.name} ändern`} onClick={() => setEditGroups(m)}>
+              <IconButton label={trK("Gruppen von {0} ändern", m.name)} onClick={() => setEditGroups(m)}>
                 <UsersRound size={18} />
               </IconButton>
             )}
@@ -475,21 +474,21 @@ function MembersTab({ data }: { data: TeamDetail }) {
               <Button
                 variant="ghost"
                 onClick={() => {
-                  if (!window.confirm('Team verlassen? Deine persönlichen Freigaben auf Boards dieses Teams enden damit.')) return;
+                  if (!window.confirm(trK("Team verlassen? Deine persönlichen Freigaben auf Boards dieses Teams enden damit."))) return;
                   void run(async () => {
                     await api.del(`/api/teams/${teamId}/members/${m.id}`, {});
                     navigate('/teams');
-                  }, 'Du hast das Team verlassen.', m);
+                  }, trK("Du hast das Team verlassen."), m);
                 }}
               >
-                <LogOut size={16} aria-hidden /> Verlassen
+                <LogOut size={16} aria-hidden /> {trK("Verlassen")}
               </Button>
             ) : (
               admin &&
               (my === 'owner' || m.role === 'member') && (
                 <DropdownMenu>
                   <DropdownTrigger asChild>
-                    <IconButton label={`Aktionen für ${m.name}`}>
+                    <IconButton label={trK("Aktionen für {0}", m.name)}>
                       <MoreHorizontal size={18} />
                     </IconButton>
                   </DropdownTrigger>
@@ -497,11 +496,11 @@ function MembersTab({ data }: { data: TeamDetail }) {
                     <DropdownItem
                       icon={<Trash2 size={16} />}
                       onSelect={() => {
-                        if (!window.confirm(`${m.name} aus dem Team entfernen?\n\nGruppenmitgliedschaften und persönliche Freigaben auf Boards dieses Teams enden.`)) return;
-                        void run(() => api.del(`/api/teams/${teamId}/members/${m.id}`, {}), `${m.name} wurde entfernt.`, m);
+                        if (!window.confirm(trK("{0} aus dem Team entfernen?\n\nGruppenmitgliedschaften und persönliche Freigaben auf Boards dieses Teams enden.", m.name))) return;
+                        void run(() => api.del(`/api/teams/${teamId}/members/${m.id}`, {}), trK("{0} wurde entfernt.", m.name), m);
                       }}
                     >
-                      Aus dem Team entfernen
+                      {trK("Aus dem Team entfernen")}
                     </DropdownItem>
                     <DropdownItem
                       danger
@@ -509,18 +508,18 @@ function MembersTab({ data }: { data: TeamDetail }) {
                       onSelect={() => {
                         if (
                           !window.confirm(
-                            `${m.name} entfernen und sperren?\n\nZusätzlich ist kein Wiederbeitritt über alte Gastlinks möglich. Aufheben lässt sich die Sperre nur durch eine ausdrückliche neue Einladung.`,
+                            trK("{0} entfernen und sperren?\n\nZusätzlich ist kein Wiederbeitritt über alte Gastlinks möglich. Aufheben lässt sich die Sperre nur durch eine ausdrückliche neue Einladung.", m.name),
                           )
                         )
                           return;
-                        void run(() => api.del(`/api/teams/${teamId}/members/${m.id}`, { block: true }), `${m.name} wurde entfernt und gesperrt.`, m);
+                        void run(() => api.del(`/api/teams/${teamId}/members/${m.id}`, { block: true }), trK("{0} wurde entfernt und gesperrt.", m.name), m);
                       }}
                     >
-                      Entfernen und sperren
+                      {trK("Entfernen und sperren")}
                     </DropdownItem>
                     {my === 'owner' && (
                       <DropdownItem danger icon={<ShieldAlert size={16} />} onSelect={() => setEmergency(m)}>
-                        Notfall: sofort sperren
+                        {trK("Notfall: sofort sperren")}
                       </DropdownItem>
                     )}
                   </DropdownContent>
@@ -529,12 +528,12 @@ function MembersTab({ data }: { data: TeamDetail }) {
             )}
           </li>
         ))}
-        {shown.length === 0 && <li className="p-4 text-sm text-[var(--ink-soft)]">Niemand gefunden.</li>}
+        {shown.length === 0 && <li className="p-4 text-sm text-[var(--ink-soft)]">{trK("Niemand gefunden.")}</li>}
       </ul>
 
       {admin && data.invitations.length > 0 && (
-        <section aria-label="Offene Einladungen">
-          <h2 className="mb-2 text-sm font-semibold text-[var(--ink-soft)]">Offene Einladungen</h2>
+        <section aria-label={trK("Offene Einladungen")}>
+          <h2 className="mb-2 text-sm font-semibold text-[var(--ink-soft)]">{trK("Offene Einladungen")}</h2>
           <ul className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
             {data.invitations.map((i) => {
               const expired = !!i.expiresAt && new Date(i.expiresAt) < new Date();
@@ -544,17 +543,17 @@ function MembersTab({ data }: { data: TeamDetail }) {
                     <p className="truncate font-medium">{i.email}</p>
                     <p className="text-xs text-[var(--ink-soft)]">
                       {TEAM_ROLE_LABELS[i.role]}
-                      {i.invitedByName ? ` · eingeladen von ${i.invitedByName}` : ''}
+                      {i.invitedByName ? (" " + trK("· eingeladen von {0}", i.invitedByName)) : ''}
                       {i.expiresAt &&
                         (expired ? (
-                          <span className="font-medium text-amber-700 dark:text-amber-300"> · abgelaufen</span>
+                          <span className="font-medium text-amber-700 dark:text-amber-300"> {trK("· abgelaufen")}</span>
                         ) : (
-                          ` · gültig bis ${new Date(i.expiresAt).toLocaleDateString('de-DE')}`
+                          (" " + trK("· gültig bis {0}", new Date(i.expiresAt).toLocaleDateString(uiRegion())))
                         ))}
                     </p>
                     {i.groupIds.length > 0 && (
                       <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-[var(--ink-soft)]">
-                        Nach dem Beitritt in:
+                        {trK("Nach dem Beitritt in:")}
                         {i.groupIds.map((gid) => {
                           const g = groupById.get(gid);
                           return g ? (
@@ -568,11 +567,11 @@ function MembersTab({ data }: { data: TeamDetail }) {
                   </div>
                   <Button
                     variant="ghost"
-                    onClick={() => void run(() => api.post(`/api/teams/${teamId}/invitations/${i.id}/resend`), `Einladung an ${i.email} erneut gesendet.`)}
+                    onClick={() => void run(() => api.post(`/api/teams/${teamId}/invitations/${i.id}/resend`), trK("Einladung an {0} erneut gesendet.", i.email))}
                   >
-                    <RefreshCw size={15} aria-hidden /> Erneut senden
+                    <RefreshCw size={15} aria-hidden /> {trK("Erneut senden")}
                   </Button>
-                  <IconButton label={`Einladung an ${i.email} zurückziehen`} onClick={() => void run(() => api.del(`/api/teams/${teamId}/invitations/${i.id}`), 'Einladung zurückgezogen.')}>
+                  <IconButton label={trK("Einladung an {0} zurückziehen", i.email)} onClick={() => void run(() => api.del(`/api/teams/${teamId}/invitations/${i.id}`), trK("Einladung zurückgezogen."))}>
                     <Trash2 size={16} />
                   </IconButton>
                 </li>
@@ -583,22 +582,22 @@ function MembersTab({ data }: { data: TeamDetail }) {
       )}
 
       {admin && data.blocks.length > 0 && (
-        <section aria-label="Gesperrt">
-          <h2 className="mb-2 text-sm font-semibold text-[var(--ink-soft)]">Gesperrt</h2>
+        <section aria-label={trK("Gesperrt")}>
+          <h2 className="mb-2 text-sm font-semibold text-[var(--ink-soft)]">{trK("Gesperrt")}</h2>
           <ul className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
             {data.blocks.map((b) => (
               <li key={b.userId} className="flex flex-wrap items-center gap-3 p-3 text-sm">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{b.name}</span>
-                  <span className="block truncate text-xs text-[var(--ink-soft)]">gesperrt seit {new Date(b.createdAt).toLocaleDateString('de-DE')}</span>
+                  <span className="block truncate text-xs text-[var(--ink-soft)]">{trK("gesperrt seit")} {new Date(b.createdAt).toLocaleDateString(uiRegion())}</span>
                 </span>
                 <Button
                   onClick={() => {
-                    if (!window.confirm(`Sperre für ${b.name} aufheben und erneut ins Team einladen? Alte Freigaben kommen dadurch nicht zurück.`)) return;
-                    void run(() => api.post(`/api/teams/${teamId}/invitations`, { email: b.email, role: 'member', unblock: true }), 'Sperre aufgehoben.');
+                    if (!window.confirm(trK("Sperre für {0} aufheben und erneut ins Team einladen? Alte Freigaben kommen dadurch nicht zurück.", b.name))) return;
+                    void run(() => api.post(`/api/teams/${teamId}/invitations`, { email: b.email, role: 'member', unblock: true }), trK("Sperre aufgehoben."));
                   }}
                 >
-                  Sperre aufheben und einladen
+                  {trK("Sperre aufheben und einladen")}
                 </Button>
               </li>
             ))}
@@ -608,11 +607,11 @@ function MembersTab({ data }: { data: TeamDetail }) {
       <InviteDialog open={inviting} onClose={() => setInviting(false)} teamId={teamId} myRole={my} groups={data.groups} />
       {editGroups && <MemberGroupsDialog member={editGroups} data={data} onClose={() => setEditGroups(null)} />}
       {blocked && (
-        <Sheet open onOpenChange={(o) => !o && setBlocked(null)} title="Entfernen noch nicht möglich" side="center">
+        <Sheet open onOpenChange={(o) => !o && setBlocked(null)} title={trK("Entfernen noch nicht möglich")} side="center">
           <div className="flex flex-col gap-3 p-4 text-sm">
             <p>{blocked.message}</p>
             {blocked.boards.length > 0 && (
-              <ul aria-label="Allein besessene Boards" className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
+              <ul aria-label={trK("Allein besessene Boards")} className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
                 {blocked.boards.map((b) => (
                   <li key={b.id}>
                     <a
@@ -629,7 +628,7 @@ function MembersTab({ data }: { data: TeamDetail }) {
                 ))}
               </ul>
             )}
-            <p className="text-[var(--ink-soft)]">Im Board unter „Mitglieder“ → „Besitz übergeben“ bestimmst du einen neuen Besitzer.</p>
+            <p className="text-[var(--ink-soft)]">{trK("Im Board unter „Mitglieder“ → „Besitz übergeben“ bestimmst du einen neuen Besitzer.")}</p>
             <div className="flex flex-wrap justify-end gap-2">
               {my === 'owner' && blocked.member.id !== me?.id && (
                 <Button
@@ -640,11 +639,11 @@ function MembersTab({ data }: { data: TeamDetail }) {
                     setBlocked(null);
                   }}
                 >
-                  <ShieldAlert size={16} aria-hidden /> Notfall: sofort sperren
+                  <ShieldAlert size={16} aria-hidden /> {trK("Notfall: sofort sperren")}
                 </Button>
               )}
               <Button variant="primary" onClick={() => setBlocked(null)}>
-                Verstanden
+                {trK("Verstanden")}
               </Button>
             </div>
           </div>
@@ -657,11 +656,11 @@ function MembersTab({ data }: { data: TeamDetail }) {
 
 function ViewSwitch({ view, onChange }: { view: 'mitglieder' | 'externe'; onChange: (v: 'mitglieder' | 'externe') => void }) {
   return (
-    <div role="group" aria-label="Anzeigen" className="flex self-start rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
+    <div role="group" aria-label={trK("Anzeigen")} className="flex self-start rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
       {(
         [
-          ['mitglieder', 'Teammitglieder'],
-          ['externe', 'Externe'],
+          ['mitglieder', trK("Teammitglieder")],
+          ['externe', trK("Externe")],
         ] as const
       ).map(([k, label]) => (
         <button
@@ -682,36 +681,35 @@ function ViewSwitch({ view, onChange }: { view: 'mitglieder' | 'externe'; onChan
 function ExternalsList({ teamId }: { teamId: string }) {
   const { data } = useQuery({ queryKey: ['team-externals', teamId], queryFn: () => api.get<TeamExternal[]>(`/api/teams/${teamId}/externals`) });
   const revoke = async (x: TeamExternal, block: boolean) => {
-    const what = block ? 'Teamzugriff entziehen und sperren' : 'Teamzugriff entziehen';
+    const what = block ? trK("Teamzugriff entziehen und sperren") : trK("Teamzugriff entziehen");
     if (
       !window.confirm(
-        `${what}: ${x.name}?\n\nAlle Freigaben auf Boards dieses Teams enden, auch über Einladungslinks. Offene Zuständigkeiten werden neu zu vergeben.${block ? ' Ein erneuter Beitritt über alte Links ist nicht möglich.' : ''} Das Konto und Zugänge zu anderen Teams bleiben bestehen.`,
+        trK("{0}: {1}?\n\nAlle Freigaben auf Boards dieses Teams enden, auch über Einladungslinks. Offene Zuständigkeiten werden neu zu vergeben.{2} Das Konto und Zugänge zu anderen Teams bleiben bestehen.", what, x.name, block ? (" " + trK("Ein erneuter Beitritt über alte Links ist nicht möglich.")) : ''),
       )
     )
       return;
     try {
       await api.post(`/api/teams/${teamId}/externals/${x.id}/revoke`, { block });
-      toast.info(`${x.name} hat keinen Zugriff mehr auf Boards dieses Teams.`);
+      toast.info(trK("{0} hat keinen Zugriff mehr auf Boards dieses Teams.", x.name));
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
       await refreshTeam(teamId);
     }
   };
-  if (!data) return <p className="text-sm text-[var(--ink-soft)]">Lade …</p>;
+  if (!data) return <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>;
   return (
     <section aria-labelledby="ext-title" className="flex flex-col gap-2">
       <h2 id="ext-title" className="text-sm font-semibold">
-        Externe mit Zugriff auf Boards des Teams
+        {trK("Externe mit Zugriff auf Boards des Teams")}
       </h2>
       <p className="text-sm text-[var(--ink-soft)]">
-        Personen außerhalb des Teams, denen ein Board freigegeben wurde – mit eigenem Konto oder als Gast über einen Einladungslink. Sie sehen keine
-        Teamverwaltung und keine Mitgliederliste des Teams.
+        {trK("Personen außerhalb des Teams, denen ein Board freigegeben wurde – mit eigenem Konto oder als Gast über einen Einladungslink. Sie sehen keine Teamverwaltung und keine Mitgliederliste des Teams.")}
       </p>
       {data.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--ink-soft)]">Keine externen Personen.</div>
+        <div className="rounded-2xl border-2 border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--ink-soft)]">{trK("Keine externen Personen.")}</div>
       ) : (
-        <ul aria-label="Externe" className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
+        <ul aria-label={trK("Externe")} className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
           {data.map((x) => (
             <li key={x.id} className="flex flex-wrap items-center gap-3 p-3">
               <Avatar user={{ ...x, image: null }} size={32} />
@@ -719,23 +717,23 @@ function ExternalsList({ teamId }: { teamId: string }) {
                 <p className="truncate font-medium">{x.name}</p>
                 <p className="truncate text-xs text-[var(--ink-soft)]">
                   <span className="mr-1 rounded bg-sky-100 px-1.5 py-px text-[11px] font-medium text-sky-900 dark:bg-sky-950 dark:text-sky-200">
-                    {x.guest ? 'Linkgast' : 'Extern'}
+                    {x.guest ? trK("Linkgast") : trK("Extern")}
                   </span>
-                  {x.email || 'ohne Konto'} · {x.boardCount === 1 ? '1 Board' : `${x.boardCount} Boards`}
+                  {x.email || trK("ohne Konto")} · {x.boardCount === 1 ? '1 Board' : trK("{0} Boards", x.boardCount)}
                 </p>
               </div>
               <DropdownMenu>
                 <DropdownTrigger asChild>
-                  <IconButton label={`Aktionen für ${x.name}`}>
+                  <IconButton label={trK("Aktionen für {0}", x.name)}>
                     <MoreHorizontal size={18} />
                   </IconButton>
                 </DropdownTrigger>
                 <DropdownContent>
                   <DropdownItem icon={<Trash2 size={16} />} onSelect={() => void revoke(x, false)}>
-                    Teamzugriff entziehen
+                    {trK("Teamzugriff entziehen")}
                   </DropdownItem>
                   <DropdownItem danger icon={<Ban size={16} />} onSelect={() => void revoke(x, true)}>
-                    Entziehen und sperren
+                    {trK("Entziehen und sperren")}
                   </DropdownItem>
                 </DropdownContent>
               </DropdownMenu>
@@ -753,7 +751,7 @@ function EmergencyDialog({ teamId, member, onClose }: { teamId: string; member: 
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={`Notfall: ${member.name} sofort sperren`} side="center">
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={trK("Notfall: {0} sofort sperren", member.name)} side="center">
       <form
         className="flex flex-col gap-3 p-4 text-sm"
         onSubmit={async (e) => {
@@ -763,8 +761,8 @@ function EmergencyDialog({ teamId, member, onClose }: { teamId: string; member: 
             const r = await api.post<{ ownerless: number }>(`/api/teams/${teamId}/members/${member.id}/emergency`, { reason: reason || undefined });
             toast.info(
               r.ownerless
-                ? `${member.name} ist gesperrt. ${r.ownerless === 1 ? '1 Board ist' : `${r.ownerless} Boards sind`} jetzt ohne Besitzer – unter „Verwaltung“ wiederherstellen.`
-                : `${member.name} ist gesperrt.`,
+                ? trK("{0} ist gesperrt. {1} jetzt ohne Besitzer – unter „Verwaltung“ wiederherstellen.", member.name, r.ownerless === 1 ? trK("1 Board ist") : trK("{0} Boards sind", r.ownerless))
+                : trK("{0} ist gesperrt.", member.name),
             );
             onClose();
           } catch (err) {
@@ -778,26 +776,26 @@ function EmergencyDialog({ teamId, member, onClose }: { teamId: string; member: 
         <div className="flex gap-2 rounded-lg bg-rose-50 p-3 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
           <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden />
           <ul className="list-disc pl-4">
-            <li>Der Zugang zu allen Boards dieses Teams endet sofort, auch über Einladungslinks und offene Verbindungen.</li>
-            <li>Boards, die {member.name} allein besitzt, bleiben erhalten, sind aber schreibgeschützt, bis du unter „Verwaltung“ einen neuen Besitzer bestimmst.</li>
-            <li>Offene Zuständigkeiten werden neu zu vergeben. Kommentare behalten ihren Autor.</li>
-            <li>Die Sperre und alle Wiederherstellungen stehen im Protokoll.</li>
+            <li>{trK("Der Zugang zu allen Boards dieses Teams endet sofort, auch über Einladungslinks und offene Verbindungen.")}</li>
+            <li>{trK("Boards, die")} {member.name} {trK("allein besitzt, bleiben erhalten, sind aber schreibgeschützt, bis du unter „Verwaltung“ einen neuen Besitzer bestimmst.")}</li>
+            <li>{trK("Offene Zuständigkeiten werden neu zu vergeben. Kommentare behalten ihren Autor.")}</li>
+            <li>{trK("Die Sperre und alle Wiederherstellungen stehen im Protokoll.")}</li>
           </ul>
         </div>
         <label className="flex flex-col gap-1.5 font-medium">
-          Anlass (optional, fürs Protokoll)
-          <input className={field} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="z. B. Konto kompromittiert" />
+          {trK("Anlass (optional, fürs Protokoll)")}
+          <input className={field} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={trK("z. B. Konto kompromittiert")} />
         </label>
         <label className="flex min-h-11 items-center gap-3">
           <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-          Ich habe die Folgen gelesen und will {member.name} jetzt sperren.
+          {trK("Ich habe die Folgen gelesen und will")} {member.name} {trK("jetzt sperren.")}
         </label>
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" className="bg-rose-600 hover:bg-rose-700" disabled={!confirmed || busy}>
-            Sofort sperren
+            {trK("Sofort sperren")}
           </Button>
         </div>
       </form>
@@ -815,7 +813,7 @@ function InviteDialog({ open, onClose, teamId, myRole, groups }: { open: boolean
     setBusy(true);
     try {
       const r = await api.post<{ status: 'added' | 'invited' }>(`/api/teams/${teamId}/invitations`, { email, role, groupIds, direct });
-      toast.info(r.status === 'added' ? 'Die Person ist jetzt im Team.' : 'Einladung verschickt. Die Person wird Mitglied, sobald sie annimmt.');
+      toast.info(r.status === 'added' ? trK("Die Person ist jetzt im Team.") : trK("Einladung verschickt. Die Person wird Mitglied, sobald sie annimmt."));
       setEmail('');
       setGroupIds([]);
       onClose();
@@ -827,7 +825,7 @@ function InviteDialog({ open, onClose, teamId, myRole, groups }: { open: boolean
     }
   };
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Ins Team einladen" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Ins Team einladen")} side="center">
       <form
         className="flex flex-col gap-4 p-4"
         onSubmit={(e) => {
@@ -836,11 +834,11 @@ function InviteDialog({ open, onClose, teamId, myRole, groups }: { open: boolean
         }}
       >
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          E-Mail-Adresse
+          {trK("E-Mail-Adresse")}
           <input className={field} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Rolle im Team
+          {trK("Rolle im Team")}
           <select className={field} value={role} onChange={(e) => setRole(e.target.value as TeamRole)}>
             <option value="member">{TEAM_ROLE_LABELS.member}</option>
             <option value="admin">{TEAM_ROLE_LABELS.admin}</option>
@@ -849,8 +847,8 @@ function InviteDialog({ open, onClose, teamId, myRole, groups }: { open: boolean
         </label>
         {groups.length > 0 && (
           <fieldset>
-            <legend className="mb-1 text-sm font-medium">Gruppen (optional)</legend>
-            <p className="mb-1.5 text-xs text-[var(--ink-soft)]">Wirksam mit dem Beitritt. Die Person erhält dann Zugriff auf die Boards, die für diese Gruppen freigegeben sind.</p>
+            <legend className="mb-1 text-sm font-medium">{trK("Gruppen (optional)")}</legend>
+            <p className="mb-1.5 text-xs text-[var(--ink-soft)]">{trK("Wirksam mit dem Beitritt. Die Person erhält dann Zugriff auf die Boards, die für diese Gruppen freigegeben sind.")}</p>
             <ul className="flex max-h-48 flex-col overflow-y-auto rounded-xl border border-[var(--line)]">
               {groups.map((g) => (
                 <li key={g.id}>
@@ -869,22 +867,21 @@ function InviteDialog({ open, onClose, teamId, myRole, groups }: { open: boolean
           </fieldset>
         )}
         <p className="rounded-lg bg-black/5 p-3 text-sm text-[var(--ink-soft)] dark:bg-white/5">
-          Die Teammitgliedschaft allein gibt keinen Boardzugriff. Gewählte Gruppen können beim Beitritt Zugriff auf ihre freigegebenen Boards erteilen.
-          Die Person wird erst Mitglied, wenn sie die Einladung annimmt.
+          {trK("Die Teammitgliedschaft allein gibt keinen Boardzugriff. Gewählte Gruppen können beim Beitritt Zugriff auf ihre freigegebenen Boards erteilen. Die Person wird erst Mitglied, wenn sie die Einladung annimmt.")}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" className="mr-auto" disabled={busy || !email.trim()} onClick={() => void send(true)} aria-describedby="direct-hint">
-            Direkt aufnehmen
+            {trK("Direkt aufnehmen")}
           </Button>
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !email.trim()}>
-            Einladung senden
+            {trK("Einladung senden")}
           </Button>
         </div>
         <p id="direct-hint" className="-mt-2 text-xs text-[var(--ink-soft)]">
-          „Direkt aufnehmen“ geht nur bei bestehenden Konten mit bestätigter Adresse und macht die Person ohne Rückfrage zum Mitglied.
+          {trK("„Direkt aufnehmen“ geht nur bei bestehenden Konten mit bestätigter Adresse und macht die Person ohne Rückfrage zum Mitglied.")}
         </p>
       </form>
     </Sheet>
@@ -898,7 +895,7 @@ function MemberGroupsDialog({ member, data, onClose }: { member: TeamMember; dat
   const added = chosen.filter((g) => !member.groupIds.includes(g));
   const removed = member.groupIds.filter((g) => !chosen.includes(g));
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={`Gruppen von ${member.name}`} side="center">
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={trK("Gruppen von {0}", member.name)} side="center">
       <form
         className="flex flex-col gap-4 p-4"
         onSubmit={async (e) => {
@@ -906,7 +903,7 @@ function MemberGroupsDialog({ member, data, onClose }: { member: TeamMember; dat
           setBusy(true);
           try {
             await api.put(`/api/teams/${data.team.id}/members/${member.id}/groups`, { groupIds: chosen });
-            toast.info('Gruppen gespeichert.');
+            toast.info(trK("Gruppen gespeichert."));
             onClose();
           } catch (err) {
             toast.error((err as Error).message);
@@ -917,7 +914,7 @@ function MemberGroupsDialog({ member, data, onClose }: { member: TeamMember; dat
         }}
       >
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium">Gruppen</legend>
+          <legend className="mb-1.5 text-sm font-medium">{trK("Gruppen")}</legend>
           <ul className="flex max-h-72 flex-col overflow-y-auto rounded-xl border border-[var(--line)]">
             {data.groups.map((g) => (
               <li key={g.id}>
@@ -938,16 +935,16 @@ function MemberGroupsDialog({ member, data, onClose }: { member: TeamMember; dat
         </fieldset>
         {(added.length > 0 || removed.length > 0) && (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" role="status">
-            {added.length > 0 && `${member.name} erhält dadurch Zugriff auf die Boards, die für ${added.length === 1 ? 'diese Gruppe' : 'diese Gruppen'} freigegeben sind. `}
-            {removed.length > 0 && `Den Zugriff über ${removed.length === 1 ? 'die entfernte Gruppe' : 'die entfernten Gruppen'} verliert ${member.name}, sofern er nicht auf anderem Weg besteht.`}
+            {added.length > 0 && (trK("{0} erhält dadurch Zugriff auf die Boards, die für {1} freigegeben sind.", member.name, added.length === 1 ? trK("diese Gruppe") : trK("diese Gruppen")) + " ")}
+            {removed.length > 0 && trK("Den Zugriff über {0} verliert {1}, sofern er nicht auf anderem Weg besteht.", removed.length === 1 ? trK("die entfernte Gruppe") : trK("die entfernten Gruppen"), member.name)}
           </p>
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || (!added.length && !removed.length)}>
-            Speichern
+            {trK("Speichern")}
           </Button>
         </div>
       </form>
@@ -965,32 +962,31 @@ function GroupsTab({ data }: { data: TeamDetail }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 flex-1 text-sm text-[var(--ink-soft)]">
-          Gruppen wie „Gestaltung“ oder „Projektleitung“ fassen Teammitglieder zusammen. Eine Person kann in mehreren Gruppen sein. Zugriff auf ein Board gibt
-          eine Gruppe erst, wenn das Board für sie freigegeben ist.
+          {trK("Gruppen wie „Gestaltung“ oder „Projektleitung“ fassen Teammitglieder zusammen. Eine Person kann in mehreren Gruppen sein. Zugriff auf ein Board gibt eine Gruppe erst, wenn das Board für sie freigegeben ist.")}
         </p>
         {admin && (
           <Button variant="primary" onClick={() => setEdit('new')}>
-            <Plus size={17} aria-hidden /> Neue Gruppe
+            <Plus size={17} aria-hidden /> {trK("Neue Gruppe")}
           </Button>
         )}
       </div>
       {data.groups.length === 0 && (
         <div className="rounded-2xl border-2 border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--ink-soft)]">
-          {admin ? 'Noch keine Gruppen.' : 'Du gehörst keiner Gruppe an.'}
+          {admin ? trK("Noch keine Gruppen.") : trK("Du gehörst keiner Gruppe an.")}
         </div>
       )}
-      <ul className="flex flex-col gap-2" aria-label="Gruppen">
+      <ul className="flex flex-col gap-2" aria-label={trK("Gruppen")}>
         {data.groups.map((g) => (
           <li key={g.id} className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-3">
             <span className={cx('size-3 shrink-0 rounded-full', GROUP_DOT[g.color])} aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{g.name}</p>
               <p className="truncate text-xs text-[var(--ink-soft)]">
-                {g.memberIds.length === 1 ? '1 Mitglied' : `${g.memberIds.length} Mitglieder`}
+                {g.memberIds.length === 1 ? trK("1 Mitglied") : trK("{0} Mitglieder", g.memberIds.length)}
                 {g.description ? ` · ${g.description}` : ''}
               </p>
             </div>
-            {admin && <Button onClick={() => setEdit(g)}>Bearbeiten</Button>}
+            {admin && <Button onClick={() => setEdit(g)}>{trK("Bearbeiten")}</Button>}
           </li>
         ))}
       </ul>
@@ -1010,7 +1006,7 @@ function GroupDialog({ group, data, onClose, teamId }: { group: TeamGroup | null
   const added = members.filter((m) => !(group?.memberIds ?? []).includes(m)).length;
   const removed = (group?.memberIds ?? []).filter((m) => !members.includes(m)).length;
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={group ? `Gruppe „${group.name}“` : 'Neue Gruppe'} side="center">
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={group ? trK("Gruppe „{0}“", group.name) : trK("Neue Gruppe")} side="center">
       <form
         className="flex flex-col gap-4 p-4"
         onSubmit={async (e) => {
@@ -1035,11 +1031,11 @@ function GroupDialog({ group, data, onClose, teamId }: { group: TeamGroup | null
           <input className={field} required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Beschreibung (optional)
+          {trK("Beschreibung (optional)")}
           <input className={field} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium">Farbe (nur zur Orientierung)</legend>
+          <legend className="mb-1.5 text-sm font-medium">{trK("Farbe (nur zur Orientierung)")}</legend>
           <div className="flex flex-wrap gap-1.5">
             {GROUP_COLORS.map((c) => (
               <label key={c} className={cx('inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-sm', color === c ? 'border-accent ring-1 ring-accent' : 'border-[var(--line)]')}>
@@ -1050,7 +1046,7 @@ function GroupDialog({ group, data, onClose, teamId }: { group: TeamGroup | null
           </div>
         </fieldset>
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium">Mitglieder</legend>
+          <legend className="mb-1.5 text-sm font-medium">{trK("Mitglieder")}</legend>
           <ul className="flex max-h-64 flex-col overflow-y-auto rounded-xl border border-[var(--line)]">
             {data.members.map((m) => (
               <li key={m.id}>
@@ -1070,8 +1066,8 @@ function GroupDialog({ group, data, onClose, teamId }: { group: TeamGroup | null
         {group && <GroupBoardsSection groupId={group.id} />}
         {(added > 0 || removed > 0) && (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" role="status">
-            {added > 0 && `${added === 1 ? 'Eine Person erhält' : `${added} Personen erhalten`} dadurch Zugriff auf die Boards, die für diese Gruppe freigegeben sind. `}
-            {removed > 0 && `${removed === 1 ? 'Eine Person verliert' : `${removed} Personen verlieren`} diesen Zugriff, sofern sie ihn nicht auf anderem Weg haben.`}
+            {added > 0 && (trK("{0} dadurch Zugriff auf die Boards, die für diese Gruppe freigegeben sind.", added === 1 ? trK("Eine Person erhält") : trK("{0} Personen erhalten", added)) + " ")}
+            {removed > 0 && trK("{0} diesen Zugriff, sofern sie ihn nicht auf anderem Weg haben.", removed === 1 ? trK("Eine Person verliert") : trK("{0} Personen verlieren", removed))}
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
@@ -1082,14 +1078,14 @@ function GroupDialog({ group, data, onClose, teamId }: { group: TeamGroup | null
               className="mr-auto text-rose-600"
               onClick={() => setDeleting(true)}
             >
-              <Trash2 size={16} aria-hidden /> Gruppe löschen
+              <Trash2 size={16} aria-hidden /> {trK("Gruppe löschen")}
             </Button>
           )}
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
-            Speichern
+            {trK("Speichern")}
           </Button>
         </div>
       </form>
@@ -1111,7 +1107,7 @@ function GeneralTab({ data }: { data: TeamDetail }) {
     <div className="flex flex-col gap-6">
       <section aria-labelledby="t-general" className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4">
         <h2 id="t-general" className="mb-3 font-semibold">
-          Name und Beschreibung
+          {trK("Name und Beschreibung")}
         </h2>
         <form
           className="flex flex-col gap-3"
@@ -1119,7 +1115,7 @@ function GeneralTab({ data }: { data: TeamDetail }) {
             e.preventDefault();
             try {
               await api.patch(`/api/teams/${teamId}`, { name, description: description || null });
-              toast.info('Gespeichert.');
+              toast.info(trK("Gespeichert."));
             } catch (err) {
               toast.error((err as Error).message);
             } finally {
@@ -1132,12 +1128,12 @@ function GeneralTab({ data }: { data: TeamDetail }) {
             <input className={field} required maxLength={80} value={name} disabled={!admin} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Beschreibung
+            {trK("Beschreibung")}
             <input className={field} maxLength={500} value={description} disabled={!admin} onChange={(e) => setDescription(e.target.value)} />
           </label>
           {admin && (
             <Button type="submit" variant="primary" className="self-start">
-              Speichern
+              {trK("Speichern")}
             </Button>
           )}
         </form>
@@ -1145,14 +1141,13 @@ function GeneralTab({ data }: { data: TeamDetail }) {
 
       <section aria-labelledby="t-adopt" className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4">
         <h2 id="t-adopt" className="mb-1 font-semibold">
-          Eigene Boards ins Team übernehmen
+          {trK("Eigene Boards ins Team übernehmen")}
         </h2>
         <p className="mb-3 text-sm text-[var(--ink-soft)]">
-          Boards ohne Team, die du besitzt. Freigaben bleiben unverändert; weitere Besitzer müssen schon zum Team gehören. Personen außerhalb des Teams
-          bleiben externe Gäste.
+          {trK("Boards ohne Team, die du besitzt. Freigaben bleiben unverändert; weitere Besitzer müssen schon zum Team gehören. Personen außerhalb des Teams bleiben externe Gäste.")}
         </p>
         {candidates.length === 0 ? (
-          <p className="text-sm text-[var(--ink-soft)]">Keine Boards ohne Team, die du besitzt.</p>
+          <p className="text-sm text-[var(--ink-soft)]">{trK("Keine Boards ohne Team, die du besitzt.")}</p>
         ) : (
           <form
             className="flex flex-col gap-3"
@@ -1160,7 +1155,7 @@ function GeneralTab({ data }: { data: TeamDetail }) {
               e.preventDefault();
               try {
                 const r = await api.post<{ adopted: string[] }>(`/api/teams/${teamId}/adopt`, { boardIds: chosen });
-                toast.info(r.adopted.length === 1 ? '1 Board übernommen.' : `${r.adopted.length} Boards übernommen.`);
+                toast.info(r.adopted.length === 1 ? trK("1 Board übernommen.") : trK("{0} Boards übernommen.", r.adopted.length));
                 setChosen([]);
               } catch (err) {
                 toast.error((err as Error).message);
@@ -1185,7 +1180,7 @@ function GeneralTab({ data }: { data: TeamDetail }) {
               ))}
             </ul>
             <Button type="submit" variant="primary" className="self-start" disabled={!chosen.length}>
-              {chosen.length > 1 ? `${chosen.length} Boards übernehmen` : 'Übernehmen'}
+              {chosen.length > 1 ? trK("{0} Boards übernehmen", chosen.length) : trK("Übernehmen")}
             </Button>
           </form>
         )}
@@ -1200,53 +1195,52 @@ function GroupDeleteDialog({ group, teamId, onCancel, onDone }: { group: TeamGro
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
-    <Sheet open onOpenChange={(o) => !o && onCancel()} title={`Gruppe „${group.name}“ löschen?`} side="center">
+    <Sheet open onOpenChange={(o) => !o && onCancel()} title={trK("Gruppe „{0}“ löschen?", group.name)} side="center">
       <div className="flex flex-col gap-3 p-4 text-sm">
         {!data ? (
-          <p className="text-[var(--ink-soft)]">Wirkung wird ermittelt …</p>
+          <p className="text-[var(--ink-soft)]">{trK("Wirkung wird ermittelt …")}</p>
         ) : (
           <>
-            <ul className="flex list-disc flex-col gap-1 pl-5" aria-label="Auswirkungen">
-              <li>{data.members === 1 ? '1 Mitgliedschaft endet.' : `${data.members} Mitgliedschaften enden.`}</li>
+            <ul className="flex list-disc flex-col gap-1 pl-5" aria-label={trK("Auswirkungen")}>
+              <li>{data.members === 1 ? trK("1 Mitgliedschaft endet.") : trK("{0} Mitgliedschaften enden.", data.members)}</li>
               <li>
                 {data.boards.length || data.hiddenBoards
-                  ? 'Alle Boardfreigaben der Gruppe enden.'
-                  : 'Die Gruppe ist für kein Board freigegeben.'}
+                  ? trK("Alle Boardfreigaben der Gruppe enden.")
+                  : trK("Die Gruppe ist für kein Board freigegeben.")}
               </li>
               {data.reminderRules > 0 && (
                 <li>
-                  {data.reminderRules === 1 ? '1 Erinnerungsregel nennt' : `${data.reminderRules} Erinnerungsregeln nennen`} die Gruppe als Empfänger. Sie wird dort als
-                  „Empfängergruppe gelöscht“ markiert, andere Empfänger bleiben.
+                  {data.reminderRules === 1 ? trK("1 Erinnerungsregel nennt") : trK("{0} Erinnerungsregeln nennen", data.reminderRules)} {trK("die Gruppe als Empfänger. Sie wird dort als „Empfängergruppe gelöscht“ markiert, andere Empfänger bleiben.")}
                 </li>
               )}
-              <li>Boards, Karten und Personen bleiben erhalten. Eine neue Gruppe mit gleichem Namen erbt nichts davon.</li>
+              <li>{trK("Boards, Karten und Personen bleiben erhalten. Eine neue Gruppe mit gleichem Namen erbt nichts davon.")}</li>
             </ul>
             {data.boards.length > 0 && (
               <div>
-                <h3 className="mb-1 font-medium">Betroffene Boards</h3>
-                <ul className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]" aria-label="Betroffene Boards">
+                <h3 className="mb-1 font-medium">{trK("Betroffene Boards")}</h3>
+                <ul className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]" aria-label={trK("Betroffene Boards")}>
                   {data.boards.map((b) => (
                     <li key={b.id} className="px-3 py-2">
                       <p className="font-medium">
                         {b.title} <span className="font-normal text-[var(--ink-soft)]">· {ROLE_LABELS[b.role]}</span>
                       </p>
                       <p className="text-xs text-[var(--ink-soft)]">
-                        {b.losing.length ? `Verlieren den Zugriff: ${b.losing.join(', ')}` : 'Niemand verliert den Zugriff – alle haben ihn auch auf anderem Weg.'}
+                        {b.losing.length ? trK("Verlieren den Zugriff: {0}", b.losing.join(', ')) : trK("Niemand verliert den Zugriff – alle haben ihn auch auf anderem Weg.")}
                       </p>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
-            {data.hiddenBoards && <p className="text-xs text-[var(--ink-soft)]">Außerdem ist die Gruppe für Boards freigegeben, die du selbst nicht siehst.</p>}
+            {data.hiddenBoards && <p className="text-xs text-[var(--ink-soft)]">{trK("Außerdem ist die Gruppe für Boards freigegeben, die du selbst nicht siehst.")}</p>}
             <label className="flex min-h-11 cursor-pointer items-center gap-3">
               <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={ok} onChange={(e) => setOk(e.target.checked)} />
-              Ich habe die Auswirkungen gelesen.
+              {trK("Ich habe die Auswirkungen gelesen.")}
             </label>
           </>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button onClick={onCancel}>Abbrechen</Button>
+          <Button onClick={onCancel}>{trK("Abbrechen")}</Button>
           <Button
             variant="danger"
             disabled={!ok || busy}
@@ -1254,7 +1248,7 @@ function GroupDeleteDialog({ group, teamId, onCancel, onDone }: { group: TeamGro
               setBusy(true);
               try {
                 await api.del(`/api/groups/${group.id}`);
-                toast.info(`Gruppe „${group.name}“ gelöscht.`);
+                toast.info(trK("Gruppe „{0}“ gelöscht.", group.name));
                 onDone();
               } catch (err) {
                 toast.error((err as Error).message);
@@ -1264,7 +1258,7 @@ function GroupDeleteDialog({ group, teamId, onCancel, onDone }: { group: TeamGro
               }
             }}
           >
-            <Trash2 size={16} aria-hidden /> Gruppe löschen
+            <Trash2 size={16} aria-hidden /> {trK("Gruppe löschen")}
           </Button>
         </div>
       </div>
@@ -1277,10 +1271,10 @@ function GroupBoardsSection({ groupId }: { groupId: string }) {
   return (
     <section aria-labelledby={`gb-${groupId}`} className="flex flex-col gap-1.5">
       <h3 id={`gb-${groupId}`} className="text-sm font-medium">
-        Boardfreigaben
+        {trK("Boardfreigaben")}
       </h3>
       {!data ? (
-        <p className="text-sm text-[var(--ink-soft)]">Lade …</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>
       ) : (
         <>
           {data.boards.length > 0 ? (
@@ -1293,9 +1287,9 @@ function GroupBoardsSection({ groupId }: { groupId: string }) {
               ))}
             </ul>
           ) : (
-            !data.hidden && <p className="text-sm text-[var(--ink-soft)]">Noch für kein Board freigegeben. Freigaben setzen die Besitzer im jeweiligen Board.</p>
+            !data.hidden && <p className="text-sm text-[var(--ink-soft)]">{trK("Noch für kein Board freigegeben. Freigaben setzen die Besitzer im jeweiligen Board.")}</p>
           )}
-          {data.hidden && <p className="text-xs text-[var(--ink-soft)]">Außerdem ist die Gruppe für Boards freigegeben, die du selbst nicht siehst.</p>}
+          {data.hidden && <p className="text-xs text-[var(--ink-soft)]">{trK("Außerdem ist die Gruppe für Boards freigegeben, die du selbst nicht siehst.")}</p>}
         </>
       )}
     </section>
@@ -1311,18 +1305,17 @@ function ManagementTab({ data }: { data: TeamDetail }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-[var(--ink-soft)]">
-        Als Teambesitzer kannst du Boards wiederherstellen, deren Besitzer im Notfall gesperrt wurde. Du siehst hier nur den Titel – Inhalte erst, wenn du
-        dich selbst als Besitzer einträgst. Jede Wiederherstellung steht im Protokoll.
+        {trK("Als Teambesitzer kannst du Boards wiederherstellen, deren Besitzer im Notfall gesperrt wurde. Du siehst hier nur den Titel – Inhalte erst, wenn du dich selbst als Besitzer einträgst. Jede Wiederherstellung steht im Protokoll.")}
       </p>
       <UnmanagedAreas teamId={teamId} />
       <section aria-labelledby="ownerless-title" className="flex flex-col gap-2">
         <h2 id="ownerless-title" className="text-sm font-semibold">
-          Boards ohne aktiven Besitzer
+          {trK("Boards ohne aktiven Besitzer")}
         </h2>
         {!boards ? (
-          <p className="text-sm text-[var(--ink-soft)]">Lade …</p>
+          <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>
         ) : boards.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--ink-soft)]">Alle Boards haben einen Besitzer.</div>
+          <div className="rounded-2xl border-2 border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--ink-soft)]">{trK("Alle Boards haben einen Besitzer.")}</div>
         ) : (
           <ul className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
             {boards.map((b) => (
@@ -1330,8 +1323,8 @@ function ManagementTab({ data }: { data: TeamDetail }) {
                 <div>
                   <p className="font-medium">{b.title}</p>
                   <p className="text-xs text-[var(--ink-soft)]">
-                    schreibgeschützt seit {new Date(b.since).toLocaleDateString('de-DE')}
-                    {b.formerOwner ? ` · zuvor ${b.formerOwner}` : ''}
+                    {trK("schreibgeschützt seit")} {new Date(b.since).toLocaleDateString(uiRegion())}
+                    {b.formerOwner ? trK(" · zuvor {0}", b.formerOwner) : ''}
                   </p>
                 </div>
                 <form
@@ -1339,10 +1332,10 @@ function ManagementTab({ data }: { data: TeamDetail }) {
                   onSubmit={async (e) => {
                     e.preventDefault();
                     const target = data.members.find((m) => m.id === pick[b.id]);
-                    if (!target || !window.confirm(`${target.name} wird Besitzer von „${b.title}“ und erhält damit Zugriff auf alle Inhalte. Fortfahren?`)) return;
+                    if (!target || !window.confirm(trK("{0} wird Besitzer von „{1}“ und erhält damit Zugriff auf alle Inhalte. Fortfahren?", target.name, b.title))) return;
                     try {
                       await api.post(`/api/teams/${teamId}/ownerless/${b.id}/recover`, { userId: target.id });
-                      toast.info(`${target.name} ist jetzt Besitzer von „${b.title}“.`);
+                      toast.info(trK("{0} ist jetzt Besitzer von „{1}“.", target.name, b.title));
                     } catch (err) {
                       toast.error((err as Error).message);
                     } finally {
@@ -1351,9 +1344,9 @@ function ManagementTab({ data }: { data: TeamDetail }) {
                   }}
                 >
                   <label className="min-w-0 flex-1">
-                    <span className="sr-only">Neuer Besitzer für {b.title}</span>
+                    <span className="sr-only">{trK("Neuer Besitzer für")} {b.title}</span>
                     <select className={field} value={pick[b.id] ?? ''} onChange={(e) => setPick((p) => ({ ...p, [b.id]: e.target.value }))} required>
-                      <option value="">Neuen Besitzer wählen …</option>
+                      <option value="">{trK("Neuen Besitzer wählen …")}</option>
                       {data.members.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.name}
@@ -1362,7 +1355,7 @@ function ManagementTab({ data }: { data: TeamDetail }) {
                     </select>
                   </label>
                   <Button type="submit" variant="primary" disabled={!pick[b.id]}>
-                    Besitzer bestimmen
+                    {trK("Besitzer bestimmen")}
                   </Button>
                 </form>
               </li>
@@ -1381,9 +1374,9 @@ function UnmanagedAreas({ teamId }: { teamId: string }) {
   return (
     <section aria-labelledby="unmanaged-title" className="flex flex-col gap-2">
       <h2 id="unmanaged-title" className="text-sm font-semibold">
-        Bereiche ohne Verwalter
+        {trK("Bereiche ohne Verwalter")}
       </h2>
-      <p className="text-sm text-[var(--ink-soft)]">Übernimmst du die Verwaltung, siehst du die Struktur – Boards darin aber nur mit eigener Freigabe.</p>
+      <p className="text-sm text-[var(--ink-soft)]">{trK("Übernimmst du die Verwaltung, siehst du die Struktur – Boards darin aber nur mit eigener Freigabe.")}</p>
       <ul className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
         {data.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-3 p-3">
@@ -1392,7 +1385,7 @@ function UnmanagedAreas({ teamId }: { teamId: string }) {
               onClick={async () => {
                 try {
                   await api.post(`/api/areas/${a.id}/claim`);
-                  toast.info(`Du verwaltest jetzt „${a.name}“.`);
+                  toast.info(trK("Du verwaltest jetzt „{0}“.", a.name));
                   refreshStructure();
                 } catch (err) {
                   toast.error((err as Error).message);
@@ -1402,7 +1395,7 @@ function UnmanagedAreas({ teamId }: { teamId: string }) {
                 }
               }}
             >
-              Verwaltung übernehmen
+              {trK("Verwaltung übernehmen")}
             </Button>
           </li>
         ))}
@@ -1414,19 +1407,19 @@ function UnmanagedAreas({ teamId }: { teamId: string }) {
 /* ---------- Protokoll ---------- */
 
 const PROTOCOL_RANGES: [number, string][] = [
-  [0, 'Gesamter Zeitraum'],
-  [7, 'Letzte 7 Tage'],
-  [30, 'Letzte 30 Tage'],
-  [90, 'Letzte 90 Tage'],
+  [0, trK("Gesamter Zeitraum")],
+  [7, trK("Letzte 7 Tage")],
+  [30, trK("Letzte 30 Tage")],
+  [90, trK("Letzte 90 Tage")],
 ];
 
-const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => new Date(iso).toLocaleString(uiRegion(), { dateStyle: 'medium', timeStyle: 'short' });
 
 /** Geladene Einträge als CSV (Semikolon, für Tabellenprogramme) */
 function protocolCsv(entries: ProtocolEntry[]): string {
   const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
-  const head = ['Zeitpunkt', 'Bereich', 'Person', 'Aktion', 'Einzelheiten'];
-  const rows = entries.map((e) => [when(e.createdAt), PROTOCOL_CATEGORY_LABELS[e.category], e.actorName ?? 'Jemand', e.summary, e.details.join(' · ')]);
+  const head = [trK("Zeitpunkt"), trK("Bereich"), 'Person', trK("Aktion"), trK("Einzelheiten")];
+  const rows = entries.map((e) => [when(e.createdAt), PROTOCOL_CATEGORY_LABELS[e.category], e.actorName ?? trK("Jemand"), e.summary, e.details.join(' · ')]);
   return '\ufeff' + [head, ...rows].map((r) => r.map(cell).join(';')).join('\r\n');
 }
 
@@ -1440,13 +1433,13 @@ function ProtocolTab({ teamId, data: team }: { teamId: string; data: TeamDetail 
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-[var(--ink-soft)]">
-        Wer hat wann was in der Teamverwaltung geändert. Bereichs- und Ordnernamen stehen hier nicht, Boardnamen nur, wenn du das Board selbst siehst.
+        {trK("Wer hat wann was in der Teamverwaltung geändert. Bereichs- und Ordnernamen stehen hier nicht, Boardnamen nur, wenn du das Board selbst siehst.")}
       </p>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Protokoll filtern">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={trK("Protokoll filtern")}>
         <label className="w-full sm:w-auto">
-          <span className="sr-only">Bereich</span>
+          <span className="sr-only">{trK("Bereich")}</span>
           <select className={cx(field, 'sm:w-56')} value={filter.cat} onChange={(e) => set({ cat: e.target.value as ProtocolCategory | '' })}>
-            <option value="">Alle Bereiche</option>
+            <option value="">{trK("Alle Bereiche")}</option>
             {PROTOCOL_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {PROTOCOL_CATEGORY_LABELS[c]}
@@ -1457,7 +1450,7 @@ function ProtocolTab({ teamId, data: team }: { teamId: string; data: TeamDetail 
         <label className="w-full sm:w-auto">
           <span className="sr-only">Person</span>
           <select className={cx(field, 'sm:w-48')} value={filter.person} onChange={(e) => set({ person: e.target.value })}>
-            <option value="">Alle Personen</option>
+            <option value="">{trK("Alle Personen")}</option>
             {team.members.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -1466,7 +1459,7 @@ function ProtocolTab({ teamId, data: team }: { teamId: string; data: TeamDetail 
           </select>
         </label>
         <label className="w-full sm:w-auto">
-          <span className="sr-only">Zeitraum</span>
+          <span className="sr-only">{trK("Zeitraum")}</span>
           <select className={cx(field, 'sm:w-44')} value={filter.days} onChange={(e) => set({ days: Number(e.target.value) })}>
             {PROTOCOL_RANGES.map(([d, label]) => (
               <option key={d} value={d}>
@@ -1477,7 +1470,7 @@ function ProtocolTab({ teamId, data: team }: { teamId: string; data: TeamDetail 
         </label>
         {filtered && (
           <Button variant="ghost" onClick={() => setFilter({ cat: '', person: '', days: 0 })}>
-            Filter zurücksetzen
+            {trK("Filter zurücksetzen")}
           </Button>
         )}
         <Button
@@ -1493,23 +1486,23 @@ function ProtocolTab({ teamId, data: team }: { teamId: string; data: TeamDetail 
             setTimeout(() => URL.revokeObjectURL(url), 1000);
           }}
         >
-          <Download size={16} aria-hidden /> Als CSV
+          <Download size={16} aria-hidden /> {trK("Als CSV")}
         </Button>
       </div>
       {q.isLoading ? (
-        <p className="text-sm text-[var(--ink-soft)]">Lade …</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>
       ) : !entries.length ? (
         <p className="rounded-2xl border-2 border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--ink-soft)]">
-          {filtered ? 'Keine Einträge für diese Auswahl.' : 'Noch keine Einträge.'}
+          {filtered ? trK("Keine Einträge für diese Auswahl.") : trK("Noch keine Einträge.")}
         </p>
       ) : (
-        <ol className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]" aria-label="Protokoll">
+        <ol className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]" aria-label={trK("Protokoll")}>
           {entries.map((e) => (
             <li key={e.id} className={cx('flex gap-2 p-3 text-sm', e.important && 'border-l-4 border-l-amber-500')}>
-              {e.important && <ShieldAlert size={16} className="mt-0.5 shrink-0 text-amber-600" aria-label="Wichtig" />}
+              {e.important && <ShieldAlert size={16} className="mt-0.5 shrink-0 text-amber-600" aria-label={trK("Wichtig")} />}
               <div className="min-w-0 flex-1">
                 <p>
-                  <b>{e.actorName ?? 'Jemand'}</b> {e.summary}
+                  <b>{e.actorName ?? trK("Jemand")}</b> {e.summary}
                 </p>
                 {e.details.length > 0 && (
                   <ul className="mt-0.5 text-xs text-[var(--ink)]">
@@ -1528,7 +1521,7 @@ function ProtocolTab({ teamId, data: team }: { teamId: string; data: TeamDetail 
       )}
       {q.hasNextPage && (
         <Button className="self-center" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
-          {q.isFetchingNextPage ? 'Lade …' : 'Ältere Einträge laden'}
+          {q.isFetchingNextPage ? trK("Lade …") : trK("Ältere Einträge laden")}
         </Button>
       )}
     </div>
@@ -1545,7 +1538,7 @@ function TeamDashboards({ teamId, canCreate }: { teamId: string; canCreate: bool
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 text-sm">
       <LayoutDashboard size={17} className="text-[var(--ink-soft)]" aria-hidden />
-      <span className="font-medium">Teamübersicht:</span>
+      <span className="font-medium">{trK("Teamübersicht:")}</span>
       {mine.map((d) => (
         <a
           key={d.id}
@@ -1559,7 +1552,7 @@ function TeamDashboards({ teamId, canCreate }: { teamId: string; canCreate: bool
           {d.title}
         </a>
       ))}
-      {!mine.length && <span className="text-[var(--ink-soft)]">noch keine</span>}
+      {!mine.length && <span className="text-[var(--ink-soft)]">{trK("noch keine")}</span>}
       {canCreate && (
         <Button
           size="sm"
@@ -1574,7 +1567,7 @@ function TeamDashboards({ teamId, canCreate }: { teamId: string; canCreate: bool
             }
           }}
         >
-          <Plus size={15} aria-hidden /> Teamübersicht anlegen
+          <Plus size={15} aria-hidden /> {trK("Teamübersicht anlegen")}
         </Button>
       )}
     </div>

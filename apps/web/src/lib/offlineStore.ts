@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 /**
  * Kleine IndexedDB-Ablage für die Offline-Bearbeitung (0.44): zwischengespeicherte Daten und
  * ausstehende Änderungen, immer je Konto getrennt. Ohne IndexedDB (privates Fenster, Test) bleibt
@@ -44,7 +45,7 @@ function tx<T>(store: StoreName, mode: IDBTransactionMode, fn: (s: IDBObjectStor
           t.onerror = () => resolve(undefined);
           t.onabort = () => resolve(undefined);
         } catch (e) {
-          console.warn('Offline-Ablage', store, e);
+          console.warn(trK("Offline-Ablage"), store, e);
           resolve(undefined);
         }
       }),

@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { accountPref, setAccountPref } from '../../lib/boardNav';
 import type { CardSteps } from '../../lib/cardOrder';
 import { useCardStepKeys } from '../../lib/cardStep';
@@ -117,7 +118,7 @@ const inputCls =
 /** Seitenleiste · Vollbild (Übersicht + ein Bereich) · breites Vollbild (Übersicht + Details + ein Bereich) */
 type DetailMode = 'side' | 'full' | 'wide';
 
-const TAB_LABEL: Record<CardTab, string> = { uebersicht: 'Übersicht', details: 'Details', dateien: 'Dateien', kommentare: 'Kommentare', verlauf: 'Verlauf' };
+const TAB_LABEL: Record<CardTab, string> = { uebersicht: trK("Übersicht"), details: 'Details', dateien: trK("Dateien"), kommentare: trK("Kommentare"), verlauf: trK("Verlauf") };
 
 function toTimeInput(iso: string | null) {
   if (!iso) return '';
@@ -175,7 +176,7 @@ export function CardDetailSheet({
   // Wovon aus geöffnet wurde (Karte im Board, Tabellenzeile …) – dorthin kehrt der Fokus zurück
   const opener = useRef<HTMLElement | null>(document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
 
-  const title = summary?.title ?? card?.title ?? 'Karte';
+  const title = summary?.title ?? card?.title ?? trK("Karte");
   // 0.107: Vollbild – Übersicht und Details nebeneinander, ab 1600 px dazu Kommentare. Merkt sich das Gerät je Konto.
   const roomy = useMedia('(min-width: 1024px)');
   const wide = useMedia('(min-width: 1600px)');
@@ -203,7 +204,7 @@ export function CardDetailSheet({
       open={!!cardId}
       onOpenChange={(o) => !o && onClose()}
       title={title}
-      description="Kartendetails"
+      description={trK("Kartendetails")}
       focusContainer
       bare
       widthClass={full ? 'sm:left-0 sm:border-l-0' : 'sm:w-[640px]'}
@@ -232,7 +233,7 @@ export function CardDetailSheet({
     >
       <div className="flex min-h-0 flex-1">
         {/* Desktop: Bereichsleiste links – nur die Inhaltsbereiche, mit kurzer Beschriftung */}
-        <nav aria-label="Kartenbereiche" className="pt-safe flex w-20 shrink-0 flex-col items-center border-r border-[var(--line)] bg-[var(--surface)] py-3 max-sm:hidden" hidden={full}>
+        <nav aria-label={trK("Kartenbereiche")} className="pt-safe flex w-20 shrink-0 flex-col items-center border-r border-[var(--line)] bg-[var(--surface)] py-3 max-sm:hidden" hidden={full}>
           {!full && <CardTabs tabs={tabs} tab={tab} orientation="vertical" />}
         </nav>
 
@@ -249,7 +250,7 @@ export function CardDetailSheet({
             {steps && <StepButtons steps={steps} title={title} />}
             {roomy && (
               <IconButton
-                label={full ? 'Als Seitenleiste zeigen' : 'Im Vollbild zeigen'}
+                label={full ? trK("Als Seitenleiste zeigen") : trK("Im Vollbild zeigen")}
                 aria-pressed={full}
                 onClick={() => {
                   setAccountPref('cardFull', !full);
@@ -260,7 +261,7 @@ export function CardDetailSheet({
               </IconButton>
             )}
             <SheetClose asChild>
-              <IconButton label="Schließen (Esc)" className="size-11 sm:size-10">
+              <IconButton label={trK("Schließen (Esc)")} className="size-11 sm:size-10">
                 <X size={20} />
               </IconButton>
             </SheetClose>
@@ -274,7 +275,7 @@ export function CardDetailSheet({
             ))}
           </span>
           <span>
-            {others.length === 1 ? `${others[0]!.name} hat diese Karte auch gerade offen.` : `${others.length} Personen haben diese Karte auch offen.`}
+            {others.length === 1 ? trK("{0} hat diese Karte auch gerade offen.", others[0]!.name) : trK("{0} Personen haben diese Karte auch offen.", others.length)}
           </span>
         </div>
       )}
@@ -286,21 +287,21 @@ export function CardDetailSheet({
       {error && !card && (
         <p className="p-6 text-sm text-rose-700 dark:text-rose-300">
           {(error as { status?: number }).status === 0
-            ? 'Diese Karte ist offline nicht verfügbar – sie wurde auf diesem Gerät noch nicht geöffnet. Mit Verbindung lädt sie wie gewohnt.'
-            : 'Die Karte konnte nicht geladen werden.'}
+            ? trK("Diese Karte ist offline nicht verfügbar – sie wurde auf diesem Gerät noch nicht geöffnet. Mit Verbindung lädt sie wie gewohnt.")
+            : trK("Die Karte konnte nicht geladen werden.")}
         </p>
       )}
       {card && locked && (
             <p role="status" className="flex items-center gap-2 border-b border-[var(--line)] bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-              <Lock size={14} aria-hidden /> In „{lockedIn!.title}“ ist die Karte schreibgeschützt – du kannst sie lesen und kommentieren.
+              <Lock size={14} aria-hidden /> {trK("In „")}{lockedIn!.title}{trK("“ ist die Karte schreibgeschützt – du kannst sie lesen und kommentieren.")}
             </p>
           )}
-      {card?.archivedAt && <p role="status" className="border-b border-[var(--line)] px-4 py-2 text-sm">Diese Karte ist archiviert. Du kannst sie unter „Archivierte Karten“ im Board-Menü wiederherstellen.</p>}
+      {card?.archivedAt && <p role="status" className="border-b border-[var(--line)] px-4 py-2 text-sm">{trK("Diese Karte ist archiviert. Du kannst sie unter „Archivierte Karten“ im Board-Menü wiederherstellen.")}</p>}
       {card && <CardDetailBody key={card.id} card={card} snapshot={snapshot} canEdit={edit} tab={tab} commentId={commentId} mode={mode} tabs={tabs} />}
           </div>
           {/* Handy: Bereiche als Leiste unten (weicht der Bildschirmtastatur aus) */}
           {!keyboardOpen && (
-            <nav aria-label="Kartenbereiche" className="pb-safe border-t border-[var(--line)] bg-[var(--surface)] sm:hidden">
+            <nav aria-label={trK("Kartenbereiche")} className="pb-safe border-t border-[var(--line)] bg-[var(--surface)] sm:hidden">
               <CardTabs tabs={tabs} tab={tab} orientation="horizontal" />
             </nav>
           )}
@@ -321,14 +322,14 @@ function StepButtons({ steps, title }: { steps: CardSteps; title: string }) {
     </IconButton>
   );
   return (
-    <div role="group" aria-label="Durch die Karten blättern" className="flex shrink-0 items-center max-sm:hidden">
-      {btn(steps.prev, 'Vorherige Karte (k oder ←)', <ChevronLeft size={20} />)}
+    <div role="group" aria-label={trK("Durch die Karten blättern")} className="flex shrink-0 items-center max-sm:hidden">
+      {btn(steps.prev, trK("Vorherige Karte (k oder ←)"), <ChevronLeft size={20} />)}
       <span className="text-xs whitespace-nowrap text-[var(--ink-soft)] tabular-nums" aria-hidden>
         {steps.position} / {steps.total}
       </span>
-      {btn(steps.next, 'Nächste Karte (j oder →)', <ChevronRight size={20} />)}
+      {btn(steps.next, trK("Nächste Karte (j oder →)"), <ChevronRight size={20} />)}
       <span role="status" className="sr-only">
-        Karte {steps.position} von {steps.total}: {title}
+        {trK("Karte")} {steps.position} {trK("von")} {steps.total}: {title}
       </span>
     </div>
   );
@@ -368,7 +369,7 @@ function CardTabs({ tabs, tab, orientation }: { tabs: TabItem[]; tab: CardTab; o
     refs.current[id]?.focus();
   };
   return (
-    <div role="tablist" aria-label="Kartenbereiche" aria-orientation={orientation} onKeyDown={onKey} className={vertical ? 'flex flex-col items-center gap-1' : 'grid auto-cols-fr grid-flow-col'}>
+    <div role="tablist" aria-label={trK("Kartenbereiche")} aria-orientation={orientation} onKeyDown={onKey} className={vertical ? 'flex flex-col items-center gap-1' : 'grid auto-cols-fr grid-flow-col'}>
       {tabs.map((t) => {
         const active = t.id === tab;
         const name = t.count ? `${t.label} (${t.count})` : t.label;
@@ -463,8 +464,8 @@ function CardHeader({
     action.mutate(async () => {
       // Auch ohne Verbindung (0.46): wird später übertragen
       const before = await archiveCard(qc, boardId, card.id);
-      toast.info('Karte archiviert.', {
-        label: 'Rückgängig',
+      toast.info(trK("Karte archiviert."), {
+        label: trK("Rückgängig"),
         run: () => action.mutate(() => restoreCard(qc, boardId, before, card.id)),
       });
     });
@@ -474,7 +475,7 @@ function CardHeader({
   return (
     <>
       <textarea
-        aria-label="Titel"
+        aria-label={trK("Titel")}
         value={title}
         readOnly={!canEdit}
         rows={1}
@@ -493,15 +494,15 @@ function CardHeader({
         className="field-sizing-content max-h-[5.5rem] min-h-11 min-w-0 flex-1 resize-none rounded-lg border border-transparent bg-transparent px-1.5 py-2.5 text-[17px] leading-snug font-semibold outline-none hover:border-[var(--line)] focus:border-accent sm:max-h-32 sm:min-h-10 sm:py-1.5 sm:text-lg"
       />
       {unsaved && (
-        <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-xs font-medium text-amber-700 sm:min-h-9 dark:text-amber-300" title="Ein Entwurf (Beschreibung oder Kommentar) ist noch nicht gespeichert.">
+        <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-xs font-medium text-amber-700 sm:min-h-9 dark:text-amber-300" title={trK("Ein Entwurf (Beschreibung oder Kommentar) ist noch nicht gespeichert.")}>
           <span className="size-2 rounded-full bg-amber-500" aria-hidden />
-          <span className="max-sm:sr-only">Ungespeicherte Änderungen</span>
+          <span className="max-sm:sr-only">{trK("Ungespeicherte Änderungen")}</span>
         </span>
       )}
       <SyncStatus cardId={card.id} />
       <DropdownMenu>
         <DropdownTrigger asChild>
-          <IconButton label="Weitere Aktionen" className="size-11 sm:size-10">
+          <IconButton data-card-detail-actions="" label={trK("Weitere Aktionen")} className="size-11 sm:size-10">
             <MoreHorizontal size={20} />
           </IconButton>
         </DropdownTrigger>
@@ -510,12 +511,12 @@ function CardHeader({
             <div className="sm:hidden">
               {steps.next && (
                 <DropdownItem icon={<ChevronRight size={16} />} onSelect={() => stepCard(steps.next!)}>
-                  Nächste Karte ({steps.position + 1} von {steps.total})
+                  {trK("Nächste Karte (")}{steps.position + 1} {trK("von")} {steps.total})
                 </DropdownItem>
               )}
               {steps.prev && (
                 <DropdownItem icon={<ChevronLeft size={16} />} onSelect={() => stepCard(steps.prev!)}>
-                  Vorherige Karte
+                  {trK("Vorherige Karte")}
                 </DropdownItem>
               )}
               <DropdownSeparator />
@@ -523,7 +524,7 @@ function CardHeader({
           )}
           {canEdit && (
             <DropdownItem icon={<ArrowRightLeft size={16} />} onSelect={() => onMove(card.id)}>
-              Verschieben nach …
+              {trK("Verschieben nach …")}
             </DropdownItem>
           )}
           <DropdownItem
@@ -531,28 +532,28 @@ function CardHeader({
             onSelect={() => {
               const url = location.origin + cardPath(boardId, card.id);
               writeClipboard(url).then(
-                () => toast.info('Link kopiert.'),
-                () => toast.error('Kopieren nicht möglich.'),
+                () => toast.info(trK("Link kopiert.")),
+                () => toast.error(trK("Kopieren nicht möglich.")),
               );
             }}
           >
-            Link kopieren
+            {trK("Link kopieren")}
           </DropdownItem>
           {pdf && !meH?.isGuest && (
             <DropdownItem icon={<FileDown size={16} />} onSelect={() => setPdfOpen(true)}>
-              Als PDF …
+              {trK("Als PDF …")}
             </DropdownItem>
           )}
           {canEdit && (
             <DropdownItem icon={<ImageIcon size={16} />} onSelect={() => window.dispatchEvent(new CustomEvent('kaba-cover-edit', { detail: card.id }))}>
-              {card.cover ? 'Titelbild bearbeiten' : 'Titelbild hinzufügen'}
+              {card.cover ? trK("Titelbild bearbeiten") : trK("Titelbild hinzufügen")}
             </DropdownItem>
           )}
           {canEdit && (
             <>
               <DropdownSeparator />
               <DropdownItem icon={<Archive size={16} />} onSelect={archive}>
-                Archivieren
+                {trK("Archivieren")}
               </DropdownItem>
             </>
           )}
@@ -633,13 +634,13 @@ function CardDetailBody({
         if (!asCover && file.type.startsWith('image/') && !fresh.cover) {
           const att = fresh.attachments[fresh.attachments.length - 1];
           if (att?.isImage)
-            toast.info('Bild hochgeladen.', {
-              label: 'Als Titelbild verwenden',
+            toast.info(trK("Bild hochgeladen."), {
+              label: trK("Als Titelbild verwenden"),
               run: () => setCover({ type: 'image', attachmentId: att.id, size: 'half', focusX: 0.5, focusY: 0.5 }),
             });
         }
       } catch (err) {
-        toast.error(`Upload fehlgeschlagen: ${(err as Error).message}`);
+        toast.error(trK("Upload fehlgeschlagen: {0}", (err as Error).message));
       } finally {
         setUploading((u) => u.filter((n) => n !== file.name));
       }
@@ -733,7 +734,7 @@ function CardDetailBody({
         }
       >
       {full && (
-        <nav aria-label="Kartenbereiche" className={cx('row-start-1 border-b border-l border-[var(--line)] bg-[var(--panel)]', mode === 'wide' ? 'col-start-3' : 'col-start-2')}>
+        <nav aria-label={trK("Kartenbereiche")} className={cx('row-start-1 border-b border-l border-[var(--line)] bg-[var(--panel)]', mode === 'wide' ? 'col-start-3' : 'col-start-2')}>
           <CardTabs tabs={tabs.filter((t) => !fixed.includes(t.id))} tab={tab} orientation="horizontal" />
         </nav>
       )}
@@ -841,8 +842,8 @@ function Summary({
       ? people.map((p) => p.name.split(/\s+/)[0]).join(', ')
       : null;
   const peopleLabel = people.length
-    ? `Zuständig: ${people.map((p) => (p.id === card.ownerId ? `${p.name} (hauptverantwortlich)` : p.name)).join(', ')}`
-    : 'Niemand zuständig';
+    ? trK("Zuständig: {0}", people.map((p) => (p.id === card.ownerId ? `${p.name} (hauptverantwortlich)` : p.name)).join(', '))
+    : trK("Niemand zuständig");
 
   const banners: { tone: 'danger' | 'warn'; text: string; action?: ReactNode }[] = [];
   if (saveError)
@@ -851,19 +852,19 @@ function Summary({
       text: saveError.message,
       action: (
         <button type="button" className="min-h-8 shrink-0 font-semibold underline" onClick={() => clearSaveError()}>
-          Ausblenden
+          {trK("Ausblenden")}
         </button>
       ),
     });
-  if (startAfterDue(card.startAt, card.startHasTime, card.dueAt, card.dueHasTime)) banners.push({ tone: 'warn', text: 'Der Start liegt nach der Frist.' });
+  if (startAfterDue(card.startAt, card.startHasTime, card.dueAt, card.dueHasTime)) banners.push({ tone: 'warn', text: trK("Der Start liegt nach der Frist.") });
   for (const c of conflicts) {
     const b = byId.get(c.blockerId);
-    if (b) banners.push({ tone: 'warn', text: `Terminkonflikt: startet, bevor „${b.title}“ fertig sein soll.` });
+    if (b) banners.push({ tone: 'warn', text: trK("Terminkonflikt: startet, bevor „{0}“ fertig sein soll.", b.title) });
   }
 
   return (
     <div className="flex flex-col gap-1 border-b border-[var(--line)] bg-[var(--panel)] px-2 py-1 sm:gap-2 sm:px-4 sm:py-2">
-      <div role="group" aria-label="Arbeitsstand" className="flex flex-wrap items-center gap-x-1 gap-y-0 text-sm sm:gap-x-2.5 sm:gap-y-0.5">
+      <div role="group" aria-label={trK("Arbeitsstand")} className="flex flex-wrap items-center gap-x-1 gap-y-0 text-sm sm:gap-x-2.5 sm:gap-y-0.5">
         <label className={cx('inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-1.5 font-medium sm:min-h-9', done && 'text-emerald-700 dark:text-emerald-400')}>
           <input
             id="kd-done"
@@ -873,17 +874,17 @@ function Summary({
             onChange={() => save({ completed: !done, expectedVersion: card.version })}
             className="size-[18px] accent-emerald-600"
           />
-          Erledigt
+          {trK("Erledigt")}
         </label>
         <DropdownMenu>
           <DropdownTrigger asChild>
-            <button type="button" disabled={!canEdit} className={cx(item, 'font-medium')} aria-label={`Spalte: ${column?.title ?? '–'} – ändern`}>
+            <button type="button" disabled={!canEdit} className={cx(item, 'font-medium')} aria-label={trK("Spalte: {0} – ändern", column?.title ?? '–')}>
               <span className="truncate">{column?.title ?? '–'}</span>
               {canEdit && <ChevronDown size={14} className="shrink-0 text-[var(--ink-soft)]" aria-hidden />}
             </button>
           </DropdownTrigger>
           <DropdownContent align="start">
-            <DropdownLabel>Spalte</DropdownLabel>
+            <DropdownLabel>{trK("Spalte")}</DropdownLabel>
             {columns.map((c) => (
               <DropdownCheckItem
                 key={c.id}
@@ -901,7 +902,7 @@ function Summary({
           </DropdownContent>
         </DropdownMenu>
         <PeoplePicker card={card} snapshot={snapshot}>
-          <button id="kd-people" type="button" disabled={!canEdit} className={item} aria-label={`${peopleLabel} – ändern`}>
+          <button id="kd-people" type="button" disabled={!canEdit} className={item} aria-label={trK("{0} – ändern", peopleLabel)}>
             {people.length > 0 ? (
               <>
                 <span className="flex shrink-0 -space-x-1.5">
@@ -912,7 +913,7 @@ function Summary({
                 <span className="max-w-44 truncate">{peopleText}</span>
               </>
             ) : (
-              <span className="text-[var(--ink-soft)]">Niemand zuständig</span>
+              <span className="text-[var(--ink-soft)]">{trK("Niemand zuständig")}</span>
             )}
           </button>
         </PeoplePicker>
@@ -922,45 +923,45 @@ function Summary({
           type="button"
           className={cx(item, dueTone === 'overdue' && 'font-medium text-rose-700 dark:text-rose-300', dueTone === 'soon' && 'font-medium text-amber-700 dark:text-amber-300')}
           onClick={() => onDetails('kd-due')}
-          aria-label={card.dueAt ? `Fällig ${formatDue(card.dueAt, card.dueHasTime)} – unter Details bearbeiten` : 'Keine Frist – unter Details festlegen'}
+          aria-label={card.dueAt ? trK("Fällig {0} – unter Details bearbeiten", formatDue(card.dueAt, card.dueHasTime)) : trK("Keine Frist – unter Details festlegen")}
         >
           <CalendarDays size={15} className="shrink-0" aria-hidden />
-          {card.dueAt ? formatDue(card.dueAt, card.dueHasTime) : <span className="text-[var(--ink-soft)]">Keine Frist</span>}
+          {card.dueAt ? formatDue(card.dueAt, card.dueHasTime) : <span className="text-[var(--ink-soft)]">{trK("Keine Frist")}</span>}
         </button>
         {nextReminder && (
-          <button type="button" className={item} onClick={() => onDetails('kd-erinnerungen')} aria-label={`Nächste Erinnerung: ${formatWhen(nextReminder)} – Regeln ansehen`}>
-            <BellRing size={15} className="shrink-0 text-[var(--ink-soft)]" aria-hidden /> <span className="sm:hidden">Erinnerung</span><span className="max-sm:hidden">Nächste Erinnerung:</span> {formatWhen(nextReminder)}
+          <button type="button" className={item} onClick={() => onDetails('kd-erinnerungen')} aria-label={trK("Nächste Erinnerung: {0} – Regeln ansehen", formatWhen(nextReminder))}>
+            <BellRing size={15} className="shrink-0 text-[var(--ink-soft)]" aria-hidden /> <span className="sm:hidden">{trK("Erinnerung")}</span><span className="max-sm:hidden">{trK("Nächste Erinnerung:")}</span> {formatWhen(nextReminder)}
           </button>
         )}
         {card.blocked && (
           <>
                 <button type="button" className={cx(item, 'font-medium text-rose-700 dark:text-rose-300')} onClick={() => onDetails('kd-block')}>
-              <Ban size={15} aria-hidden /> Blockiert
+              <Ban size={15} aria-hidden /> {trK("Blockiert")}
             </button>
           </>
         )}
         {waitingCount > 0 && (
           <>
                 <button type="button" className={item} onClick={() => onDetails('kd-deps')} title={waiting.map((w) => w.title).join(', ')}>
-              <Clock size={15} className="text-[var(--ink-soft)]" aria-hidden /> Wartet auf {waitingCount === 1 ? '1 Karte' : `${waitingCount} Karten`}
+              <Clock size={15} className="text-[var(--ink-soft)]" aria-hidden /> {trK("Wartet auf")} {waitingCount === 1 ? trK("1 Karte") : trK("{0} Karten", waitingCount)}
             </button>
           </>
         )}
         {relations.length > 0 && (
           <button type="button" className={item} onClick={() => onDetails('kd-bezuege')} title={relations.map((r) => r.title).join(', ')}>
-            <Shapes size={15} className="text-[var(--ink-soft)]" aria-hidden /> {relations.length === 1 ? '1 Zusammenhang' : `${relations.length} Zusammenhänge`}
+            <Shapes size={15} className="text-[var(--ink-soft)]" aria-hidden /> {relations.length === 1 ? trK("1 Zusammenhang") : trK("{0} Zusammenhänge", relations.length)}
           </button>
         )}
         {participations.length > 0 && (
           <button type="button" className={item} onClick={() => onDetails('kd-beteiligte')} title={participations.map((p) => p.role).join(', ')}>
-            <Contact size={15} className="text-[var(--ink-soft)]" aria-hidden /> {participations.length === 1 ? '1 Beteiligung' : `${participations.length} Beteiligungen`}
-            {participations.some((p) => !p.participantId) && <span className="text-[var(--ink-soft)]"> · offen</span>}
+            <Contact size={15} className="text-[var(--ink-soft)]" aria-hidden /> {participations.length === 1 ? trK("1 Beteiligung") : trK("{0} Beteiligungen", participations.length)}
+            {participations.some((p) => !p.participantId) && <span className="text-[var(--ink-soft)]"> {trK("· offen")}</span>}
           </button>
         )}
         {running?.cardId === card.id && (
           <>
                 <button type="button" className={cx(item, 'text-emerald-700 dark:text-emerald-400')} onClick={() => onDetails('kd-aufwand')}>
-              <Timer size={15} aria-hidden /> Timer läuft
+              <Timer size={15} aria-hidden /> {trK("Timer läuft")}
             </button>
           </>
         )}
@@ -968,7 +969,7 @@ function Summary({
       </div>
       <NextStepHints card={card} columns={columns} open={hintOpen} onToggle={() => setHintOpen((x) => !x)} onGo={(t) => { const [tab, anchor] = hintTarget(t); onGo(tab, anchor); }} />
       {banners.length > 0 && (
-        <ul className="flex flex-col gap-1" aria-label="Hinweise zur Karte">
+        <ul className="flex flex-col gap-1" aria-label={trK("Hinweise zur Karte")}>
           {banners.map((w, i) => (
             <li
               key={i}
@@ -1045,18 +1046,18 @@ function NextStepHints({ card, columns, open, onToggle, onGo }: { card: CardDeta
     <div className="flex flex-col gap-1" data-next-step="">
       {targets.length > 0 && anyRules && (
         <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9">
-          <span className="shrink-0 text-[var(--ink-soft)]">Nächster Schritt</span>
+          <span className="shrink-0 text-[var(--ink-soft)]">{trK("Nächster Schritt")}</span>
           <select
             className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-transparent px-2 sm:min-h-9"
             value={valid ? target : ''}
             onChange={(e) => setTarget(e.target.value)}
-            aria-label="Nächster Schritt: Zielspalte wählen"
+            aria-label={trK("Nächster Schritt: Zielspalte wählen")}
             data-next-step-target=""
           >
-            <option value="">Noch offen – nur allgemeine Voraussetzungen</option>
+            <option value="">{trK("Noch offen – nur allgemeine Voraussetzungen")}</option>
             {targets.map((c) => (
               <option key={c.id} value={c.id}>
-                Nach „{c.title}“
+                {trK("Nach „")}{c.title}“
               </option>
             ))}
           </select>
@@ -1065,7 +1066,7 @@ function NextStepHints({ card, columns, open, onToggle, onGo }: { card: CardDeta
       {hints.length > 0 ? (
         <NextStepHint hints={hints} open={open} onToggle={onToggle} onGo={onGo} />
       ) : (
-        valid && q.isSuccess && <p className="px-1 text-sm text-[var(--ink-soft)]" data-next-step-free="">Für diesen Schritt fehlt nichts.</p>
+        valid && q.isSuccess && <p className="px-1 text-sm text-[var(--ink-soft)]" data-next-step-free="">{trK("Für diesen Schritt fehlt nichts.")}</p>
       )}
     </div>
   );
@@ -1088,7 +1089,7 @@ function NextStepHint({ hints, open, onToggle, onGo }: { hints: CardHint[]; open
         <div className="flex flex-col gap-2 px-2.5 pb-2.5">
           {hints.map((h, i) => (
             <div key={i} className="flex flex-col gap-1">
-              {hints.length > 1 && <p className="font-medium">{h.kind === 'exitGate' ? `Weitergeben aus „${h.columnTitle}“` : `Für „${h.columnTitle}“`}</p>}
+              {hints.length > 1 && <p className="font-medium">{h.kind === 'exitGate' ? trK("Weitergeben aus „{0}“", h.columnTitle) : trK("Für „{0}“", h.columnTitle)}</p>}
               {h.message && <p>{h.message}</p>}
               <ul className="flex flex-col gap-1">
                 {h.items.map((it, j) => (
@@ -1099,13 +1100,13 @@ function NextStepHint({ hints, open, onToggle, onGo }: { hints: CardHint[]; open
                     </span>
                     {it.target && (
                       <button type="button" className="min-h-11 shrink-0 font-semibold underline sm:min-h-8" onClick={() => onGo(it.target!)}>
-                        Eintragen
+                        {trK("Eintragen")}
                       </button>
                     )}
                   </li>
                 ))}
               </ul>
-              {h.canOverride && <p className="text-xs opacity-80">Als Besitzer*in kannst du die Regel beim Verschieben mit Begründung übergehen.</p>}
+              {h.canOverride && <p className="text-xs opacity-80">{trK("Als Besitzer*in kannst du die Regel beim Verschieben mit Begründung übergehen.")}</p>}
             </div>
           ))}
         </div>
@@ -1123,7 +1124,7 @@ function CompactCover({ card, canEdit, onEdit, onPreview }: { card: CardDetailT;
   return (
     <div className="relative overflow-hidden rounded-xl border border-[var(--line)]">
       {cover.type === 'image' && att ? (
-        <button type="button" onClick={() => onPreview(att.id)} aria-label={`Titelbild ansehen: ${att.filename}`} className="block w-full cursor-zoom-in">
+        <button type="button" onClick={() => onPreview(att.id)} aria-label={trK("Titelbild ansehen: {0}", att.filename)} className="block w-full cursor-zoom-in">
           <img
             src={att.thumbUrl ?? att.url}
             alt={cover.alt ?? ''}
@@ -1142,7 +1143,7 @@ function CompactCover({ card, canEdit, onEdit, onPreview }: { card: CardDetailT;
         >
           {/* Sekundäre Aktion: dezente helle Fläche, große Trefferfläche */}
           <span className="inline-flex items-center gap-1.5 rounded-md bg-white/85 px-2 py-1 shadow-sm backdrop-blur-sm hover:bg-white">
-            <ImageIcon size={13} aria-hidden /> Titelbild bearbeiten
+            <ImageIcon size={13} aria-hidden /> {trK("Titelbild bearbeiten")}
           </span>
         </button>
       )}
@@ -1176,7 +1177,7 @@ function MetaLine({ card, snapshot, canEdit }: { card: CardDetailT; snapshot: Bo
       {people.length > 5 && <span className="pl-2.5 text-xs text-[var(--ink-soft)]">+{people.length - 5}</span>}
     </span>
   );
-  const prioText = card.priority ? `Priorität: ${prio?.label}` : null;
+  const prioText = card.priority ? trK("Priorität: {0}", prio?.label) : null;
   if (!canEdit)
     return (
       <div className="flex flex-wrap items-center gap-1.5 text-sm">
@@ -1189,23 +1190,23 @@ function MetaLine({ card, snapshot, canEdit }: { card: CardDetailT; snapshot: Bo
       <div id="kd-meta" tabIndex={-1} className="flex flex-wrap items-center gap-1.5 rounded-lg text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
         <LabelPicker card={card} snapshot={snapshot} onCreate={() => setCreating(true)} onManage={() => setManaging(true)}>
           {labels.length ? (
-            <button type="button" className={trig} aria-label={`Labels: ${labels.map((l) => l.name || LABEL_NAMES[l.color]).join(', ')} – ändern`}>
+            <button type="button" className={trig} aria-label={trK("Labels: {0} – ändern", labels.map((l) => l.name || LABEL_NAMES[l.color]).join(', '))}>
               {labelChips}
             </button>
           ) : (
             <button type="button" className={add}>
-              <Plus size={14} aria-hidden /> Label
+              <Plus size={14} aria-hidden /> {trK("Label")}
             </button>
           )}
         </LabelPicker>
         <PriorityPicker card={card} snapshot={snapshot}>
           {prioText ? (
-            <button type="button" className={cx(trig, 'bg-black/5 px-2 text-xs dark:bg-white/10')} aria-label={`${prioText} – ändern`}>
+            <button type="button" className={cx(trig, 'bg-black/5 px-2 text-xs dark:bg-white/10')} aria-label={trK("{0} – ändern", prioText)}>
               {prioText}
             </button>
           ) : (
             <button type="button" className={add}>
-              <Plus size={14} aria-hidden /> Priorität
+              <Plus size={14} aria-hidden /> {trK("Priorität")}
             </button>
           )}
         </PriorityPicker>
@@ -1232,7 +1233,7 @@ function LabelPicker({ card, snapshot, onCreate, onManage, children }: { card: C
     action.mutate(() =>
       queueIdChange(card.id, 'labels', change, async () => {
         let res: unknown;
-        await sendOrQueue(card.id, async () => (res = await api.patch(`/api/cards/${card.id}/labels`, change)), { kind: 'labels', boardId, cardId: card.id, ...change }, `Label „${l?.name || (l ? LABEL_NAMES[l.color] : '')}“ ${on ? 'hinzugefügt' : 'entfernt'}`);
+        await sendOrQueue(card.id, async () => (res = await api.patch(`/api/cards/${card.id}/labels`, change)), { kind: 'labels', boardId, cardId: card.id, ...change }, trK("Label „{0}“ {1}", l?.name || (l ? LABEL_NAMES[l.color] : ''), on ? trK("hinzugefügt") : trK("entfernt")));
         return res;
       }),
     );
@@ -1250,11 +1251,11 @@ function LabelPicker({ card, snapshot, onCreate, onManage, children }: { card: C
         ))}
         {snapshot.labels.length > 0 && <DropdownSeparator />}
         <DropdownItem icon={<Plus size={16} />} onSelect={onCreate}>
-          Neues Label …
+          {trK("Neues Label …")}
         </DropdownItem>
         {snapshot.labels.length > 0 && (
           <DropdownItem icon={<Pencil size={16} />} onSelect={onManage}>
-            Labels bearbeiten …
+            {trK("Labels bearbeiten …")}
           </DropdownItem>
         )}
       </DropdownContent>
@@ -1278,7 +1279,7 @@ function PeoplePicker({ card, snapshot, children }: { card: CardDetailT; snapsho
     action.mutate(() =>
       queueIdChange(card.id, 'assignees', change, async () => {
         let res: unknown;
-        await sendOrQueue(card.id, async () => (res = await api.patch(`/api/cards/${card.id}/assignees`, change)), { kind: 'assignees', boardId, cardId: card.id, ...change }, `${m?.name ?? 'Person'} ${on ? 'zuständig' : 'nicht mehr zuständig'}`);
+        await sendOrQueue(card.id, async () => (res = await api.patch(`/api/cards/${card.id}/assignees`, change)), { kind: 'assignees', boardId, cardId: card.id, ...change }, `${m?.name ?? 'Person'} ${on ? trK("zuständig") : trK("nicht mehr zuständig")}`);
         return res;
       }),
     );
@@ -1288,7 +1289,7 @@ function PeoplePicker({ card, snapshot, children }: { card: CardDetailT; snapsho
     <DropdownMenu>
       <DropdownTrigger asChild>{children}</DropdownTrigger>
       <DropdownContent align="start">
-        <DropdownLabel>Zuständig</DropdownLabel>
+        <DropdownLabel>{trK("Zuständig")}</DropdownLabel>
         {snapshot.members.map((m) => (
           <DropdownCheckItem key={m.id} checked={card.assigneeIds.includes(m.id)} onChange={(on) => toggle(m.id, on)}>
             <Avatar user={m} size={22} /> {m.name}
@@ -1297,7 +1298,7 @@ function PeoplePicker({ card, snapshot, children }: { card: CardDetailT; snapsho
         {assigned.length > 0 && (
           <>
             <DropdownSeparator />
-            <DropdownLabel>Hauptverantwortlich</DropdownLabel>
+            <DropdownLabel>{trK("Hauptverantwortlich")}</DropdownLabel>
             {assigned.map((m) => (
               <DropdownCheckItem
                 key={m.id}
@@ -1321,7 +1322,7 @@ function PriorityPicker({ card, snapshot, children }: { card: CardDetailT; snaps
     <DropdownMenu>
       <DropdownTrigger asChild>{children}</DropdownTrigger>
       <DropdownContent align="start">
-        <DropdownLabel>Priorität</DropdownLabel>
+        <DropdownLabel>{trK("Priorität")}</DropdownLabel>
         {[...PRIORITIES].reverse().map((p) => (
           <DropdownCheckItem key={p.value} checked={card.priority === p.value} keepOpen={false} onChange={() => update.mutate({ id: card.id, patch: { priority: p.value } })}>
             {p.label}
@@ -1394,7 +1395,7 @@ function Description({ card, snapshot, canEdit }: { card: CardDetailT; snapshot:
   };
   const cancel = () => {
     const dirty = (draft ?? '') !== (base?.html ?? current);
-    if (dirty && !window.confirm('Änderungen an der Beschreibung verwerfen?')) return;
+    if (dirty && !window.confirm(trK("Änderungen an der Beschreibung verwerfen?"))) return;
     finish();
   };
   cancelRef.current = cancel;
@@ -1414,7 +1415,7 @@ function Description({ card, snapshot, canEdit }: { card: CardDetailT; snapshot:
       finish();
     } catch (err) {
       if ((err as { inline?: boolean }).inline) setConflict(true);
-      else toast.error(`Beschreibung nicht gespeichert: ${(err as Error).message}`);
+      else toast.error(trK("Beschreibung nicht gespeichert: {0}", (err as Error).message));
     } finally {
       setBusy(false);
     }
@@ -1432,22 +1433,22 @@ function Description({ card, snapshot, canEdit }: { card: CardDetailT; snapshot:
 
   if (collabOn && !editing)
     return (
-      <Section title="Beschreibung">
+      <Section title={trK("Beschreibung")}>
         <CollabDescription card={card} onExit={() => setCollabOn(false)} />
       </Section>
     );
 
   return (
     <Section
-      title="Beschreibung"
+      title={trK("Beschreibung")}
       aside={
         dirty ? (
           <span className="inline-flex items-center gap-1.5 px-2 text-xs font-medium text-amber-700 dark:text-amber-300" role="status">
-            <span className="size-2 rounded-full bg-amber-500" aria-hidden /> Ungespeicherte Änderungen
+            <span className="size-2 rounded-full bg-amber-500" aria-hidden /> {trK("Ungespeicherte Änderungen")}
           </span>
         ) : canEdit && !editing && !empty ? (
           <Button ref={editBtn} size="sm" variant="ghost" onClick={start} className="min-h-11 sm:min-h-9">
-            <Pencil size={14} /> Bearbeiten
+            <Pencil size={14} /> {trK("Bearbeiten")}
           </Button>
         ) : undefined
       }
@@ -1458,11 +1459,11 @@ function Description({ card, snapshot, canEdit }: { card: CardDetailT; snapshot:
             <div role="alert" className="flex flex-col gap-2 rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
               <p>
                 {conflict
-                  ? 'Jemand anderes hat die Beschreibung inzwischen geändert. Dein Text ist noch da – wie soll es weitergehen?'
-                  : 'Jemand anderes hat die Beschreibung geändert, während du schreibst. Dein Entwurf bleibt erhalten.'}
+                  ? trK("Jemand anderes hat die Beschreibung inzwischen geändert. Dein Text ist noch da – wie soll es weitergehen?")
+                  : trK("Jemand anderes hat die Beschreibung geändert, während du schreibst. Dein Entwurf bleibt erhalten.")}
               </p>
               <details className="text-xs">
-                <summary className="cursor-pointer font-medium">Aktuelle Fassung ansehen</summary>
+                <summary className="cursor-pointer font-medium">{trK("Aktuelle Fassung ansehen")}</summary>
                 <div className="mt-1 rounded border border-amber-200 bg-white/60 p-1 dark:border-amber-900 dark:bg-black/20">
                   <RichTextView value={card.description} />
                 </div>
@@ -1470,10 +1471,10 @@ function Description({ card, snapshot, canEdit }: { card: CardDetailT; snapshot:
               {conflict && (
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="primary" onClick={() => void submit(true)}>
-                    Meine Fassung speichern
+                    {trK("Meine Fassung speichern")}
                   </Button>
                   <Button size="sm" onClick={finish}>
-                    Meine verwerfen
+                    {trK("Meine verwerfen")}
                   </Button>
                 </div>
               )}
@@ -1482,12 +1483,12 @@ function Description({ card, snapshot, canEdit }: { card: CardDetailT; snapshot:
           <RichTextEditor initial={draft} onChange={(html) => setDraftValue(html)} onSubmit={() => void submit()} autoFocus />
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" onClick={() => void submit()} disabled={busy}>
-              {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Speichern
+              {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {trK("Speichern")}
             </Button>
             <Button variant="ghost" onClick={cancel}>
-              Abbrechen
+              {trK("Abbrechen")}
             </Button>
-            <span className="text-xs text-[var(--ink-soft)]">Strg/⌘ + Enter speichert, Escape bricht ab</span>
+            <span className="text-xs text-[var(--ink-soft)]">{trK("Strg/⌘ + Enter speichert, Escape bricht ab")}</span>
           </div>
         </div>
       ) : empty ? (
@@ -1500,12 +1501,12 @@ function Description({ card, snapshot, canEdit }: { card: CardDetailT; snapshot:
             className="flex min-h-28 w-full flex-col items-start justify-center gap-1 rounded-lg border border-dashed border-[var(--line)] px-4 py-3 text-left hover:border-accent hover:bg-accent-soft/40 focus-visible:border-accent"
           >
             <span className="inline-flex items-center gap-1.5 font-medium text-accent-fg">
-              <Plus size={16} aria-hidden /> Beschreibung hinzufügen
+              <Plus size={16} aria-hidden /> {trK("Beschreibung hinzufügen")}
             </span>
-            <span className="text-sm text-[var(--ink-soft)]">Ziel, Kontext oder Anforderungen festhalten. Klicken oder tippen, um direkt zu schreiben.</span>
+            <span className="text-sm text-[var(--ink-soft)]">{trK("Ziel, Kontext oder Anforderungen festhalten. Klicken oder tippen, um direkt zu schreiben.")}</span>
           </button>
         ) : (
-          <p className="text-sm text-[var(--ink-soft)]">Keine Beschreibung.</p>
+          <p className="text-sm text-[var(--ink-soft)]">{trK("Keine Beschreibung.")}</p>
         )
       ) : (
         // Vorhandener Text: Klick auf den Text bearbeitet; Links öffnen weiter, Markieren bleibt möglich
@@ -1513,12 +1514,12 @@ function Description({ card, snapshot, canEdit }: { card: CardDetailT; snapshot:
         {writers.length > 0 && (
           <p className="mb-1 flex items-center gap-1.5 text-xs text-[var(--ink-soft)]" aria-live="polite">
             <span className="size-2 animate-pulse rounded-full bg-accent" aria-hidden />
-            {writers.join(', ')} {writers.length === 1 ? 'schreibt' : 'schreiben'} gerade – {canEdit ? 'klick zum Mitschreiben' : 'Änderungen erscheinen gleich'}
+            {writers.join(', ')} {writers.length === 1 ? trK("schreibt gerade –") : trK("schreiben gerade –")} {canEdit ? trK("klick zum Mitschreiben") : trK("Änderungen erscheinen gleich")}
           </p>
         )}
         <div
           onClick={onReadClick}
-          title={canEdit ? 'Zum Bearbeiten klicken' : undefined}
+          title={canEdit ? trK("Zum Bearbeiten klicken") : undefined}
           className={cx('-m-1.5 rounded-lg p-1.5', canEdit && 'cursor-text hover:bg-black/[0.03] dark:hover:bg-white/5')}
         >
           <RichTextView value={card.description} />
@@ -1535,7 +1536,7 @@ function DetailsTab({ card, snapshot, canEdit, save }: { card: CardDetailT; snap
   const { data: me } = useMe();
   return (
     <>
-      <Section id="kd-planung" title="Planung">
+      <Section id="kd-planung" title={trK("Planung")}>
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <DateTimeField
             id="kd-start"
@@ -1543,40 +1544,40 @@ function DetailsTab({ card, snapshot, canEdit, save }: { card: CardDetailT; snap
             date={card.startAt ? calendarDate(card.startAt, card.startHasTime) : ''}
             time={card.startAt && card.startHasTime ? timeOf(card.startAt) : null}
             disabled={!canEdit}
-            error={startAfterDue(card.startAt, card.startHasTime, card.dueAt, card.dueHasTime) ? 'Der Start liegt nach der Frist.' : null}
+            error={startAfterDue(card.startAt, card.startHasTime, card.dueAt, card.dueHasTime) ? trK("Der Start liegt nach der Frist.") : null}
             onCommit={(date, time) => {
               const iso = fromDateInputs(date, time);
               if (iso && card.dueAt && startAfterDue(iso, !!time, card.dueAt, card.dueHasTime))
-                return `Der Start liegt nach der Frist (${formatDue(card.dueAt, card.dueHasTime)}). Wähle einen früheren Start oder ändere zuerst die Frist.`;
+                return trK("Der Start liegt nach der Frist ({0}). Wähle einen früheren Start oder ändere zuerst die Frist.", formatDue(card.dueAt, card.dueHasTime));
               save({ startAt: iso, startHasTime: !!iso && !!time, expectedVersion: card.version });
               return null;
             }}
           />
           <DateTimeField
             id="kd-due"
-            label="Frist"
+            label={trK("Frist")}
             date={card.dueAt ? calendarDate(card.dueAt, card.dueHasTime) : ''}
             time={card.dueAt && card.dueHasTime ? timeOf(card.dueAt) : null}
             disabled={!canEdit}
             onCommit={(date, time) => {
               const iso = fromDateInputs(date, time);
               if (iso && card.startAt && startAfterDue(card.startAt, card.startHasTime, iso, !!time))
-                return `Die Frist liegt vor dem Start (${formatDue(card.startAt, card.startHasTime)}). Wähle eine spätere Frist oder ändere zuerst den Start.`;
+                return trK("Die Frist liegt vor dem Start ({0}). Wähle eine spätere Frist oder ändere zuerst den Start.", formatDue(card.startAt, card.startHasTime));
               save({ dueAt: iso, dueHasTime: !!iso && !!time, expectedVersion: card.version });
               return null;
             }}
           />
         </div>
-        <p className="-mt-1 text-xs text-[var(--ink-soft)]">Zeiten in {localTimeZone()} · 24-Stunden-Format</p>
-        {me && !me.isGuest && <p className="text-xs text-[var(--ink-soft)]">Start und Frist erscheinen als Hinweise in deiner Tagesplanung, wenn du zuständig bist oder die Aufgabe selbst eingeplant hast. Arbeitszeit planst du darunter ein.</p>}
+        <p className="-mt-1 text-xs text-[var(--ink-soft)]">{trK("Zeiten in")} {localTimeZone()} {trK("· 24-Stunden-Format")}</p>
+        {me && !me.isGuest && <p className="text-xs text-[var(--ink-soft)]">{trK("Start und Frist erscheinen als Hinweise in deiner Tagesplanung, wenn du zuständig bist oder die Aufgabe selbst eingeplant hast. Arbeitszeit planst du darunter ein.")}</p>}
         <SeriesSection card={card} snapshot={snapshot} canEdit={canEdit} />
       </Section>
 
-      {me && !me.isGuest && <Suspense fallback={<p role="status">Arbeitszeit wird geladen …</p>}>
+      {me && !me.isGuest && <Suspense fallback={<p role="status">{trK("Arbeitszeit wird geladen …")}</p>}>
         <PersonalPlanning key={card.id} cardId={card.id} version={card.version} />
       </Suspense>}
 
-      <Section id="kd-aufwand" title="Aufwand">
+      <Section id="kd-aufwand" title={trK("Aufwand")}>
         <TimeSection card={card} snapshot={snapshot} canEdit={canEdit} part="time" />
       </Section>
 
@@ -1591,14 +1592,14 @@ function DetailsTab({ card, snapshot, canEdit, save }: { card: CardDetailT; snap
               icon={<Ban size={15} />}
               activeClass="bg-rose-600 text-white border-rose-600"
             >
-              {card.blocked ? 'Blockiert (aufheben)' : 'Von Hand als blockiert markieren'}
+              {card.blocked ? trK("Blockiert (aufheben)") : trK("Von Hand als blockiert markieren")}
             </ToggleChip>
             {card.blocked && (
-              <Field label="Grund der Blockierung">
+              <Field label={trK("Grund der Blockierung")}>
                 <input
                   className={inputCls}
                   defaultValue={card.blockedReason ?? ''}
-                  placeholder="z. B. Warten auf Freigabe von …"
+                  placeholder={trK("z. B. Warten auf Freigabe von …")}
                   readOnly={!canEdit}
                   onBlur={(e) => e.target.value !== (card.blockedReason ?? '') && save({ blockedReason: e.target.value || null })}
                 />
@@ -1629,7 +1630,7 @@ function DetailsTab({ card, snapshot, canEdit, save }: { card: CardDetailT; snap
       {card.formOrigin ? (
         <FormOriginLine cardId={card.id} origin={card.formOrigin} />
       ) : (
-        <p className="px-1 text-xs text-[var(--ink-soft)]">Erstellt am {new Date(card.createdAt).toLocaleString('de-DE')}</p>
+        <p className="px-1 text-xs text-[var(--ink-soft)]">{trK("Erstellt am")} {new Date(card.createdAt).toLocaleString(uiRegion())}</p>
       )}
     </>
   );
@@ -1641,11 +1642,11 @@ function FormOriginLine({ cardId, origin }: { cardId: string; origin: NonNullabl
   return (
     <p className="flex flex-wrap items-center gap-x-1.5 px-1 text-xs text-[var(--ink-soft)]">
       <span>
-        Über Formular „{origin.formTitle}“ eingegangen am {new Date(origin.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} · {origin.number}
-        {origin.submitterName ? ` · von ${origin.submitterName}` : origin.contact ? ` · ${origin.contact}` : ''}
+        {trK("Über Formular „")}{origin.formTitle}{trK("“ eingegangen am")} {new Date(origin.at).toLocaleString(uiRegion(), { dateStyle: 'medium', timeStyle: 'short' })} · {origin.number}
+        {origin.submitterName ? trK(" · von {0}", origin.submitterName) : origin.contact ? ` · ${origin.contact}` : ''}
       </span>
       <button type="button" className="min-h-9 text-accent-fg underline-offset-2 hover:underline" onClick={() => setOpen(true)}>
-        Originaleinsendung ansehen
+        {trK("Originaleinsendung ansehen")}
       </button>
       <SubmissionDialog cardId={cardId} open={open} onClose={() => setOpen(false)} />
     </p>
@@ -1680,11 +1681,11 @@ function FilesShort({
   const shown = [...files].reverse().sort((x, y) => rank(x) - rank(y)).slice(0, 3);
   return (
     <Section
-      title="Dateien"
+      title={trK("Dateien")}
       aside={
         files.length > 0 ? (
           <SectionAction onClick={onAll}>
-            {files.length > 3 ? `Alle ${files.length} Dateien →` : 'Alle Dateien →'}
+            {files.length > 3 ? trK("Alle {0} Dateien →", files.length) : trK("Alle Dateien →")}
           </SectionAction>
         ) : undefined
       }
@@ -1696,7 +1697,7 @@ function FilesShort({
               <button
                 type="button"
                 onClick={() => onPreview(a.id)}
-                aria-label={`Vorschau: ${a.filename}`}
+                aria-label={trK("Vorschau: {0}", a.filename)}
                 className="flex min-h-11 w-full items-center gap-2 rounded-lg p-1 text-left hover:bg-black/[0.03] min-[420px]:flex-col min-[420px]:items-stretch dark:hover:bg-white/5"
               >
                 {a.thumbUrl ? (
@@ -1715,18 +1716,18 @@ function FilesShort({
       )}
       {uploading.map((n) => (
         <div key={n} className="flex items-center gap-2 text-sm text-[var(--ink-soft)]" role="status">
-          <Loader2 size={15} className="animate-spin" /> {n} wird hochgeladen …
+          <Loader2 size={15} className="animate-spin" /> {n} {trK("wird hochgeladen …")}
         </div>
       ))}
       {canEdit && (
         <>
           <span className="flex flex-wrap gap-x-4">
             <button type="button" onClick={() => input.current?.click()} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-1 text-sm font-medium text-accent-fg hover:underline">
-              <Plus size={16} aria-hidden /> Datei oder Bild hinzufügen
+              <Plus size={16} aria-hidden /> {trK("Datei oder Bild hinzufügen")}
             </button>
             {!me?.isGuest && (
               <button type="button" onClick={() => setFromLib(true)} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-1 text-sm font-medium text-accent-fg hover:underline">
-                <Library size={16} aria-hidden /> Aus Bibliothek
+                <Library size={16} aria-hidden /> {trK("Aus Bibliothek")}
               </button>
             )}
           </span>
@@ -1791,25 +1792,25 @@ function FilesTab({
         ]
       : undefined;
   const cover = card.cover;
-  const authorName = (id: string | null) => members.find((m) => m.id === id)?.name ?? 'ehemaligem Mitglied';
+  const authorName = (id: string | null) => members.find((m) => m.id === id)?.name ?? trK("ehemaligem Mitglied");
   return (
     <>
       <Section
-        title="Dateien"
+        title={trK("Dateien")}
         aside={
           canEdit ? (
             <span className="flex items-center">
               <span className="sm:hidden">
                 <SectionAction onClick={() => cameraInput.current?.click()}>
-                  <Camera size={15} aria-hidden /> Foto
+                  <Camera size={15} aria-hidden /> {trK("Foto")}
                 </SectionAction>
               </span>
               <SectionAction onClick={() => fileInput.current?.click()}>
-                <Upload size={15} aria-hidden /> Datei hinzufügen
+                <Upload size={15} aria-hidden /> {trK("Datei hinzufügen")}
               </SectionAction>
               {lib && (
                 <SectionAction onClick={() => setFromLib(true)}>
-                  <Library size={15} aria-hidden /> Aus Bibliothek
+                  <Library size={15} aria-hidden /> {trK("Aus Bibliothek")}
                 </SectionAction>
               )}
             </span>
@@ -1820,11 +1821,11 @@ function FilesTab({
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { if (e.target.files?.length) void upload(e.target.files); e.target.value = ''; }} />
         {uploading.map((n) => (
           <div key={n} className="flex items-center gap-2 text-sm text-[var(--ink-soft)]" role="status">
-            <Loader2 size={15} className="animate-spin" /> {n} wird hochgeladen …
+            <Loader2 size={15} className="animate-spin" /> {n} {trK("wird hochgeladen …")}
           </div>
         ))}
         {card.attachments.length === 0 && uploading.length === 0 && (
-          <p className="text-sm text-[var(--ink-soft)]">{canEdit ? 'Noch keine Dateien. Hierher ziehen, einfügen (Strg+V) oder „Datei hinzufügen“.' : 'Keine Dateien.'}</p>
+          <p className="text-sm text-[var(--ink-soft)]">{canEdit ? trK("Noch keine Dateien. Hierher ziehen, einfügen (Strg+V) oder „Datei hinzufügen“.") : trK("Keine Dateien.")}</p>
         )}
         <ul className="-my-2 flex flex-col divide-y divide-[var(--line)]">
           {card.attachments.map((a) => (
@@ -1843,13 +1844,13 @@ function FilesTab({
                   {a.filename}
                 </button>
                 <p className="text-xs text-[var(--ink-soft)]">
-                  {formatSize(a.size)} · {new Date(a.createdAt).toLocaleDateString('de-DE')}
-                  {cover?.type === 'image' && cover.attachmentId === a.id && ' · Titelbild'}
+                  {formatSize(a.size)} · {new Date(a.createdAt).toLocaleDateString(uiRegion())}
+                  {cover?.type === 'image' && cover.attachmentId === a.id && (" " + trK("· Titelbild"))}
                 </p>
                 {/* 0.89 (K2): Bedeutung an dieser Karte – Briefing, Referenz, Ergebnis (keine Freigabe) */}
                 {canEdit ? (
                   <select
-                    aria-label={`Einordnung von „${a.filename}“`}
+                    aria-label={trK("Einordnung von „{0}“", a.filename)}
                     className="mt-0.5 min-h-8 rounded-md border border-[var(--line)] bg-[var(--panel)] px-1.5 text-xs"
                     value={a.relevance ?? ''}
                     onChange={(e) => {
@@ -1860,7 +1861,7 @@ function FilesTab({
                       });
                     }}
                   >
-                    <option value="">Ohne Einordnung</option>
+                    <option value="">{trK("Ohne Einordnung")}</option>
                     {ATTACHMENT_RELEVANCE.map((r) => (
                       <option key={r} value={r}>
                         {RELEVANCE_TEXT[r]}
@@ -1876,7 +1877,7 @@ function FilesTab({
                     onClick={() => openCard(card.id, { tab: 'kommentare', commentId: a.commentId! })}
                     className="mt-0.5 inline-flex min-h-8 items-center gap-1 text-xs font-medium text-accent-fg hover:underline"
                   >
-                    <MessageSquare size={12} aria-hidden /> Aus Kommentar von {authorName(a.uploaderId)}
+                    <MessageSquare size={12} aria-hidden /> {trK("Aus Kommentar von")} {authorName(a.uploaderId)}
                   </button>
                 )}
                 {canEdit && a.isImage && !(cover?.type === 'image' && cover.attachmentId === a.id) && (
@@ -1884,34 +1885,34 @@ function FilesTab({
                     className="mt-0.5 min-h-8 text-xs font-medium text-accent-fg hover:underline"
                     onClick={() => setCover({ type: 'image', attachmentId: a.id, size: cover?.size ?? 'half', focusX: 0.5, focusY: 0.5 })}
                   >
-                    Als Titelbild verwenden
+                    {trK("Als Titelbild verwenden")}
                   </button>
                 )}
                 {canEdit && cover?.type === 'image' && cover.attachmentId === a.id && (
                   <button className="mt-0.5 min-h-8 text-xs font-medium text-[var(--ink-soft)] hover:underline" onClick={() => setCover(null)}>
-                    Titelbild entfernen
+                    {trK("Titelbild entfernen")}
                   </button>
                 )}
                 {a.libraryUpdate && (
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
                     <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-400">
-                      <History size={12} aria-hidden /> Fassung {a.libraryUpdate.version} in der {a.libraryUpdate.team ? 'Team-Bibliothek' : 'Bibliothek'}
+                      <History size={12} aria-hidden /> {trK("Fassung")} {a.libraryUpdate.version} {trK("in der")} {a.libraryUpdate.team ? trK("Team-Bibliothek") : trK("Bibliothek")}
                     </span>
                     {canEdit && (
                       <button
                         type="button"
                         className="min-h-8 font-medium text-accent-fg hover:underline"
-                        aria-label={`${a.filename} auf Fassung ${a.libraryUpdate.version} aktualisieren`}
+                        aria-label={trK("{0} auf Fassung {1} aktualisieren", a.filename, a.libraryUpdate.version)}
                         onClick={() => {
                           const u = a.libraryUpdate!;
                           action.mutate(async () => {
                             const r = await api.post<{ updated: number }>(`/api/library/files/${u.fileId}/update-attachments`, { attachmentIds: [a.id] });
                             refresh();
-                            if (r.updated) toast.info(`„${a.filename}“ zeigt jetzt Fassung ${u.version}.`);
+                            if (r.updated) toast.info(trK("„{0}“ zeigt jetzt Fassung {1}.", a.filename, u.version));
                           });
                         }}
                       >
-                        Aktualisieren
+                        {trK("Aktualisieren")}
                       </button>
                     )}
                   </p>
@@ -1920,8 +1921,8 @@ function FilesTab({
               {canEdit && lib && (
                 <button
                   type="button"
-                  aria-label={`${a.filename} in die Bibliothek ablegen`}
-                  title="In Bibliothek ablegen"
+                  aria-label={trK("{0} in die Bibliothek ablegen", a.filename)}
+                  title={trK("In Bibliothek ablegen")}
                   className="inline-flex size-10 items-center justify-center rounded-lg text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10"
                   onClick={() => setToLib({ id: a.id, name: a.filename })}
                 >
@@ -1931,14 +1932,14 @@ function FilesTab({
               <a
                 href={`/api/files/${a.id}/download`}
                 className="inline-flex size-10 items-center justify-center rounded-lg text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10"
-                aria-label={`${a.filename} herunterladen`}
-                title="Herunterladen"
+                aria-label={trK("{0} herunterladen", a.filename)}
+                title={trK("Herunterladen")}
               >
                 <Download size={17} />
               </a>
               {canEdit && (
                 <button
-                  aria-label={`${a.filename} löschen`}
+                  aria-label={trK("{0} löschen", a.filename)}
                   className="inline-flex size-10 items-center justify-center rounded-lg text-[var(--ink-soft)] hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950"
                   onClick={() => {
                     if (confirmDelete(a.filename))
@@ -1961,8 +1962,8 @@ function FilesTab({
           <FolderPicker
             open={!!toLib}
             scope={{ kind: "board", boardId }}
-            title={toLib ? `„${toLib.name}“ in die Bibliothek ablegen` : 'In die Bibliothek ablegen'}
-            confirm="Hier ablegen"
+            title={toLib ? trK("„{0}“ in die Bibliothek ablegen", toLib.name) : trK("In die Bibliothek ablegen")}
+            confirm={trK("Hier ablegen")}
             targets={targets}
             onClose={() => setToLib(null)}
             onPick={async (folderId, target) => {
@@ -1973,7 +1974,7 @@ function FilesTab({
                 await api.post(`/api/attachments/${t.id}/to-library`, { folderId, ...(target.kind === 'team' ? { teamId: target.teamId } : {}) });
                 await refreshLibrary(target);
                 refresh();
-                toast.info(`„${t.name}“ liegt jetzt auch in der ${target.kind === 'team' ? 'Team-Bibliothek' : 'Bibliothek'}.`);
+                toast.info(trK("„{0}“ liegt jetzt auch in der {1}.", t.name, target.kind === 'team' ? trK("Team-Bibliothek") : trK("Bibliothek")));
               } catch (err) {
                 toast.error((err as Error).message);
               }
@@ -1991,7 +1992,7 @@ function lastId(s: BoardSnapshot, columnId: string, exclude: string): string | n
 }
 
 function confirmDelete(name: string) {
-  return window.confirm(`„${name}“ wirklich löschen? Das lässt sich nicht rückgängig machen.`);
+  return window.confirm(trK("„{0}“ wirklich löschen? Das lässt sich nicht rückgängig machen.", name));
 }
 
 function Field({ label, children, className, id, htmlFor }: { label: string; children: React.ReactNode; className?: string; id?: string; htmlFor?: string }) {
@@ -2065,7 +2066,7 @@ function CoverEditor({
   const [fromLib, setFromLib] = useState(false);
   useEffect(() => doneBtn.current?.focus({ preventScroll: true }), []);
   return (
-    <section aria-label="Titelbild bearbeiten" className="flex flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)]">
+    <section aria-label={trK("Titelbild bearbeiten")} className="flex flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)]">
       {cover?.type === 'image' && coverAtt && (
         <div className="relative bg-black/5">
           <img
@@ -2080,15 +2081,15 @@ function CoverEditor({
               setCover({ ...cover, focusX: Math.round(fx * 100) / 100, focusY: Math.round(fy * 100) / 100 });
             }}
           />
-          <p className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[11px] text-white">Bildfokus: auf die wichtigste Stelle tippen</p>
+          <p className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[11px] text-white">{trK("Bildfokus: auf die wichtigste Stelle tippen")}</p>
         </div>
       )}
       {cover?.type === 'color' && <div className={cx('h-14', LABEL_BG[cover.color ?? 'gray'])} />}
       <div className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="flex-1 text-sm font-semibold">Titelbild</h3>
+          <h3 className="flex-1 text-sm font-semibold">{trK("Titelbild")}</h3>
           {cover && (
-            <div className="flex gap-1" role="group" aria-label="Größe auf der Karte">
+            <div className="flex gap-1" role="group" aria-label={trK("Größe auf der Karte")}>
               {(['half', 'full'] as const).map((sz) => (
                 <button
                   key={sz}
@@ -2097,22 +2098,22 @@ function CoverEditor({
                   onClick={() => setCover({ ...cover, size: sz })}
                   className={cx('min-h-9 rounded-lg px-2.5 text-xs font-medium', cover.size === sz ? 'bg-accent text-on-accent' : 'bg-black/5 dark:bg-white/10')}
                 >
-                  {sz === 'half' ? 'Oben' : 'Ganze Karte'}
+                  {sz === 'half' ? trK("Oben") : trK("Ganze Karte")}
                 </button>
               ))}
             </div>
           )}
           <Button ref={doneBtn} size="sm" variant="primary" onClick={onDone}>
-            <Check size={15} /> Fertig
+            <Check size={15} /> {trK("Fertig")}
           </Button>
         </div>
         {images.length > 0 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Bild als Titelbild">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={trK("Bild als Titelbild")}>
             {images.map((a) => (
               <button
                 key={a.id}
                 type="button"
-                aria-label={`${a.filename} als Titelbild`}
+                aria-label={trK("{0} als Titelbild", a.filename)}
                 aria-pressed={cover?.type === 'image' && cover.attachmentId === a.id}
                 onClick={() => setCover({ type: 'image', attachmentId: a.id, size: cover?.size ?? 'half', focusX: 0.5, focusY: 0.5 })}
                 className={cx('overflow-hidden rounded-lg ring-offset-2', cover?.type === 'image' && cover.attachmentId === a.id && 'ring-2 ring-accent')}
@@ -2122,12 +2123,12 @@ function CoverEditor({
             ))}
           </div>
         )}
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Farbe als Titelbild">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={trK("Farbe als Titelbild")}>
           {LABEL_COLORS.map((c) => (
             <button
               key={c}
               type="button"
-              aria-label={`Farbe ${LABEL_NAMES[c]}`}
+              aria-label={trK("Farbe {0}", LABEL_NAMES[c])}
               aria-pressed={cover?.type === 'color' && cover.color === c}
               onClick={() => setCover({ type: 'color', color: c as LabelColor, size: cover?.size ?? 'half', focusX: 0.5, focusY: 0.5 })}
               className={cx('h-9 w-12 rounded-lg', LABEL_BG[c], cover?.type === 'color' && cover.color === c && 'ring-2 ring-[var(--ink)] ring-offset-2')}
@@ -2136,24 +2137,24 @@ function CoverEditor({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => input.current?.click()}>
-            <Upload size={15} /> Neues Bild hochladen
+            <Upload size={15} /> {trK("Neues Bild hochladen")}
           </Button>
           <Button size="sm" onClick={() => setFromLib(true)}>
-            <Library size={15} aria-hidden /> Aus Bibliothek
+            <Library size={15} aria-hidden /> {trK("Aus Bibliothek")}
           </Button>
           {cover && (
             <Button size="sm" variant="ghost" onClick={() => setCover(null)}>
-              <Trash2 size={15} /> Titelbild entfernen
+              <Trash2 size={15} /> {trK("Titelbild entfernen")}
             </Button>
           )}
         </div>
         {cover?.type === 'image' && (
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-medium">Alternativtext (für Screenreader)</span>
+            <span className="font-medium">{trK("Alternativtext (für Screenreader)")}</span>
             <input
               className={inputCls}
               defaultValue={cover.alt ?? ''}
-              placeholder="Was zeigt das Bild?"
+              placeholder={trK("Was zeigt das Bild?")}
               onBlur={(e) => e.target.value !== (cover.alt ?? '') && setCover({ ...cover, alt: e.target.value || null })}
             />
           </label>
@@ -2191,7 +2192,7 @@ function LabelManager({ boardId, startOpen, onDone }: { boardId: string; startOp
         onClick={() => setOpen(true)}
         className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-dashed border-[var(--line)] px-2.5 text-sm text-[var(--ink-soft)]"
       >
-        <Plus size={14} /> Label
+        <Plus size={14} /> {trK("Label")}
       </button>
     );
   return (
@@ -2222,10 +2223,10 @@ function LabelManager({ boardId, startOpen, onDone }: { boardId: string; startOp
       </div>
       <div className="flex gap-2">
         <Button size="sm" variant="primary" type="submit">
-          Anlegen
+          {trK("Anlegen")}
         </Button>
         <Button size="sm" variant="ghost" type="button" onClick={() => setOpen(false)}>
-          Abbrechen
+          {trK("Abbrechen")}
         </Button>
       </div>
     </form>

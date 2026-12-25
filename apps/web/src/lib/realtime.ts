@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useEffect, useSyncExternalStore } from 'react';
 import type { BoardSnapshot, ClientMessage, Notification, PresenceEntry, ServerMessage } from '@kaba/shared';
 import { applyEvent, boardKey, onSnapshotLoaded, queryClient } from './board';
@@ -223,15 +224,15 @@ class Realtime {
 }
 
 export const NOTIFICATION_TEXT: Record<Notification['type'], string> = {
-  assigned: 'hat dir eine Karte zugewiesen',
-  mentioned: 'hat dich erwähnt',
-  comment: 'hat kommentiert',
-  invited: 'hat dich zu einem Board hinzugefügt',
-  automation: 'Hinweis',
-  due: 'Frist läuft in weniger als 24 Stunden ab',
-  reminder: 'Erinnerung',
-  handover: 'Kann beginnen',
-  form: 'Neue Einsendung',
+  assigned: trK("hat dir eine Karte zugewiesen"),
+  mentioned: trK("hat dich erwähnt"),
+  comment: trK("hat kommentiert"),
+  invited: trK("hat dich zu einem Board hinzugefügt"),
+  automation: trK("Hinweis"),
+  due: trK("Frist läuft in weniger als 24 Stunden ab"),
+  reminder: trK("Erinnerung"),
+  handover: trK("Kann beginnen"),
+  form: trK("Neue Einsendung"),
 };
 
 function onNotification(n: Notification) {
@@ -240,10 +241,10 @@ function onNotification(n: Notification) {
   );
   if (n.type === 'invited') void queryClient.invalidateQueries({ queryKey: ['boards'] });
   if (n.type === 'automation') {
-    toast.info(`${n.text ?? 'Hinweis'}${n.cardTitle ? ` („${n.cardTitle}“)` : ''}`);
+    toast.info(`${n.text ?? trK("Hinweis")}${n.cardTitle ? ` („${n.cardTitle}“)` : ''}`);
     return;
   }
-  const who = n.type === 'due' ? '' : `${n.actorName ?? 'Jemand'} `;
+  const who = n.type === 'due' ? '' : `${n.actorName ?? trK("Jemand")} `;
   toast.info(`${who}${NOTIFICATION_TEXT[n.type]}${n.cardTitle ? `: „${n.cardTitle}“` : ''}`);
 }
 

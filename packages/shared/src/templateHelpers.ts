@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /* Bausteine für die mitgelieferten Board-Vorlagen (templateCatalog.ts, templateCatalogFinanz.ts) */
 import type { BoardTemplateData, TemplateExampleCard } from './templates.js';
 import type { FieldOption, LabelColor } from './types.js';
@@ -30,8 +31,8 @@ let widgetSeq = 0;
 export const wg = (type: Widget['type'], size: 4 | 6 | 12, config: Record<string, unknown> = {}, title: string | null = null, filter: Record<string, unknown> = {}): Widget =>
   ({ id: `tplw${String(++widgetSeq).padStart(4, '0')}`, type, size, title, filter, config }) as Widget;
 export const ROWS = { rows: 10 };
-export const done = (col: number) => ({ name: 'Letzte Spalte hakt ab', trigger: { type: 'moved' as const, columnId: `col:${col}` }, actions: [{ type: 'complete' as const }] });
-export const meOn = (col: number, name = 'Arbeitsbeginn: mir zuweisen') => ({
+export const done = (col: number) => ({ name: trK("Letzte Spalte hakt ab"), trigger: { type: 'moved' as const, columnId: `col:${col}` }, actions: [{ type: 'complete' as const }] });
+export const meOn = (col: number, name = trK("Arbeitsbeginn: mir zuweisen")) => ({
   name,
   trigger: { type: 'moved' as const, columnId: `col:${col}` },
   actions: [{ type: 'assign' as const, userId: 'actor' }],

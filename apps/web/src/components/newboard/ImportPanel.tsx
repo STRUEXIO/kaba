@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileJson, FileSpreadsheet, FileText, LayoutGrid, Upload } from 'lucide-react';
@@ -27,24 +28,13 @@ import { fieldClass, openNewBoard, TargetFields, useBoardTarget } from './target
 export type ImportTab = 'text' | 'csv' | 'trello' | 'kaba';
 
 const TABS: { id: ImportTab; label: string; icon: ReactNode }[] = [
-  { id: 'text', label: 'Aufgaben als Text', icon: <FileText size={16} /> },
+  { id: 'text', label: trK("Aufgaben als Text"), icon: <FileText size={16} /> },
   { id: 'csv', label: 'Excel / Planner / CSV', icon: <FileSpreadsheet size={16} /> },
-  { id: 'trello', label: 'Trello', icon: <LayoutGrid size={16} /> },
+  { id: 'trello', label: trK("Trello"), icon: <LayoutGrid size={16} /> },
   { id: 'kaba', label: 'KaBa-Datei', icon: <FileJson size={16} /> },
 ];
 
-const EXAMPLE = `# Sommerfest 2027
-## Offen
-- Getränke bestellen #Einkauf @15.6.
-  [ ] Wasser und Saft
-  [ ] Kaffee
-- Plakat gestalten #Werbung
-  Format A3, Logo vom Verein
-- Helferliste aufstellen
-## In Arbeit
-- Zelt reservieren #Einkauf
-## Erledigt
-[x] Termin festlegen`;
+const EXAMPLE = trK("# Sommerfest 2027\n## Offen\n- Getränke bestellen #Einkauf @15.6.\n  [ ] Wasser und Saft\n  [ ] Kaffee\n- Plakat gestalten #Werbung\n  Format A3, Logo vom Verein\n- Helferliste aufstellen\n## In Arbeit\n- Zelt reservieren #Einkauf\n## Erledigt\n[x] Termin festlegen");
 
 type PlanSource = 'text' | 'csv' | 'xlsx' | 'planner' | 'asana' | 'jira' | 'todoist' | 'ticktick';
 interface Contact {
@@ -53,7 +43,7 @@ interface Contact {
   email: string;
 }
 
-const n = (x: number, one: string, many: string) => `${x.toLocaleString('de-DE')} ${x === 1 ? one : many}`;
+const n = (x: number, one: string, many: string) => `${x.toLocaleString(uiRegion())} ${x === 1 ? one : many}`;
 
 /** Excel speichert CSV oft als Windows-1252 – erst UTF-8 versuchen */
 export async function readText(f: File): Promise<string> {
@@ -68,7 +58,7 @@ export async function readText(f: File): Promise<string> {
 export function ImportPanel({ open, tab, onTab, target, onClose }: { open: boolean; tab: ImportTab; onTab: (t: ImportTab) => void; target?: Target | null; onClose: () => void }) {
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label="Importieren aus" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+      <div role="tablist" aria-label={trK("Importieren aus")} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -154,7 +144,7 @@ function PlanResult({
           const memberMap: Record<string, string | null> = {};
           for (const m of plan.members) memberMap[m.key] = map[m.key] || null;
           const r = await api.post<{ boardId: string; cards: number }>('/api/import/plan', { plan, title: title.trim(), source, memberMap, ...t.body });
-          toast.info(`Importiert: ${n(r.cards, 'Karte', 'Karten')}.`);
+          toast.info(trK("Importiert: {0}.", n(r.cards, trK("Karte"), trK("Karten"))));
           await openNewBoard(r.boardId, onClose);
         } catch (err) {
           toast.error((err as Error).message);
@@ -165,11 +155,11 @@ function PlanResult({
     >
       {extra}
       <div className="flex flex-col gap-2" aria-live="polite">
-        <h3 className="text-sm font-semibold">Vorschau</h3>
+        <h3 className="text-sm font-semibold">{trK("Vorschau")}</h3>
         <p className="text-sm text-[var(--ink-soft)]">
           {plan.cards.length
-            ? `${n(plan.columns.length, 'Spalte', 'Spalten')}, ${n(plan.cards.length, 'Karte', 'Karten')}, ${n(plan.labels.length, 'Label', 'Labels')}${checklist ? `, ${n(checklist, 'Checklistenpunkt', 'Checklistenpunkte')}` : ''}.`
-            : 'Noch keine Karten erkannt.'}
+            ? `${n(plan.columns.length, trK("Spalte"), trK("Spalten"))}, ${n(plan.cards.length, trK("Karte"), trK("Karten"))}, ${n(plan.labels.length, trK("Label"), 'Labels')}${checklist ? `, ${n(checklist, trK("Checklistenpunkt"), trK("Checklistenpunkte"))}` : ''}.`
+            : trK("Noch keine Karten erkannt.")}
         </p>
         {warnings.map((w) => (
           <p key={w} className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
@@ -180,20 +170,20 @@ function PlanResult({
       </div>
       {plan.members.length > 0 && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">Personen zuordnen</legend>
+          <legend className="mb-1 text-sm font-medium">{trK("Personen zuordnen")}</legend>
           <p className="text-xs text-[var(--ink-soft)]">
-            Zugeordnete Personen werden zuständig für ihre Karten und kommen als Bearbeiter ins Board. Ohne Zuordnung steht der Name in der Kartenbeschreibung.
+            {trK("Zugeordnete Personen werden zuständig für ihre Karten und kommen als Bearbeiter ins Board. Ohne Zuordnung steht der Name in der Kartenbeschreibung.")}
           </p>
           {plan.members.map((m) => (
             <label key={m.key} className="flex flex-wrap items-center gap-2 text-sm">
               <span className="min-w-32 flex-1 truncate">{m.name}</span>
               <select
-                aria-label={`${m.name} zuordnen`}
+                aria-label={trK("{0} zuordnen", m.name)}
                 className={cx(fieldClass, 'w-auto min-w-48 flex-1')}
                 value={map[m.key] ?? ''}
                 onChange={(e) => setMap((x) => ({ ...x, [m.key]: e.target.value }))}
               >
-                <option value="">nicht zuordnen</option>
+                <option value="">{trK("nicht zuordnen")}</option>
                 {contacts?.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.id === me?.id ? `${c.name} (ich)` : c.name}
@@ -205,7 +195,7 @@ function PlanResult({
         </fieldset>
       )}
       <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Name des neuen Boards
+        {trK("Name des neuen Boards")}
         <input
           className={fieldClass}
           required
@@ -220,7 +210,7 @@ function PlanResult({
       <TargetFields t={t} idPrefix={`imp-${source}`} />
       <div className="flex justify-end">
         <Button type="submit" variant="primary" disabled={busy || !plan.cards.length || !title.trim()}>
-          {busy ? 'Lege an …' : 'Board anlegen'}
+          {busy ? trK("Lege an …") : trK("Board anlegen")}
         </Button>
       </div>
     </form>
@@ -239,10 +229,10 @@ function TextImport({ open, target, onClose }: { open: boolean; target?: Target 
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="imp-text" className="text-sm font-medium">
-              Deine Aufgaben
+              {trK("Deine Aufgaben")}
             </label>
             <button type="button" className="min-h-9 text-sm text-accent-fg underline-offset-2 hover:underline" onClick={() => setText(EXAMPLE)}>
-              Beispiel einsetzen
+              {trK("Beispiel einsetzen")}
             </button>
           </div>
           <textarea
@@ -251,25 +241,24 @@ function TextImport({ open, target, onClose }: { open: boolean; target?: Target 
             onChange={(e) => setText(e.target.value)}
             rows={11}
             spellCheck={false}
-            placeholder={'## Offen\n- Erste Aufgabe\n- Zweite Aufgabe #Wichtig @3.11.\n## Erledigt\n[x] Schon fertig'}
+            placeholder={trK("## Offen\n- Erste Aufgabe\n- Zweite Aufgabe #Wichtig @3.11.\n## Erledigt\n[x] Schon fertig")}
             className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 font-mono text-sm leading-relaxed"
           />
         </div>
-        <aside className="rounded-xl bg-[var(--column)] p-3 text-xs leading-relaxed" aria-label="So schreibst du die Liste">
-          <h3 className="mb-1.5 text-sm font-semibold">So geht’s</h3>
+        <aside className="rounded-xl bg-[var(--column)] p-3 text-xs leading-relaxed" aria-label={trK("So schreibst du die Liste")}>
+          <h3 className="mb-1.5 text-sm font-semibold">{trK("So geht’s")}</h3>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-            <Syntax code="## Name" text="neue Spalte" />
-            <Syntax code="- Titel" text="eine Karte je Zeile" />
-            <Syntax code="  [ ] Punkt" text="eingerückt: Checkliste" />
-            <Syntax code="  Notiz" text="eingerückt: Beschreibung" />
-            <Syntax code="#Label" text="Label (mehrere möglich)" />
-            <Syntax code="@3.11." text="Frist, auch @3.11.2027 14:00" />
-            <Syntax code="[x] Titel" text="schon erledigt" />
-            <Syntax code="# Name" text="Boardname (erste Zeile)" />
+            <Syntax code="## Name" text={trK("neue Spalte")} />
+            <Syntax code="- Titel" text={trK("eine Karte je Zeile")} />
+            <Syntax code="  [ ] Punkt" text={trK("eingerückt: Checkliste")} />
+            <Syntax code="  Notiz" text={trK("eingerückt: Beschreibung")} />
+            <Syntax code="#Label" text={trK("Label (mehrere möglich)")} />
+            <Syntax code="@3.11." text={trK("Frist, auch @3.11.2027 14:00")} />
+            <Syntax code="[x] Titel" text={trK("schon erledigt")} />
+            <Syntax code="# Name" text={trK("Boardname (erste Zeile)")} />
           </dl>
           <p className="mt-2 text-[var(--ink-soft)]">
-            Listen aus Word, E-Mails oder Notizen einfach einfügen. Zeilen aus Excel oder Google Sheets (mit Überschriften wie „Aufgabe“, „Status“, „Fällig“)
-            werden als Tabelle erkannt.
+            {trK("Listen aus Word, E-Mails oder Notizen einfach einfügen. Zeilen aus Excel oder Google Sheets (mit Überschriften wie „Aufgabe“, „Status“, „Fällig“) werden als Tabelle erkannt.")}
           </p>
         </aside>
       </div>
@@ -323,8 +312,8 @@ export const isPlanner = (p: ParsedImport) => !!p.mapping?.some((m) => /bucket/i
 
 /** Excel- oder CSV-Datei lesen (auch für „Karten importieren …“ im Board, 0.88) */
 export async function readImportFile(f: File): Promise<{ sheets: SheetChoice[]; best: number } | { error: string }> {
-  if (f.size > 10 * 1024 * 1024) return { error: 'Die Datei ist zu groß (max. 10 MB).' };
-  if (/\.xls$/i.test(f.name)) return { error: 'Das alte Excel-Format (.xls) kann KaBa nicht lesen. Bitte in Excel als .xlsx oder als „CSV UTF-8“ speichern.' };
+  if (f.size > 10 * 1024 * 1024) return { error: trK("Die Datei ist zu groß (max. 10 MB).") };
+  if (/\.xls$/i.test(f.name)) return { error: trK("Das alte Excel-Format (.xls) kann KaBa nicht lesen. Bitte in Excel als .xlsx oder als „CSV UTF-8“ speichern.") };
   try {
     let found: SheetChoice[];
     if (/\.xlsx$/i.test(f.name)) {
@@ -335,11 +324,11 @@ export async function readImportFile(f: File): Promise<{ sheets: SheetChoice[]; 
       found = p.plan.cards.length ? [{ name: '', parsed: p }] : [];
     }
     if (!found.length)
-      return { error: 'In der Datei wurden keine Karten gefunden. Es braucht eine Zeile mit Überschriften wie „Titel“ (oder „Aufgabenname“) und „Spalte“ (oder „Bucket“, „Status“).' };
+      return { error: trK("In der Datei wurden keine Karten gefunden. Es braucht eine Zeile mit Überschriften wie „Titel“ (oder „Aufgabenname“) und „Spalte“ (oder „Bucket“, „Status“).") };
     // Das Blatt mit den meisten Karten vorwählen
     return { sheets: found, best: found.reduce((best, s, i) => (s.parsed.plan.cards.length > found[best]!.parsed.plan.cards.length ? i : best), 0) };
   } catch (err) {
-    return { error: err instanceof XlsxError ? err.message : 'Die Datei ließ sich nicht lesen.' };
+    return { error: err instanceof XlsxError ? err.message : trK("Die Datei ließ sich nicht lesen.") };
   }
 }
 
@@ -372,32 +361,28 @@ function CsvImport({ open, target, onClose }: { open: boolean; target?: Target |
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-[var(--ink-soft)]">
-        Eine Zeile pro Karte – als <strong>Excel-Datei (.xlsx)</strong> oder CSV. Erkannt werden Überschriften wie <strong>Titel</strong>,{' '}
-        <strong>Spalte</strong> bzw. Status oder Bucket, <strong>Beschreibung</strong>, <strong>Labels</strong>, <strong>Fällig</strong>,{' '}
-        <strong>Start</strong>, <strong>Priorität</strong>, <strong>Zuständig</strong>, <strong>Checkliste</strong> und <strong>Erledigt</strong> – auch auf
-        Englisch.
+        {trK("Eine Zeile pro Karte – als")} <strong>{trK("Excel-Datei (.xlsx)")}</strong> {trK("oder CSV. Erkannt werden Überschriften wie")} <strong>{trK("Titel")}</strong>,{' '}
+        <strong>{trK("Spalte")}</strong> {trK("bzw. Status oder Bucket,")} <strong>{trK("Beschreibung")}</strong>, <strong>Labels</strong>, <strong>{trK("Fällig")}</strong>,{' '}
+        <strong>Start</strong>, <strong>{trK("Priorität")}</strong>, <strong>{trK("Zuständig")}</strong>, <strong>{trK("Checkliste")}</strong> {trK("und")} <strong>{trK("Erledigt")}</strong> {trK("– auch auf Englisch.")}
       </p>
       <p className="text-sm text-[var(--ink-soft)]">
-        <strong>Aus Microsoft Planner:</strong> im Plan oben auf „…“ → „Plan in Excel exportieren“ und die Datei hier auswählen. Buckets werden zu Spalten,
-        Fortschritt „Abgeschlossen“ zu erledigten Karten.
+        <strong>{trK("Aus Microsoft Planner:")}</strong> {trK("im Plan oben auf „…“ → „Plan in Excel exportieren“ und die Datei hier auswählen. Buckets werden zu Spalten, Fortschritt „Abgeschlossen“ zu erledigten Karten.")}
       </p>
       <p className="text-sm text-[var(--ink-soft)]">
-        <strong>Aus Asana:</strong> im Projekt „…“ → „Exportieren/Drucken“ → „CSV“. <strong>Aus Jira:</strong> in der Vorgangssuche „Exportieren“ → „CSV (alle
-        Felder)“. Abschnitte bzw. Status werden zu Spalten, Unteraufgaben zur Checkliste, „Blockiert durch“ zu Abhängigkeiten.
+        <strong>{trK("Aus Asana:")}</strong> {trK("im Projekt „…“ → „Exportieren/Drucken“ → „CSV“.")} <strong>{trK("Aus Jira:")}</strong> {trK("in der Vorgangssuche „Exportieren“ → „CSV (alle Felder)“. Abschnitte bzw. Status werden zu Spalten, Unteraufgaben zur Checkliste, „Blockiert durch“ zu Abhängigkeiten.")}
       </p>
       <p className="text-sm text-[var(--ink-soft)]">
-        <strong>Aus Todoist:</strong> im Projekt „…“ → „Als Vorlage exportieren“ → „Als Datei exportieren“ (CSV). <strong>Aus TickTick:</strong>{' '}
-        Einstellungen → Konto → „Datensicherung erstellen“ (CSV). Abschnitte, Listen bzw. Kanban-Spalten werden zu Spalten, Unteraufgaben und
-        Checklisten zur Checkliste.
+        <strong>{trK("Aus Todoist:")}</strong> {trK("im Projekt „…“ → „Als Vorlage exportieren“ → „Als Datei exportieren“ (CSV).")} <strong>{trK("Aus TickTick:")}</strong>{' '}
+        {trK("Einstellungen → Konto → „Datensicherung erstellen“ (CSV). Abschnitte, Listen bzw. Kanban-Spalten werden zu Spalten, Unteraufgaben und Checklisten zur Checkliste.")}
       </p>
       <FilePick
         accept=".xlsx,.csv,.tsv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        label="Excel- oder CSV-Datei auswählen"
-        hint="oder hierher ziehen"
+        label={trK("Excel- oder CSV-Datei auswählen")}
+        hint={trK("oder hierher ziehen")}
         file={file}
         onFile={(f) => void choose(f)}
       />
-      {reading && <p className="text-sm text-[var(--ink-soft)]">Lese Datei …</p>}
+      {reading && <p className="text-sm text-[var(--ink-soft)]">{trK("Lese Datei …")}</p>}
       {error && (
         <p role="alert" className="rounded-lg bg-rose-50 p-2.5 text-sm text-rose-700 dark:bg-rose-950 dark:text-rose-200">
           {error}
@@ -405,11 +390,11 @@ function CsvImport({ open, target, onClose }: { open: boolean; target?: Target |
       )}
       {sheets && sheets.length > 1 && (
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Tabellenblatt
+          {trK("Tabellenblatt")}
           <select className={fieldClass} value={sheet} onChange={(e) => setSheet(Number(e.target.value))}>
             {sheets.map((s, i) => (
               <option key={s.name} value={i}>
-                {s.name} ({n(s.parsed.plan.cards.length, 'Karte', 'Karten')})
+                {s.name} ({n(s.parsed.plan.cards.length, trK("Karte"), trK("Karten"))})
               </option>
             ))}
           </select>
@@ -427,7 +412,7 @@ function CsvImport({ open, target, onClose }: { open: boolean; target?: Target |
           extra={
             current.parsed.mapping?.length ? (
               <div className="flex flex-wrap items-center gap-1.5 text-sm">
-                <span className="text-[var(--ink-soft)]">Erkannt:</span>
+                <span className="text-[var(--ink-soft)]">{trK("Erkannt:")}</span>
                 {current.parsed.mapping.map((m) => (
                   <span key={m.field} className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs">
                     {CSV_FIELD_LABELS[m.field]} ← „{m.header}“
@@ -463,11 +448,11 @@ function KabaImport({ open, target, onClose }: { open: boolean; target?: Target 
     if (!f) return;
     try {
       const d: unknown = JSON.parse(await f.text());
-      if (!isKabaBoardFile(d)) throw new Error('Das ist keine KaBa-Datei. Du bekommst sie im Board-Menü unter „Als Datei exportieren“.');
+      if (!isKabaBoardFile(d)) throw new Error(trK("Das ist keine KaBa-Datei. Du bekommst sie im Board-Menü unter „Als Datei exportieren“."));
       setData(d);
       setTitle(d.title);
     } catch (err) {
-      setError(err instanceof SyntaxError ? 'Die Datei ist kein gültiges JSON.' : (err as Error).message);
+      setError(err instanceof SyntaxError ? trK("Die Datei ist kein gültiges JSON.") : (err as Error).message);
     }
   };
   return (
@@ -488,10 +473,9 @@ function KabaImport({ open, target, onClose }: { open: boolean; target?: Target 
       }}
     >
       <p className="text-sm text-[var(--ink-soft)]">
-        Überträgt ein Board aus einer anderen KaBa-Installation oder als Kopie: Spalten mit Regeln, Labels, eigene Felder, Kartenvorlagen, Automationen und die
-        offenen Karten. Die Datei bekommst du im Board-Menü unter „Als Datei exportieren“.
+        {trK("Überträgt ein Board aus einer anderen KaBa-Installation oder als Kopie: Spalten mit Regeln, Labels, eigene Felder, Kartenvorlagen, Automationen und die offenen Karten. Die Datei bekommst du im Board-Menü unter „Als Datei exportieren“.")}
       </p>
-      <FilePick accept=".json,application/json" label="KaBa-Datei auswählen" hint="Endung .kaba.json" file={file} onFile={(f) => void choose(f)} />
+      <FilePick accept=".json,application/json" label={trK("KaBa-Datei auswählen")} hint={trK("Endung .kaba.json")} file={file} onFile={(f) => void choose(f)} />
       {error && (
         <p role="alert" className="rounded-lg bg-rose-50 p-2.5 text-sm text-rose-700 dark:bg-rose-950 dark:text-rose-200">
           {error}
@@ -500,30 +484,30 @@ function KabaImport({ open, target, onClose }: { open: boolean; target?: Target 
       {summary && (
         <>
           <p className="text-sm">
-            <strong>„{data!.title}“</strong>: {n(summary.columns.length, 'Spalte', 'Spalten')}, {n(summary.cardCount, 'Karte', 'Karten')},{' '}
-            {n(summary.preview.labels.length, 'benanntes Label', 'benannte Labels')}, {n(summary.automationCount, 'Automation', 'Automationen')}
-            {summary.cardTemplateCount ? `, ${n(summary.cardTemplateCount, 'Kartenvorlage', 'Kartenvorlagen')}` : ''}.
+            <strong>„{data!.title}“</strong>: {n(summary.columns.length, trK("Spalte"), trK("Spalten"))}, {n(summary.cardCount, trK("Karte"), trK("Karten"))},{' '}
+            {n(summary.preview.labels.length, trK("benanntes Label"), trK("benannte Labels"))}, {n(summary.automationCount, 'Automation', trK("Automationen"))}
+            {summary.cardTemplateCount ? `, ${n(summary.cardTemplateCount, trK("Kartenvorlage"), trK("Kartenvorlagen"))}` : ''}.
           </p>
           <BoardPreview preview={summary.preview} mode="board" />
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Name des neuen Boards
+            {trK("Name des neuen Boards")}
             <input className={fieldClass} required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
           </label>
           <TargetFields t={t} idPrefix="imp-kaba" />
           {summary.cardCount > 0 && (
             <label className="flex min-h-11 items-center gap-3 text-sm">
               <input type="checkbox" checked={withCards} onChange={(e) => setWithCards(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-              {n(summary.cardCount, 'Karte', 'Karten')} mit übernehmen
+              {n(summary.cardCount, trK("Karte"), trK("Karten"))} {trK("mit übernehmen")}
             </label>
           )}
           <p className="text-xs text-[var(--ink-soft)]">
-            Nicht enthalten sind Personen, Kommentare, Anhänge, Termine und der Verlauf. Regeln, die einer bestimmten Person etwas zuweisen, werden ausgelassen.
+            {trK("Nicht enthalten sind Personen, Kommentare, Anhänge, Termine und der Verlauf. Regeln, die einer bestimmten Person etwas zuweisen, werden ausgelassen.")}
           </p>
         </>
       )}
       <div className="flex justify-end">
         <Button type="submit" variant="primary" disabled={!data || !title.trim() || busy}>
-          {busy ? 'Lege an …' : 'Board anlegen'}
+          {busy ? trK("Lege an …") : trK("Board anlegen")}
         </Button>
       </div>
     </form>

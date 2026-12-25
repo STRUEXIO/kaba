@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { forwardRef, useState, type InputHTMLAttributes } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { cx } from './ui';
@@ -14,7 +15,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputHTMLAttribut
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
-        aria-label={show ? 'Passwort verbergen' : 'Passwort anzeigen'}
+        aria-label={show ? trK("Passwort verbergen") : trK("Passwort anzeigen")}
         aria-pressed={show}
         className="absolute top-1/2 right-1 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--ink-soft)] hover:text-[var(--ink)]"
       >

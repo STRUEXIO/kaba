@@ -1,3 +1,5 @@
+import { localizedFetch } from '../language';
+import { trK } from '../locale';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createApiClient, type ApiClient } from '../core/api';
@@ -6,7 +8,7 @@ import type { Connection } from '../core/types';
 import { newId } from '../platform/device';
 import { secureSecrets, sqliteRepo, wipeConnection } from '../platform/storage';
 
-export const manager = new ConnectionManager({ repo: sqliteRepo, secrets: secureSecrets, fetch: (u, i) => fetch(u, i), newId, wipe: wipeConnection });
+export const manager = new ConnectionManager({ repo: sqliteRepo, secrets: secureSecrets, fetch: localizedFetch, newId, wipe: wipeConnection });
 
 interface Ctx {
   ready: boolean;
@@ -41,7 +43,7 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
 
 export function useConnections(): Ctx {
   const c = useContext(ConnectionsContext);
-  if (!c) throw new Error('ConnectionsProvider fehlt');
+  if (!c) throw new Error(trK("ConnectionsProvider fehlt"));
   return c;
 }
 
@@ -62,7 +64,7 @@ export function ActiveConnection({ children }: { children: ReactNode }) {
         connectionId: id,
         baseUrl: active.baseUrl,
         token: () => manager.token(id),
-        fetch: (u, i) => fetch(u, i),
+        fetch: localizedFetch,
         onUnauthorized: (cid) => void manager.markSignedOut(cid).then(reload),
       }),
       query: new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000 } } }),
@@ -78,6 +80,6 @@ export function ActiveConnection({ children }: { children: ReactNode }) {
 
 export function useActive() {
   const c = useContext(ActiveContext);
-  if (!c) throw new Error('Keine aktive Verbindung');
+  if (!c) throw new Error(trK("Keine aktive Verbindung"));
   return c;
 }

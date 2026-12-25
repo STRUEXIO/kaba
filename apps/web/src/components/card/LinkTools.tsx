@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useState } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { Copy, ExternalLink, Link2Off, Pencil } from 'lucide-react';
@@ -47,11 +48,11 @@ export function LinkBar({ editor, onEdit }: { editor: Editor; onEdit: () => void
       </span>
       {safe && (
         <a href={safe} target="_blank" rel="noopener noreferrer nofollow" className={cx(btn, 'text-accent-fg')} onMouseDown={(e) => e.preventDefault()}>
-          <ExternalLink size={15} aria-hidden /> Öffnen
+          <ExternalLink size={15} aria-hidden /> {trK("Öffnen")}
         </a>
       )}
       <button type="button" className={btn} onMouseDown={(e) => e.preventDefault()} onClick={onEdit}>
-        <Pencil size={15} aria-hidden /> Bearbeiten
+        <Pencil size={15} aria-hidden /> {trK("Bearbeiten")}
       </button>
       <button
         type="button"
@@ -60,13 +61,13 @@ export function LinkBar({ editor, onEdit }: { editor: Editor; onEdit: () => void
         onClick={async () => {
           try {
             await writeClipboard(href);
-            toast.info('Link kopiert.');
+            toast.info(trK("Link kopiert."));
           } catch {
-            toast.error('Kopieren nicht möglich – bitte die Adresse markieren und kopieren.');
+            toast.error(trK("Kopieren nicht möglich – bitte die Adresse markieren und kopieren."));
           }
         }}
       >
-        <Copy size={15} aria-hidden /> Kopieren
+        <Copy size={15} aria-hidden /> {trK("Kopieren")}
       </button>
       <button
         type="button"
@@ -74,7 +75,7 @@ export function LinkBar({ editor, onEdit }: { editor: Editor; onEdit: () => void
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => editor.chain().focus().extendMarkRange('link').unsetLink().run()}
       >
-        <Link2Off size={15} aria-hidden /> Link entfernen
+        <Link2Off size={15} aria-hidden /> {trK("Link entfernen")}
       </button>
     </div>
   );
@@ -133,25 +134,25 @@ function LinkDialog({
   const [error, setError] = useState<string | null>(null);
   const field = 'min-h-11 rounded-lg border border-[var(--line)] bg-transparent px-3 text-base sm:text-sm';
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={initial.existing ? 'Link bearbeiten' : 'Link einfügen'} side="center">
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={initial.existing ? trK("Link bearbeiten") : trK("Link einfügen")} side="center">
       <form
         className="flex flex-col gap-3 p-4"
         onSubmit={(e) => {
           e.preventDefault();
           const ok = normalizeHref(href);
           if (!ok) {
-            setError(href.trim() ? 'Diese Adresse geht nicht. Erlaubt sind Internetadressen (https://…) und E-Mail-Adressen.' : 'Bitte eine Adresse eingeben.');
+            setError(href.trim() ? trK("Diese Adresse geht nicht. Erlaubt sind Internetadressen (https://…) und E-Mail-Adressen.") : trK("Bitte eine Adresse eingeben."));
             return;
           }
           onApply(text, ok);
         }}
       >
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">Linktext</span>
-          <input className={field} value={text} onChange={(e) => setText(e.target.value)} placeholder="Wird sonst aus der Adresse gebildet" />
+          <span className="font-medium">{trK("Linktext")}</span>
+          <input className={field} value={text} onChange={(e) => setText(e.target.value)} placeholder={trK("Wird sonst aus der Adresse gebildet")} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">Zieladresse</span>
+          <span className="font-medium">{trK("Zieladresse")}</span>
           <input
             className={field}
             autoFocus
@@ -174,14 +175,14 @@ function LinkDialog({
         <div className="flex flex-wrap justify-end gap-2">
           {onRemove && (
             <Button type="button" variant="ghost" className="mr-auto" onClick={onRemove}>
-              <Link2Off size={15} aria-hidden /> Link entfernen
+              <Link2Off size={15} aria-hidden /> {trK("Link entfernen")}
             </Button>
           )}
           <Button type="button" variant="ghost" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary">
-            Anwenden
+            {trK("Anwenden")}
           </Button>
         </div>
       </form>

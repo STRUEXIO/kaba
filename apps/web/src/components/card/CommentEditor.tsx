@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { Fragment, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { EditorContent, mergeAttributes, Node, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -127,7 +128,7 @@ export function CommentEditor({
       }),
       Mention,
       CodeBlockTools,
-      Placeholder.configure({ placeholder: placeholder ?? 'Kommentar schreiben … (@ für Erwähnung)' }),
+      Placeholder.configure({ placeholder: placeholder ?? trK("Kommentar schreiben … (@ für Erwähnung)") }),
     ],
     editorProps: {
       attributes: {
@@ -275,10 +276,10 @@ export function CommentEditor({
       {link.dialog}
       <div className="flex items-center gap-1 border-t border-[var(--line)] px-1 py-1">
         {/* Am Handy scrollt die Leiste waagerecht, Senden bleibt rechts stehen */}
-        <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto" role="toolbar" aria-label="Werkzeuge">
+        <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto" role="toolbar" aria-label={trK("Werkzeuge")}>
           {onFiles && (
             <>
-              {btn(undefined, 'Datei oder Bild anhängen', <Paperclip size={16} />, () => fileInput.current?.click())}
+              {btn(undefined, trK("Datei oder Bild anhängen"), <Paperclip size={16} />, () => fileInput.current?.click())}
               <input
                 ref={fileInput}
                 type="file"
@@ -292,24 +293,24 @@ export function CommentEditor({
               />
             </>
           )}
-          {btn(undefined, 'Person erwähnen', <AtSign size={16} />, () => {
+          {btn(undefined, trK("Person erwähnen"), <AtSign size={16} />, () => {
             const { $from } = editor.state.selection;
             const before = $from.parent.textBetween(Math.max(0, $from.parentOffset - 1), $from.parentOffset);
             editor.chain().focus().insertContent(before && !/\s/.test(before) ? ' @' : '@').run();
           })}
           <span className="mx-0.5 h-5 w-px shrink-0 bg-[var(--line)]" aria-hidden />
-          {btn(state?.bold, 'Fett', <Bold size={16} />, () => editor.chain().focus().toggleBold().run())}
-          {btn(state?.italic, 'Kursiv', <Italic size={16} />, () => editor.chain().focus().toggleItalic().run())}
-          {btn(state?.bullet, 'Aufzählung', <List size={16} />, () => editor.chain().focus().toggleBulletList().run())}
-          {btn(state?.ordered, 'Nummerierte Liste', <ListOrdered size={16} />, () => editor.chain().focus().toggleOrderedList().run())}
-          {btn(state?.code, 'Code', <Code size={16} />, () => editor.chain().focus().toggleCode().run())}
-          {btn(state?.codeBlock, 'Codeblock', <SquareCode size={16} />, () => toggleCodeBlock(editor))}
-          {btn(state?.link, state?.link ? 'Link bearbeiten' : 'Link einfügen', <Link2 size={16} />, link.start)}
+          {btn(state?.bold, trK("Fett"), <Bold size={16} />, () => editor.chain().focus().toggleBold().run())}
+          {btn(state?.italic, trK("Kursiv"), <Italic size={16} />, () => editor.chain().focus().toggleItalic().run())}
+          {btn(state?.bullet, trK("Aufzählung"), <List size={16} />, () => editor.chain().focus().toggleBulletList().run())}
+          {btn(state?.ordered, trK("Nummerierte Liste"), <ListOrdered size={16} />, () => editor.chain().focus().toggleOrderedList().run())}
+          {btn(state?.code, trK("Code"), <Code size={16} />, () => editor.chain().focus().toggleCode().run())}
+          {btn(state?.codeBlock, trK("Codeblock"), <SquareCode size={16} />, () => toggleCodeBlock(editor))}
+          {btn(state?.link, state?.link ? trK("Link bearbeiten") : trK("Link einfügen"), <Link2 size={16} />, link.start)}
         </div>
         <div className="flex shrink-0 items-center gap-2">{footer}</div>
       </div>
       {suggestions.length > 0 && (
-        <ul role="listbox" aria-label="Person erwähnen" className="absolute top-full left-0 z-20 mt-1 w-64 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)] shadow-xl">
+        <ul role="listbox" aria-label={trK("Person erwähnen")} className="absolute top-full left-0 z-20 mt-1 w-64 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)] shadow-xl">
           {suggestions.map((m, i) => (
             <li key={m.id} role="option" aria-selected={i === active}>
               <button

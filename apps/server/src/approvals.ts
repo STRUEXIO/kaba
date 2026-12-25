@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /**
  * 0.80: Feldtyp „Freigabe“ – Entscheidungen, Prüfung der Einstellungen, Verfall bei Änderungen.
  * Regeln und Texte in `packages/shared/src/approval.ts` (gleich für Browser und Server).
@@ -22,31 +23,31 @@ type Q = Tx | typeof db;
 export async function fieldConfigProblem(q: Q, boardId: string, type: string, config: FieldConfig | null | undefined, selfId?: string): Promise<string | null> {
   // 0.82: Formel – nur Zahlenfelder dieses Boards, keine Kreise
   if (config?.formula) {
-    if (type !== 'formula') return 'Eine Formel gibt es nur für berechnete Felder.';
+    if (type !== 'formula') return trK("Eine Formel gibt es nur für berechnete Felder.");
     const { formulaRefs, formulaCycle, isNumeric } = await import('@kaba/shared');
     const all = await q.select().from(schema.customField).where(eq(schema.customField.boardId, boardId));
     for (const r of formulaRefs(config.formula.expr)) {
       const f = all.find((x) => x.id === r);
-      if (!f || !isNumeric(f.type)) return 'Die Formel verweist auf ein Feld, das es nicht (mehr) gibt oder das keine Zahl ist.';
+      if (!f || !isNumeric(f.type)) return trK("Die Formel verweist auf ein Feld, das es nicht (mehr) gibt oder das keine Zahl ist.");
     }
-    if (selfId && formulaCycle(all.map((f) => (f.id === selfId ? { ...f, config: config } : { ...f, config: f.config ?? null })), selfId, config.formula.expr)) return 'Die Formel hängt (über andere Formeln) von sich selbst ab.';
-  } else if (type === 'formula' && config !== undefined && config !== null) return 'Ein berechnetes Feld braucht eine Formel.';
+    if (selfId && formulaCycle(all.map((f) => (f.id === selfId ? { ...f, config: config } : { ...f, config: f.config ?? null })), selfId, config.formula.expr)) return trK("Die Formel hängt (über andere Formeln) von sich selbst ab.");
+  } else if (type === 'formula' && config !== undefined && config !== null) return trK("Ein berechnetes Feld braucht eine Formel.");
   const a = config?.approval;
   if (!a) return null;
-  if (type !== 'approval') return 'Freigabe-Einstellungen gibt es nur für Freigabefelder.';
+  if (type !== 'approval') return trK("Freigabe-Einstellungen gibt es nur für Freigabefelder.");
   const fields = await q.select({ id: schema.customField.id, type: schema.customField.type }).from(schema.customField).where(eq(schema.customField.boardId, boardId));
   const byId = new Map(fields.map((f) => [f.id, f.type]));
   if (a.second) {
     const t = byId.get(a.second.fieldId);
-    if (t !== 'number' && t !== 'currency') return 'Die Zweitfreigabe braucht ein Zahl- oder Betragsfeld dieses Boards.';
+    if (t !== 'number' && t !== 'currency') return trK("Die Zweitfreigabe braucht ein Zahl- oder Betragsfeld dieses Boards.");
   }
-  for (const id of a.resetFields) if (!byId.has(id) || id === selfId) return 'Ein Feld für den Verfall gibt es nicht (mehr).';
+  for (const id of a.resetFields) if (!byId.has(id) || id === selfId) return trK("Ein Feld für den Verfall gibt es nicht (mehr).");
   if (a.approvers.users.length) {
     const ok = await q
       .select({ id: schema.boardAccess.userId })
       .from(schema.boardAccess)
       .where(and(eq(schema.boardAccess.boardId, boardId), inArray(schema.boardAccess.userId, a.approvers.users)));
-    if (ok.length !== new Set(a.approvers.users).size) return 'Eine freigebende Person ist nicht im Board.';
+    if (ok.length !== new Set(a.approvers.users).size) return trK("Eine freigebende Person ist nicht im Board.");
   }
   if (a.approvers.groups.length) {
     const ok = await q
@@ -54,7 +55,7 @@ export async function fieldConfigProblem(q: Q, boardId: string, type: string, co
       .from(schema.teamGroup)
       .innerJoin(schema.board, and(eq(schema.board.id, boardId), eq(schema.board.teamId, schema.teamGroup.teamId)))
       .where(inArray(schema.teamGroup.id, a.approvers.groups));
-    if (ok.length !== new Set(a.approvers.groups).size) return 'Eine Gruppe gehört nicht zum Team des Boards.';
+    if (ok.length !== new Set(a.approvers.groups).size) return trK("Eine Gruppe gehört nicht zum Team des Boards.");
   }
   return null;
 }
@@ -71,12 +72,12 @@ export class ApprovalError extends Error {
 /** Entscheidung an einer Karte (Karte ist gesperrt) – schreibt Wert und Verlauf; `emitCard` macht die Route */
 export async function decide(tx: Tx, input: { cardId: string; fieldId: string; decision: ApprovalDecision; reason?: string | null; userId: string; role: string }): Promise<void> {
   const [card] = await tx.select().from(schema.card).where(eq(schema.card.id, input.cardId)).for('update');
-  if (!card) throw new ApprovalError('Karte nicht gefunden.', 422);
+  if (!card) throw new ApprovalError(trK("Karte nicht gefunden."), 422);
   const [f] = await tx
     .select()
     .from(schema.customField)
     .where(and(eq(schema.customField.id, input.fieldId), eq(schema.customField.boardId, card.boardId)));
-  if (!f || f.type !== 'approval') throw new ApprovalError('Das ist kein Freigabefeld dieses Boards.', 422);
+  if (!f || f.type !== 'approval') throw new ApprovalError(trK("Das ist kein Freigabefeld dieses Boards."), 422);
   const cfg = approvalConfig(f.config);
   const custom = (card.custom ?? {}) as Record<string, unknown>;
   const assignees = (await tx.select({ id: schema.cardAssignee.userId }).from(schema.cardAssignee).where(eq(schema.cardAssignee.cardId, card.id))).map((a) => a.id);
@@ -92,7 +93,7 @@ export async function decide(tx: Tx, input: { cardId: string; fieldId: string; d
   const cardInfo = { createdBy: card.createdBy, assigneeIds: assignees, custom };
   const problem = approvalProblem(cfg, custom[f.id], input.decision, actor, cardInfo);
   if (problem) throw new ApprovalError(problem, input.decision === 'reset' ? 403 : 422);
-  if (input.decision === 'reject' && (input.reason ?? '').trim().length < 3) throw new ApprovalError('Bitte begründe die Ablehnung (mindestens 3 Zeichen).', 422);
+  if (input.decision === 'reject' && (input.reason ?? '').trim().length < 3) throw new ApprovalError(trK("Bitte begründe die Ablehnung (mindestens 3 Zeichen)."), 422);
   const before = custom[f.id] ?? null;
   const next = decideApproval(cfg, before, input.decision, input.userId, new Date().toISOString(), cardInfo, input.reason);
   await writeValue(tx, card.id, f.id, next);
@@ -129,7 +130,7 @@ export async function expireApprovals(tx: Tx, cardId: string, boardId: string, b
     .where(and(eq(schema.customField.boardId, boardId), eq(schema.customField.type, 'approval'), inArray(schema.customField.id, ids)));
   if (!fields.length) return null;
   const all = await tx.select({ id: schema.customField.id, name: schema.customField.name }).from(schema.customField).where(eq(schema.customField.boardId, boardId));
-  const nameOf = (id: string) => all.find((f) => f.id === id)?.name ?? 'ein Feld';
+  const nameOf = (id: string) => all.find((f) => f.id === id)?.name ?? trK("ein Feld");
   const own = (s: AutomationFactsSnapshot) =>
     s.files
       .filter((f) => !f.c)
@@ -143,7 +144,7 @@ export async function expireApprovals(tx: Tx, cardId: string, boardId: string, b
     if (stable(before.custom[f.id]) !== stable(now.custom[f.id])) continue;
     const cfg = approvalConfig(f.config);
     const changed = approvalResetFields(cfg).filter((id) => stable(before.custom[id]) !== stable(now.custom[id]));
-    const why = changed.length ? `„${nameOf(changed[0]!)}“ geändert wurde` : cfg.resetFiles && filesChanged ? 'sich die Dateien der Karte geändert haben' : null;
+    const why = changed.length ? trK("„{0}“ geändert wurde", nameOf(changed[0]!)) : cfg.resetFiles && filesChanged ? trK("sich die Dateien der Karte geändert haben") : null;
     if (!why) continue;
     custom ??= { ...now.custom };
     const from = custom[f.id];

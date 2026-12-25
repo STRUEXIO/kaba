@@ -8,6 +8,8 @@
 
 Das Beispiel zeigt den Website-Relaunch einer fiktiven Bäckerei.
 
+[Sprache für Web, App und Benachrichtigungen einstellen](docs/languages.md#deutsch)
+
 ## Von der Anfrage zur fertigen Aufgabe
 
 1. **Anfragen sammeln.** Verknüpfe ein Formular mit einem Board, ordne Antworten den Feldern zu und wähle eine Zielspalte.
@@ -21,7 +23,7 @@ Das Beispiel zeigt den Website-Relaunch einer fiktiven Bäckerei.
 
 ## Lokal starten
 
-Im entpackten Release-Verzeichnis benötigst du Docker Compose v2, OpenSSL und eine POSIX-Shell. Die Compose-Datei verweist auf `ghcr.io/struexio/kaba:0.108.3`.
+Im entpackten Release-Verzeichnis benötigst du Docker Compose v2, OpenSSL und eine POSIX-Shell. Die Compose-Datei verweist auf `ghcr.io/struexio/kaba:0.109.0`.
 
     sh tools/init-env.sh
     docker compose up -d

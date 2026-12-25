@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { HTTPException } from 'hono/http-exception';
@@ -31,11 +32,11 @@ export async function viewsFor(boardId: string, userId: string): Promise<SavedVi
 /** Geteilte Ansichten ändern dürfen Bearbeiter, eigene nur die Person selbst */
 async function loadForWrite(id: string, userId: string) {
   const [v] = await db.select().from(schema.savedView).where(eq(schema.savedView.id, id));
-  if (!v) throw new HTTPException(404, { message: 'Ansicht nicht gefunden' });
+  if (!v) throw new HTTPException(404, { message: trK("Ansicht nicht gefunden") });
   if (v.ownerId === null) await assertBoard(v.boardId, userId, 'editor');
   else {
     await assertBoard(v.boardId, userId, 'viewer');
-    if (v.ownerId !== userId) throw new HTTPException(404, { message: 'Ansicht nicht gefunden' });
+    if (v.ownerId !== userId) throw new HTTPException(404, { message: trK("Ansicht nicht gefunden") });
   }
   return v;
 }

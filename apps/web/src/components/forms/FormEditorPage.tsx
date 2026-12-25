@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Eye, Loader2, Monitor, Rocket, Smartphone } from 'lucide-react';
@@ -29,10 +30,10 @@ import { CommentHtml } from '../card/CommentEditor';
 type Tab = 'inhalt' | 'regeln' | 'karte' | 'zugang';
 /** Bereich, Beschriftung, kurze Beschriftung am Handy */
 const TABS: [Tab, string, string][] = [
-  ['inhalt', 'Inhalt', 'Inhalt'],
-  ['regeln', 'Regeln', 'Regeln'],
-  ['karte', 'Kartenanlage', 'Karte'],
-  ['zugang', 'Zugang & Abschluss', 'Zugang'],
+  ['inhalt', trK("Inhalt"), trK("Inhalt")],
+  ['regeln', trK("Regeln"), trK("Regeln")],
+  ['karte', trK("Kartenanlage"), trK("Karte")],
+  ['zugang', trK("Zugang & Abschluss"), trK("Zugang")],
 ];
 
 /** Formulareditor: Entwurf bearbeiten, Vorschau mit Ergebnisprüfung, veröffentlichen (U01–U03, V01) */
@@ -76,7 +77,7 @@ export function FormEditorPage({ boardId, formId: id }: { boardId: string; formI
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail]);
   useEffect(() => {
-    document.title = `${detail?.title ?? 'Formular'} – KaBa`;
+    document.title = `${detail?.title ?? trK("Formular")} – KaBa`;
   }, [detail?.title]);
 
   const flush = useCallback(() => saver.flush(), [saver]);
@@ -87,19 +88,19 @@ export function FormEditorPage({ boardId, formId: id }: { boardId: string; formI
   const failed = saveState.kind === 'failed' ? saveState.reason : null;
   const saveText =
     saveState.kind === 'saving'
-      ? 'Speichere …'
+      ? trK("Speichere …")
       : failed === 'conflict'
-        ? 'An anderer Stelle geändert – deine Änderungen sind noch nicht gespeichert'
+        ? trK("An anderer Stelle geändert – deine Änderungen sind noch nicht gespeichert")
         : failed === 'offline'
-          ? 'Nicht gespeichert – keine Verbindung, wir versuchen es weiter'
+          ? trK("Nicht gespeichert – keine Verbindung, wir versuchen es weiter")
           : failed
-            ? 'Nicht gespeichert'
+            ? trK("Nicht gespeichert")
             : saver.dirty
-              ? 'Ungespeichert'
-              : 'Entwurf gespeichert';
+              ? trK("Ungespeichert")
+              : trK("Entwurf gespeichert");
 
   if (error) return <p className="p-6 text-sm">{(error as Error).message}</p>;
-  if (!detail || !def) return <p className="p-6 text-sm text-[var(--ink-soft)]">Lade …</p>;
+  if (!detail || !def) return <p className="p-6 text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>;
   const structure = checkFormStructure(def);
   const blocking = structure.filter((i) => i.blocking).length;
 
@@ -107,7 +108,7 @@ export function FormEditorPage({ boardId, formId: id }: { boardId: string; formI
     <div className="flex min-h-full flex-col bg-[var(--surface)]">
       <header className="pt-safe sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--panel)]">
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
-          <button type="button" className="inline-flex size-10 items-center justify-center rounded-md hover:bg-black/5 dark:hover:bg-white/10" aria-label="Zurück zum Board" onClick={() => navigate(`/b/${boardId}?formulare=1`)}>
+          <button type="button" className="inline-flex size-10 items-center justify-center rounded-md hover:bg-black/5 dark:hover:bg-white/10" aria-label={trK("Zurück zum Board")} onClick={() => navigate(`/b/${boardId}?formulare=1`)}>
             <ArrowLeft size={20} />
           </button>
           <div className="min-w-0 flex-1 basis-0">
@@ -115,7 +116,7 @@ export function FormEditorPage({ boardId, formId: id }: { boardId: string; formI
               className="w-full truncate rounded-md bg-transparent px-1 text-base font-semibold outline-none focus:bg-black/5 dark:focus:bg-white/10"
               value={def.title}
               maxLength={200}
-              aria-label="Titel des Formulars"
+              aria-label={trK("Titel des Formulars")}
               onChange={(e) => change({ ...def, title: e.target.value })}
             />
             <p className="flex flex-wrap items-center gap-x-2 px-1 text-xs text-[var(--ink-soft)]">
@@ -123,18 +124,18 @@ export function FormEditorPage({ boardId, formId: id }: { boardId: string; formI
                 {STATUS_TEXT[detail.status]}
                 {detail.activeVersion ? ` · Version ${detail.activeVersion}` : ''}
               </span>
-              {detail.repairIssues.length > 0 && <span className="rounded bg-rose-100 px-1 text-rose-900 dark:bg-rose-900 dark:text-rose-100">Reparatur nötig</span>}
-              {detail.activeVersion && detail.hasDraftChanges && <span>Änderungen noch nicht veröffentlicht</span>}
+              {detail.repairIssues.length > 0 && <span className="rounded bg-rose-100 px-1 text-rose-900 dark:bg-rose-900 dark:text-rose-100">{trK("Reparatur nötig")}</span>}
+              {detail.activeVersion && detail.hasDraftChanges && <span>{trK("Änderungen noch nicht veröffentlicht")}</span>}
               <span aria-live="polite">{saveText}</span>
               {failed === 'conflict' && (
                 <>
                   <button className="min-h-10 underline" onClick={() => void saver.overwrite(conflictRev.current ?? saver.revision)}>
-                    Meine Fassung speichern
+                    {trK("Meine Fassung speichern")}
                   </button>
                   <button
                     className="min-h-10 underline"
                     onClick={() => {
-                      if (!window.confirm('Die andere Fassung laden? Deine ungespeicherten Änderungen gehen dabei verloren.')) return;
+                      if (!window.confirm(trK("Die andere Fassung laden? Deine ungespeicherten Änderungen gehen dabei verloren."))) return;
                       void refetch().then((r) => {
                         if (!r.data) return;
                         setDef(r.data.draft);
@@ -142,14 +143,14 @@ export function FormEditorPage({ boardId, formId: id }: { boardId: string; formI
                       });
                     }}
                   >
-                    Andere Fassung laden …
+                    {trK("Andere Fassung laden …")}
                   </button>
                 </>
               )}
             </p>
           </div>
-          <Button onClick={() => setPreview(true)} className="max-sm:size-11 max-sm:px-0" aria-label="Vorschau">
-            <Eye size={16} aria-hidden /> <span className="max-sm:hidden">Vorschau</span>
+          <Button onClick={() => setPreview(true)} className="max-sm:size-11 max-sm:px-0" aria-label={trK("Vorschau")}>
+            <Eye size={16} aria-hidden /> <span className="max-sm:hidden">{trK("Vorschau")}</span>
           </Button>
           <Button
             variant="primary"
@@ -158,15 +159,15 @@ export function FormEditorPage({ boardId, formId: id }: { boardId: string; formI
               setPublish(true);
             }}
           >
-            <Rocket size={16} className="max-sm:hidden" aria-hidden /> Veröffentlichen
+            <Rocket size={16} className="max-sm:hidden" aria-hidden /> {trK("Veröffentlichen")}
           </Button>
         </div>
         {detail.repairIssues.length > 0 && (
           <div role="alert" className="mx-3 mb-2 rounded-lg bg-rose-50 p-2.5 text-sm text-rose-900 sm:mx-4 dark:bg-rose-950 dark:text-rose-100">
-            <strong>Das Formular nimmt keine Einsendungen an:</strong> {detail.repairIssues.join(' ')} Passe die Kartenanlage an und veröffentliche neu.
+            <strong>{trK("Das Formular nimmt keine Einsendungen an:")}</strong> {detail.repairIssues.join(' ')} {trK("Passe die Kartenanlage an und veröffentliche neu.")}
           </div>
         )}
-        <div role="tablist" aria-label="Bereiche des Editors" className="flex gap-1 overflow-x-auto px-3 sm:px-4">
+        <div role="tablist" aria-label={trK("Bereiche des Editors")} className="flex gap-1 overflow-x-auto px-3 sm:px-4">
           {TABS.map(([t, l, short]) => (
             <button
               key={t}
@@ -190,12 +191,12 @@ export function FormEditorPage({ boardId, formId: id }: { boardId: string; formI
         {tab === 'inhalt' && (
           <div className="flex flex-col gap-3">
             <label className="flex flex-col gap-1 text-sm font-medium">
-              Einleitung
+              {trK("Einleitung")}
               <textarea
                 className="min-h-16 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2 text-base font-normal sm:text-sm"
                 maxLength={4000}
                 value={def.intro}
-                placeholder="Kurzer Einführungstext über dem Formular"
+                placeholder={trK("Kurzer Einführungstext über dem Formular")}
                 onChange={(e) => change({ ...def, intro: e.target.value })}
               />
             </label>
@@ -230,7 +231,7 @@ export function FormEditorPage({ boardId, formId: id }: { boardId: string; formI
         {version && (
           <div className="p-4">
             <Summary def={publicDefinition(version.definition)} ev={evaluateForm(version.definition, {})} uploads={[]} />
-            <p className="mt-3 text-xs text-[var(--ink-soft)]">Die Übersicht zeigt die Fragen ohne Antworten. Bedingte Fragen erscheinen nur, wenn ihre Bedingung erfüllt ist.</p>
+            <p className="mt-3 text-xs text-[var(--ink-soft)]">{trK("Die Übersicht zeigt die Fragen ohne Antworten. Bedingte Fragen erscheinen nur, wenn ihre Bedingung erfüllt ist.")}</p>
           </div>
         )}
       </Sheet>
@@ -260,13 +261,13 @@ function PreviewSheet({ open, onClose, def, formIdValue, onSaveTest }: { open: b
     }
   };
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Vorschau" side="wide" bare>
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Vorschau")} side="wide" bare>
       <div className="pt-safe flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-3 py-2">
-        <h2 className="flex-1 text-base font-semibold">Vorschau</h2>
-        <div role="group" aria-label="Gerät" className="hidden rounded-lg bg-black/[0.04] p-0.5 sm:inline-flex dark:bg-white/5">
+        <h2 className="flex-1 text-base font-semibold">{trK("Vorschau")}</h2>
+        <div role="group" aria-label={trK("Gerät")} className="hidden rounded-lg bg-black/[0.04] p-0.5 sm:inline-flex dark:bg-white/5">
           {(['desktop', 'mobile'] as const).map((d) => (
             <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={cx('inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm', device === d ? 'bg-[var(--panel)] font-medium shadow-sm' : 'text-[var(--ink-soft)]')}>
-              {d === 'desktop' ? <Monitor size={15} /> : <Smartphone size={15} />} {d === 'desktop' ? 'Desktop' : 'Handy'}
+              {d === 'desktop' ? <Monitor size={15} /> : <Smartphone size={15} />} {d === 'desktop' ? 'Desktop' : trK("Handy")}
             </button>
           ))}
         </div>
@@ -279,13 +280,13 @@ function PreviewSheet({ open, onClose, def, formIdValue, onSaveTest }: { open: b
             setKey((k) => k + 1);
           }}
         >
-          Zurücksetzen
+          {trK("Zurücksetzen")}
         </Button>
         <Button size="sm" variant="primary" onClick={() => void check()} disabled={busy}>
-          {busy && <Loader2 size={14} className="animate-spin" />} Ergebnis prüfen
+          {busy && <Loader2 size={14} className="animate-spin" />} {trK("Ergebnis prüfen")}
         </Button>
         <Button size="sm" variant="ghost" onClick={onClose}>
-          Schließen
+          {trK("Schließen")}
         </Button>
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_24rem] lg:overflow-hidden">
@@ -313,14 +314,14 @@ function PreviewSheet({ open, onClose, def, formIdValue, onSaveTest }: { open: b
                 url: () => null,
               }}
               preview
-              submitLabel="Ergebnis prüfen"
+              submitLabel={trK("Ergebnis prüfen")}
               onSubmit={check}
             />
           </div>
         </div>
-        <aside aria-label="Ergebnis" className="flex flex-col gap-3 border-t border-[var(--line)] p-4 lg:overflow-y-auto lg:border-t-0 lg:border-l">
-          <h3 className="text-sm font-semibold">Ergebnis prüfen</h3>
-          {!sim && <p className="text-sm text-[var(--ink-soft)]">Fülle das Formular aus und wähle „Ergebnis prüfen“. Es wird keine Karte angelegt und nichts verschickt.</p>}
+        <aside aria-label={trK("Ergebnis")} className="flex flex-col gap-3 border-t border-[var(--line)] p-4 lg:overflow-y-auto lg:border-t-0 lg:border-l">
+          <h3 className="text-sm font-semibold">{trK("Ergebnis prüfen")}</h3>
+          {!sim && <p className="text-sm text-[var(--ink-soft)]">{trK("Fülle das Formular aus und wähle „Ergebnis prüfen“. Es wird keine Karte angelegt und nichts verschickt.")}</p>}
           {sim && (
             <>
               {sim.card.errors.length > 0 && (
@@ -332,18 +333,18 @@ function PreviewSheet({ open, onClose, def, formIdValue, onSaveTest }: { open: b
               )}
               {sim.issues.filter((i) => !/Datei/.test(i.message)).length > 0 && (
                 <p className="rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-                  {sim.issues.length === 1 ? 'Eine Angabe fehlt oder ist ungültig' : `${sim.issues.length} Angaben fehlen oder sind ungültig`} – so würde das Formular nicht angenommen.
+                  {sim.issues.length === 1 ? trK("Eine Angabe fehlt oder ist ungültig") : trK("{0} Angaben fehlen oder sind ungültig", sim.issues.length)} {trK("– so würde das Formular nicht angenommen.")}
                 </p>
               )}
               <dl className="flex flex-col gap-2 text-sm">
-                <Out label="Spalte" value={sim.card.column ?? '–'} origin={sim.card.origins.column} />
-                <Out label="Regel" value={sim.card.route ?? 'Keine – Standardfall'} />
-                <Out label="Titel" value={sim.card.title || '–'} origin={sim.card.origins.title} />
+                <Out label={trK("Spalte")} value={sim.card.column ?? '–'} origin={sim.card.origins.column} />
+                <Out label={trK("Regel")} value={sim.card.route ?? trK("Keine – Standardfall")} />
+                <Out label={trK("Titel")} value={sim.card.title || '–'} origin={sim.card.origins.title} />
                 <Out label="Labels" value={sim.card.labels.join(', ') || '–'} origin={sim.card.origins.labels} />
-                <Out label="Priorität" value={['Keine', 'Niedrig', 'Mittel', 'Hoch', 'Dringend'][sim.card.priority]!} origin={sim.card.origins.priority} />
-                <Out label="Zuständig" value={sim.card.assignees.join(', ') || '–'} origin={sim.card.origins.assignees} />
-                {sim.card.start && <Out label="Beginn" value={sim.card.start} origin={sim.card.origins.start} />}
-                <Out label="Fällig" value={sim.card.due ?? '–'} origin={sim.card.origins.due} />
+                <Out label={trK("Priorität")} value={[trK("Keine"), trK("Niedrig"), trK("Mittel"), trK("Hoch"), trK("Dringend")][sim.card.priority]!} origin={sim.card.origins.priority} />
+                <Out label={trK("Zuständig")} value={sim.card.assignees.join(', ') || '–'} origin={sim.card.origins.assignees} />
+                {sim.card.start && <Out label={trK("Beginn")} value={sim.card.start} origin={sim.card.origins.start} />}
+                <Out label={trK("Fällig")} value={sim.card.due ?? '–'} origin={sim.card.origins.due} />
                 {sim.card.fields.map((f) => (
                   <Out key={f.name} label={f.name} value={f.value} />
                 ))}
@@ -355,7 +356,7 @@ function PreviewSheet({ open, onClose, def, formIdValue, onSaveTest }: { open: b
               ))}
               {sim.card.description && (
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-medium">Beschreibung</summary>
+                  <summary className="cursor-pointer font-medium">{trK("Beschreibung")}</summary>
                   <div className="mt-1 rounded-lg bg-[var(--column)] p-2 text-sm [&_p]:mb-1 [&_ul]:list-disc [&_ul]:pl-5">
                     <CommentHtml html={sim.card.description} members={[]} />
                   </div>
@@ -364,17 +365,17 @@ function PreviewSheet({ open, onClose, def, formIdValue, onSaveTest }: { open: b
               <Button
                 size="sm"
                 onClick={() => {
-                  const name = window.prompt('Name des Testfalls', sim.card.route ? `Weg „${sim.card.route}“` : 'Standardfall');
+                  const name = window.prompt(trK("Name des Testfalls"), sim.card.route ? trK("Weg „{0}“", sim.card.route) : trK("Standardfall"));
                   if (!name) return;
                   // Dateiantworten in Testfällen weglassen (keine echten Uploads)
                   const clean: FormAnswers = {};
                   for (const [k, v] of Object.entries(answers)) if (!(Array.isArray(v) && v.some((x) => typeof x === 'string' && x.startsWith('vorschau-')))) clean[k] = v;
                   onSaveTest(name.slice(0, 80), clean);
-                  toast.info('Testfall gespeichert. Er wird vor jeder Veröffentlichung geprüft.');
+                  toast.info(trK("Testfall gespeichert. Er wird vor jeder Veröffentlichung geprüft."));
                 }}
                 disabled={sim.card.errors.length > 0}
               >
-                Als Testfall speichern
+                {trK("Als Testfall speichern")}
               </Button>
             </>
           )}
@@ -390,7 +391,7 @@ function Out({ label, value, origin }: { label: string; value: string; origin?: 
       <dt className="text-[var(--ink-soft)]">{label}</dt>
       <dd className="[overflow-wrap:anywhere]">
         {value}
-        {origin && <span className="block text-xs text-[var(--ink-soft)]">aus: {origin}</span>}
+        {origin && <span className="block text-xs text-[var(--ink-soft)]"> {trK("aus:")} {origin === 'Vorlage' || origin === 'Formular' ? trK(origin) : origin.replace(/^Antwort „/, trK("Antwort") + ' „').replace(/^Regel „/, trK("Regel") + ' „')}</span>}
       </dd>
     </div>
   );
@@ -411,12 +412,12 @@ function PublishDialog({ open, onClose, detail, revision, onDone, onOpenPreview 
   const blocking = issues?.filter((i) => i.blocking) ?? [];
   const hints = issues?.filter((i) => !i.blocking) ?? [];
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Veröffentlichen" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Veröffentlichen")} side="center">
       <div className="flex flex-col gap-3 p-4 text-sm">
-        {!issues && <p className="text-[var(--ink-soft)]">Prüfe das Formular …</p>}
+        {!issues && <p className="text-[var(--ink-soft)]">{trK("Prüfe das Formular …")}</p>}
         {blocking.length > 0 && (
           <>
-            <p className="font-semibold">Vorher noch erledigen:</p>
+            <p className="font-semibold">{trK("Vorher noch erledigen:")}</p>
             <ul className="flex flex-col gap-1.5">
               {blocking.map((i, k) => (
                 <li key={k} className="flex gap-2">
@@ -426,7 +427,7 @@ function PublishDialog({ open, onClose, detail, revision, onDone, onOpenPreview 
             </ul>
             {blocking.some((i) => i.where === 'tests') && (
               <Button onClick={onOpenPreview} className="self-start">
-                Vorschau öffnen
+                {trK("Vorschau öffnen")}
               </Button>
             )}
           </>
@@ -434,24 +435,24 @@ function PublishDialog({ open, onClose, detail, revision, onDone, onOpenPreview 
         {issues && !blocking.length && (
           <>
             <p className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 size={16} aria-hidden /> Alles bereit.
+              <CheckCircle2 size={16} aria-hidden /> {trK("Alles bereit.")}
             </p>
             <div className="rounded-lg bg-[var(--column)] p-3">
-              <p className="mb-1 font-medium">Für Ausfüllende sichtbar</p>
-              <p>Titel, Einleitung, Fragen, Hilfetexte, Antwortmöglichkeiten und die Bedingungen, wann eine Frage erscheint.</p>
-              <p className="mt-2 mb-1 font-medium">Nicht sichtbar</p>
-              <p>Board, Zielspalten, Labels, Zuständige, Zuordnungsregeln und Testfälle.</p>
+              <p className="mb-1 font-medium">{trK("Für Ausfüllende sichtbar")}</p>
+              <p>{trK("Titel, Einleitung, Fragen, Hilfetexte, Antwortmöglichkeiten und die Bedingungen, wann eine Frage erscheint.")}</p>
+              <p className="mt-2 mb-1 font-medium">{trK("Nicht sichtbar")}</p>
+              <p>{trK("Board, Zielspalten, Labels, Zuständige, Zuordnungsregeln und Testfälle.")}</p>
             </div>
             {hints.map((h, k) => (
               <p key={k} className="text-xs text-[var(--ink-soft)]">
-                Hinweis: {h.message}
+                {trK("Hinweis:")} {h.message}
               </p>
             ))}
-            {detail.activeVersion && <p>Begonnene Einsendungen der bisherigen Version können noch abgeschlossen werden. Der Link bleibt gleich.</p>}
+            {detail.activeVersion && <p>{trK("Begonnene Einsendungen der bisherigen Version können noch abgeschlossen werden. Der Link bleibt gleich.")}</p>}
           </>
         )}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Abbrechen</Button>
+          <Button onClick={onClose}>{trK("Abbrechen")}</Button>
           <Button
             variant="primary"
             disabled={!issues || blocking.length > 0 || busy}
@@ -459,7 +460,7 @@ function PublishDialog({ open, onClose, detail, revision, onDone, onOpenPreview 
               setBusy(true);
               try {
                 await api.post(`/api/forms/${detail.id}/publish`, { revision });
-                toast.info('Veröffentlicht.');
+                toast.info(trK("Veröffentlicht."));
                 onDone();
                 onClose();
               } catch (e) {
@@ -471,7 +472,7 @@ function PublishDialog({ open, onClose, detail, revision, onDone, onOpenPreview 
               }
             }}
           >
-            {detail.activeVersion ? `Version ${detail.activeVersion + 1} veröffentlichen` : 'Veröffentlichen'}
+            {detail.activeVersion ? trK("Version {0} veröffentlichen", detail.activeVersion + 1) : trK("Veröffentlichen")}
           </Button>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import type { AutomationAction, AutomationCondition, AutomationTrigger, ConditionGroup } from './automation.js';
 import type { FieldConfig, FieldOption, FieldType, ColumnColor, ColumnGate, LabelColor, Recurrence } from './types.js';
 import { EMPTY_TEMPLATE, TEMPLATE_CATALOG, type BuiltinTemplate, type TemplateCategory } from './templateCatalog.js';
@@ -210,29 +211,29 @@ export function governedFlow(d: BoardTemplateData): string[] {
   let override = false;
   for (const c of d.columns) {
     if (c.entryGate) {
-      out.push(`Nach „${c.title}“ nur, wenn: ${c.entryGate.message?.trim() || 'die Bedingungen der Spalte erfüllt sind.'}`);
+      out.push(trK("Nach „{0}“ nur, wenn: {1}", c.title, c.entryGate.message?.trim() || trK("die Bedingungen der Spalte erfüllt sind.")));
       override ||= c.entryGate.ownerOverride;
     }
     if (c.exitGate) {
-      out.push(`Aus „${c.title}“ heraus nur, wenn: ${c.exitGate.message?.trim() || 'die Bedingungen der Spalte erfüllt sind.'}`);
+      out.push(trK("Aus „{0}“ heraus nur, wenn: {1}", c.title, c.exitGate.message?.trim() || trK("die Bedingungen der Spalte erfüllt sind.")));
       override ||= c.exitGate.ownerOverride;
     }
     if (c.entryAsk?.fieldIds.length) {
       const names = c.entryAsk.fieldIds.map(fieldName).map((n) => `„${n}“`).join(', ');
-      out.push(`Beim Verschieben nach „${c.title}“ fragt KaBa nach ${names}${c.entryAsk.required.length ? ' (Pflicht)' : ''}.`);
+      out.push(trK("Beim Verschieben nach „{0}“ fragt KaBa nach {1}{2}.", c.title, names, c.entryAsk.required.length ? (" " + trK("(Pflicht)")) : ''));
     }
-    if (c.locked) out.push(`„${c.title}“ ist schreibgeschützt – Karten dort lassen sich nur noch kommentieren.`);
+    if (c.locked) out.push(trK("„{0}“ ist schreibgeschützt – Karten dort lassen sich nur noch kommentieren.", c.title));
   }
   for (const f of fields) {
     const a = f.config?.approval;
     if (f.type === 'approval' && a) {
-      const who = [a.notCreator ? 'nicht durch die Person, die die Karte angelegt hat' : '', a.notAssignee ? 'nicht durch Zuständige' : ''].filter(Boolean).join(' und ');
-      const second = a.second ? `; über ${a.second.above.toLocaleString('de-DE')} in „${fieldName(a.second.fieldId)}“ zwei Personen` : '';
-      const reset = a.resetFields.length || a.resetFiles ? `; verfällt, wenn sich ${[...a.resetFields.map((r) => `„${fieldName(r)}“`), ...(a.resetFiles ? ['Dateien'] : [])].join(', ')} danach ändern` : '';
-      out.push(`Freigabe „${f.name}“: ${who || 'durch alle mit Bearbeitungsrecht'}${second}${reset}.`);
+      const who = [a.notCreator ? trK("nicht durch die Person, die die Karte angelegt hat") : '', a.notAssignee ? trK("nicht durch Zuständige") : ''].filter(Boolean).join(trK(" und "));
+      const second = a.second ? trK("; über {0} in „{1}“ zwei Personen", a.second.above.toLocaleString('de-DE'), fieldName(a.second.fieldId)) : '';
+      const reset = a.resetFields.length || a.resetFiles ? trK("; verfällt, wenn sich {0} danach ändern", [...a.resetFields.map((r) => `„${fieldName(r)}“`), ...(a.resetFiles ? [trK("Dateien")] : [])].join(', ')) : '';
+      out.push(trK("Freigabe „{0}“: {1}{2}{3}.", f.name, who || trK("durch alle mit Bearbeitungsrecht"), second, reset));
     }
-    if (f.type === 'sequence' && f.config?.sequence) out.push(`„${f.name}“ wird beim Anlegen fortlaufend vergeben (${f.config.sequence.prefix.replaceAll('{JJJJ}', 'Jahr').replaceAll('{JJ}', 'Jahr')}…) und lässt sich nicht ändern.`);
+    if (f.type === 'sequence' && f.config?.sequence) out.push(trK("„{0}“ wird beim Anlegen fortlaufend vergeben ({1}…) und lässt sich nicht ändern.", f.name, f.config.sequence.prefix.replaceAll('{JJJJ}', trK("Jahr")).replaceAll('{JJ}', trK("Jahr"))));
   }
-  if (out.length && override) out.push('Wer das Board besitzt, kann eine verbindliche Regel im Einzelfall mit Begründung übergehen (steht im Verlauf).');
+  if (out.length && override) out.push(trK("Wer das Board besitzt, kann eine verbindliche Regel im Einzelfall mit Begründung übergehen (steht im Verlauf)."));
   return out;
 }

@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { byPosition } from './position.js';
 import { calendarDate, dueDeadline, localDateKey } from './dates.js';
 import { PRIORITIES, type CardSummary } from './types.js';
@@ -7,11 +8,11 @@ import { PRIORITIES, type CardSummary } from './types.js';
 export type DueFilter = 'overdue' | 'today' | 'week' | 'later' | 'none';
 export const DUE_FILTERS: DueFilter[] = ['overdue', 'today', 'week', 'later', 'none'];
 export const DUE_FILTER_LABEL: Record<DueFilter, string> = {
-  overdue: 'Überfällig',
-  today: 'Heute',
-  week: 'Nächste 7 Tage',
-  later: 'Später',
-  none: 'Ohne Frist',
+  overdue: trK("Überfällig"),
+  today: trK("Heute"),
+  week: trK("Nächste 7 Tage"),
+  later: trK("Später"),
+  none: trK("Ohne Frist"),
 };
 
 /** Innerhalb einer Gruppe gilt „oder“, zwischen Gruppen „und“ */
@@ -32,18 +33,18 @@ export interface BoardFilter {
 
 export type CardSort = 'manual' | 'due' | 'priority' | 'updated' | 'title';
 export const CARD_SORT_LABEL: Record<CardSort, string> = {
-  manual: 'Manuell (Ziehen)',
-  due: 'Frist',
-  priority: 'Priorität',
-  updated: 'Zuletzt geändert',
-  title: 'Titel A–Z',
+  manual: trK("Manuell (Ziehen)"),
+  due: trK("Frist"),
+  priority: trK("Priorität"),
+  updated: trK("Zuletzt geändert"),
+  title: trK("Titel A–Z"),
 };
 
 export type Density = 'compact' | 'standard' | 'visual';
 export const DENSITY_LABEL: Record<Density, string> = {
-  compact: 'Kompakt',
+  compact: trK("Kompakt"),
   standard: 'Standard',
-  visual: 'Visuell',
+  visual: trK("Visuell"),
 };
 
 export type BoardView = 'board' | 'list' | 'table' | 'calendar' | 'timeline' | 'metrics';
@@ -51,9 +52,9 @@ export type BoardView = 'board' | 'list' | 'table' | 'calendar' | 'timeline' | '
 /** Zeilen (Swimlanes) im Board – aus, solange nicht gewählt */
 export type LaneMode = 'owner' | 'priority' | 'label';
 export const LANE_LABEL: Record<LaneMode, string> = {
-  owner: 'Hauptverantwortlich',
-  priority: 'Priorität',
-  label: 'Label',
+  owner: trK("Hauptverantwortlich"),
+  priority: trK("Priorität"),
+  label: trK("Label"),
 };
 
 export type StatusDisplay = 'none' | 'icon' | 'title' | 'both';
@@ -275,39 +276,39 @@ export function filterChips(
   };
   const drop = <T>(list: T[] | undefined, v: T) => list?.filter((x) => x !== v);
 
-  if (f.q?.trim()) out.push({ key: 'q', label: `Suche: „${f.q.trim()}“`, without: withFilter({ q: undefined }) });
+  if (f.q?.trim()) out.push({ key: 'q', label: trK("Suche: „{0}“", f.q.trim()), without: withFilter({ q: undefined }) });
   for (const a of f.assignees ?? [])
     out.push({
       key: `a:${a}`,
-      label: `Zuständig: ${a === 'me' ? 'Ich' : a === 'none' ? 'Niemand' : (names.member(a) ?? 'Ehemaliges Mitglied')}`,
+      label: trK("Zuständig: {0}", a === 'me' ? trK("Ich") : a === 'none' ? trK("Niemand") : (names.member(a) ?? trK("Ehemaliges Mitglied"))),
       without: withFilter({ assignees: drop(f.assignees, a) }),
     });
   for (const l of f.labels ?? [])
     out.push({
       key: `l:${l}`,
-      label: l === 'none' ? 'Ohne Label' : `Label: ${names.label(l) || 'ohne Namen'}`,
+      label: l === 'none' ? trK("Ohne Label") : `Label: ${names.label(l) || trK("ohne Namen")}`,
       without: withFilter({ labels: drop(f.labels, l) }),
     });
-  for (const d of f.due ?? []) out.push({ key: `d:${d}`, label: `Frist: ${DUE_FILTER_LABEL[d]}`, without: withFilter({ due: drop(f.due, d) }) });
+  for (const d of f.due ?? []) out.push({ key: `d:${d}`, label: trK("Frist: {0}", DUE_FILTER_LABEL[d]), without: withFilter({ due: drop(f.due, d) }) });
   for (const p of f.priority ?? [])
     out.push({
       key: `p:${p}`,
-      label: `Priorität: ${PRIORITIES.find((x) => x.value === p)?.label ?? p}`,
+      label: trK("Priorität: {0}", PRIORITIES.find((x) => x.value === p)?.label ?? p),
       without: withFilter({ priority: drop(f.priority, p) }),
     });
-  if (f.blocked) out.push({ key: 'blocked', label: 'Nur blockierte', without: withFilter({ blocked: undefined }) });
+  if (f.blocked) out.push({ key: 'blocked', label: trK("Nur blockierte"), without: withFilter({ blocked: undefined }) });
   if (f.completed)
     out.push({
       key: 'completed',
-      label: f.completed === 'hide' ? 'Erledigte ausgeblendet' : 'Nur erledigte',
+      label: f.completed === 'hide' ? trK("Erledigte ausgeblendet") : trK("Nur erledigte"),
       without: withFilter({ completed: undefined }),
     });
-  if (config.sort !== 'manual') out.push({ key: 'sort', label: `Sortiert: ${CARD_SORT_LABEL[config.sort]}`, without: { ...config, sort: 'manual' } });
+  if (config.sort !== 'manual') out.push({ key: 'sort', label: trK("Sortiert: {0}", CARD_SORT_LABEL[config.sort]), without: { ...config, sort: 'manual' } });
   if (config.lanes) {
     const without: ViewConfig = { ...config };
     delete without.lanes;
     delete without.emptyLanes;
-    out.push({ key: 'lanes', label: `Zeilen: ${LANE_LABEL[config.lanes]}`, without });
+    out.push({ key: 'lanes', label: trK("Zeilen: {0}", LANE_LABEL[config.lanes]), without });
   }
   return out;
 }

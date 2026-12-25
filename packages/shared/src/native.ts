@@ -9,3 +9,5 @@ export * from './branding.js';
 export * from './mobile.js';
 
 export * from './planning.js';
+
+export { parseLanguage, currentLanguage, useLanguageProvider, uiRegion, translateMessage, builtinInLanguage, type KabaLanguage } from './locale.js';

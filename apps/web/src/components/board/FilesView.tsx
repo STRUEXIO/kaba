@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useState } from 'react';
 import { accountPref, setAccountPref } from '../../lib/boardNav';
 import { cx } from '../ui/ui';
@@ -33,14 +34,14 @@ export function FilesView({
     if (!guest) setAccountPref('filesTab', tab);
   }, [tab, guest]);
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'cards', label: 'Kartenanhänge' },
-    { id: 'library', label: 'Bibliothek' },
+    { id: 'cards', label: trK("Kartenanhänge") },
+    { id: 'library', label: trK("Bibliothek") },
     ...(teamId ? [{ id: 'team' as const, label: 'Team' }] : []),
   ];
   return (
     <div className="flex flex-col">
       {!guest && (
-        <div role="tablist" aria-label="Dateien" className="mx-auto flex w-full max-w-6xl gap-1 px-3 pt-2 sm:px-4">
+        <div role="tablist" aria-label={trK("Dateien")} className="mx-auto flex w-full max-w-6xl gap-1 px-3 pt-2 sm:px-4">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -88,11 +89,11 @@ function TeamFiles({ boardId, teamId, onOpenCard }: { boardId: string; teamId: s
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-3 pt-2 pb-10 sm:px-4">
       {member && (
-        <div role="group" aria-label="Team-Dateien" className="flex w-fit flex-wrap rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
+        <div role="group" aria-label={trK("Team-Dateien")} className="flex w-fit flex-wrap rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
           {(
             [
-              ['board', 'Für dieses Board freigegeben'],
-              ['team', 'Ganze Team-Bibliothek'],
+              ['board', trK("Für dieses Board freigegeben")],
+              ['team', trK("Ganze Team-Bibliothek")],
             ] as const
           ).map(([k, label]) => (
             <button

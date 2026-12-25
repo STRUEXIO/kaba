@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useState, useSyncExternalStore } from 'react';
 import { PromptDialog } from '../components/ui/Prompt';
 import { ApiError } from './api';
@@ -47,10 +48,10 @@ export function GateOverrideHost() {
   return (
     <PromptDialog
       open={!!p}
-      title="Spaltenregel übergehen"
-      label="Begründung (steht im Verlauf der Karte)"
-      confirm={busy ? 'Wird verschoben …' : 'Trotzdem verschieben'}
-      hint={p ? `${p.message} Als Besitzer*in darfst du die Regel ausnahmsweise übergehen.` : undefined}
+      title={trK("Spaltenregel übergehen")}
+      label={trK("Begründung (steht im Verlauf der Karte)")}
+      confirm={busy ? trK("Wird verschoben …") : trK("Trotzdem verschieben")}
+      hint={p ? trK("{0} Als Besitzer*in darfst du die Regel ausnahmsweise übergehen.", p.message) : undefined}
       onClose={close}
       onSubmit={(reason) => {
         if (!p || busy || reason.trim().length < 3) return;

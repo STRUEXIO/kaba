@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { planning } from './planning/routes.js';
 import { icalPublic, integrations } from './routes/integrations.js';
 import { sharePublic, shareLinks } from './routes/share.js';
@@ -49,11 +50,14 @@ import { needsSetup, runSetup, SetupError } from './setup.js';
 import { z } from 'zod';
 import { pgCode } from './db/index.js';
 
+import { requestLanguage, languageFor } from './language.js';
+
 export function createApp() {
   const app = new Hono<AppEnv>();
+  app.use('*', (c, next) => requestLanguage.run(languageFor(c.req.raw.headers), next));
   app.use('/api/*', async (c, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && c.req.header('cookie') && !trustedRequestOrigin(c.req.raw.headers)) {
-      return c.json({ error: 'Anfrage von fremder Seite abgelehnt.' }, 403);
+      return c.json({ error: trK("Anfrage von fremder Seite abgelehnt.") }, 403);
     }
     await next();
   });
@@ -99,7 +103,7 @@ export function createApp() {
     if (err instanceof HTTPException) {
       // Zusätzliche Angaben für die Oberfläche (z. B. betroffene Boards) kommen über `cause`
       const details = err.cause && typeof err.cause === 'object' && !(err.cause instanceof Error) ? { details: err.cause } : {};
-      return c.json({ error: err.message || 'Fehler', ...details }, err.status);
+      return c.json({ error: err.message || trK("Fehler"), ...details }, err.status);
     }
     // Prüfbericht 0.63: nachvollziehbar protokollieren – Anfrage-ID, Route, Datenbankcode; die ID auch an den Browser
     const requestId = crypto.randomUUID().slice(0, 8);
@@ -107,7 +111,7 @@ export function createApp() {
     console.error(`[${requestId}] ${c.req.method} ${c.req.path}${code ? ` (DB ${code})` : ''}`, err);
     const transient = code === '40P01' || code === '40001';
     return c.json(
-      { error: transient ? 'Gleichzeitige Änderung – bitte noch einmal versuchen.' : `Interner Fehler (Nr. ${requestId})`, requestId },
+      { error: transient ? trK("Gleichzeitige Änderung – bitte noch einmal versuchen.") : trK("Interner Fehler (Nr. {0})", requestId), requestId },
       transient ? 409 : 500,
     );
   });
@@ -143,7 +147,7 @@ export function createApp() {
   });
   app.post('/api/setup', async (c) => {
     const parsed = setupBody.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) return c.json({ error: 'Bitte alle Felder ausfüllen (Passwort mindestens 8 Zeichen).' }, 400);
+    if (!parsed.success) return c.json({ error: trK("Bitte alle Felder ausfüllen (Passwort mindestens 8 Zeichen).") }, 400);
     const { key, name, email, password } = parsed.data;
     try {
       return await runSetup(key, email, () =>
@@ -157,11 +161,11 @@ export function createApp() {
 
   app.on(['GET', 'POST'], '/api/auth/*', async (c) => {
     // Gäste entstehen nur über /api/share/:token/join; Gastkonten werden nie gelöscht (Zuordnung von Beiträgen)
-    if (/\/api\/auth\/(sign-in\/anonymous|delete-anonymous-user)\b/.test(c.req.path)) return c.json({ error: 'Nicht gefunden' }, 404);
+    if (/\/api\/auth\/(sign-in\/anonymous|delete-anonymous-user)\b/.test(c.req.path)) return c.json({ error: trK("Nicht gefunden") }, 404);
     // Gäste bekommen keine Passkeys und verknüpfen keine Konten (Zugang hängt am Gastlink)
     if (/\/api\/auth\/(passkey\/(?:generate-register-options|verify-registration|delete-passkey|update-passkey)|link-social)\b/.test(c.req.path)) {
       const s = await auth.api.getSession({ headers: c.req.raw.headers });
-      if ((s?.user as { isAnonymous?: boolean } | undefined)?.isAnonymous) return c.json({ error: 'Als Gast ist das nicht möglich.' }, 403);
+      if ((s?.user as { isAnonymous?: boolean } | undefined)?.isAnonymous) return c.json({ error: trK("Als Gast ist das nicht möglich.") }, 403);
     }
     // Für das Rate-Limit von Better Auth die Client-Adresse mitgeben (ohne Reverse-Proxy)
     const incoming = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming;
@@ -222,7 +226,7 @@ export function createApp() {
   app.route('/api', library);
   app.route('/api', mobile);
 
-  app.all('/api/*', (c) => c.json({ error: 'Nicht gefunden' }, 404));
+  app.all('/api/*', (c) => c.json({ error: trK("Nicht gefunden") }, 404));
 
   // Frontend (Vite-Build) ausliefern, SPA-Fallback auf index.html
   const indexFile = path.join(config.publicDir, 'index.html');

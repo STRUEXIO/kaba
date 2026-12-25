@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { entryBrand } from '../branding.js';
 import { registrationNotice } from '../registrationNotice.js';
 import { Hono } from 'hono';
@@ -65,7 +66,7 @@ export async function invitationBoard(token: string): Promise<string | null> {
   return (await findInvitation(token))?.boardId ?? null;
 }
 
-const INVALID = 'Der Einladungslink ist ungültig, abgelaufen oder wurde schon benutzt. Bitte lass dich erneut einladen.';
+const INVALID = trK("Der Einladungslink ist ungültig, abgelaufen oder wurde schon benutzt. Bitte lass dich erneut einladen.");
 
 export const invites = new Hono()
   /** Öffentlich: was steckt hinter dem Link? (für die Annahmeseite) */
@@ -89,11 +90,11 @@ export const invites = new Hono()
     const body = z
       .object({ name: z.string().trim().min(1).max(100), password: z.string().min(8).max(200) })
       .safeParse(await c.req.json().catch(() => null));
-    if (!body.success) return c.json({ error: 'Bitte Name und Passwort (mindestens 8 Zeichen) angeben.' }, 400);
+    if (!body.success) return c.json({ error: trK("Bitte Name und Passwort (mindestens 8 Zeichen) angeben.") }, 400);
     const inv = await findInvitation(c.req.param('token'));
     if (!inv) return c.json({ error: INVALID }, 404);
     const [existing] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, inv.email));
-    if (existing) return c.json({ error: 'Für diese Adresse gibt es schon ein Konto. Melde dich an, um die Einladung anzunehmen.' }, 409);
+    if (existing) return c.json({ error: trK("Für diese Adresse gibt es schon ein Konto. Melde dich an, um die Einladung anzunehmen.") }, 409);
     const response = await signupContext.run({ kind: 'invite', email: inv.email }, () =>
       auth.api.signUpEmail({
         body: { name: body.data.name, email: inv.email, password: body.data.password },
@@ -108,11 +109,11 @@ export const invites = new Hono()
   /** Angemeldet annehmen: nur das Konto mit genau dieser Adresse */
   .post('/invitations/:token/accept', async (c) => {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
-    if (!session) throw new HTTPException(401, { message: 'Nicht angemeldet' });
+    if (!session) throw new HTTPException(401, { message: trK("Nicht angemeldet") });
     const inv = await findInvitation(c.req.param('token'));
     if (!inv) return c.json({ error: INVALID }, 404);
     if (session.user.email.toLowerCase() !== inv.email) {
-      return c.json({ error: `Diese Einladung gilt für ${inv.email}. Du bist als ${session.user.email} angemeldet.` }, 403);
+      return c.json({ error: trK("Diese Einladung gilt für {0}. Du bist als {1} angemeldet.", inv.email, session.user.email) }, 403);
     }
     // Der Link beweist das Postfach: Adresse bestätigen und alle offenen Einladungen dafür annehmen
     await db.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, session.user.id));

@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { Hono } from 'hono';
 import { emitCard as emitCardCentral } from './cards.js';
 import { zValidator } from '@hono/zod-validator';
@@ -46,7 +47,7 @@ async function assertPinLimit(tx: Tx, boardId: string, exceptId: string | null) 
     .from(schema.customField)
     .where(and(eq(schema.customField.boardId, boardId), eq(schema.customField.pinned, true)));
   if (rows.filter((r) => r.id !== exceptId).length >= MAX_PINNED_FIELDS)
-    throw new HTTPException(409, { message: `Es lassen sich höchstens ${MAX_PINNED_FIELDS} Felder anheften. Löse zuerst ein anderes.` });
+    throw new HTTPException(409, { message: trK("Es lassen sich höchstens {0} Felder anheften. Löse zuerst ein anderes.", MAX_PINNED_FIELDS) });
 }
 
 export const collab = new Hono<AppEnv>()
@@ -89,7 +90,7 @@ export const collab = new Hono<AppEnv>()
     const format = input.format;
     const body = format === COMMENT_FORMAT_RICH ? sanitizeCommentHtml(input.body) : input.body.trim();
     const attachmentIds = [...new Set(input.attachmentIds)];
-    if (isEmptyCommentBody(body, format) && !attachmentIds.length) throw new HTTPException(400, { message: 'Kommentar ist leer' });
+    if (isEmptyCommentBody(body, format) && !attachmentIds.length) throw new HTTPException(400, { message: trK("Kommentar ist leer") });
 
     if (input.clientId) {
       const [dup] = await db
@@ -122,7 +123,7 @@ export const collab = new Hono<AppEnv>()
           : [];
         const ok = atts.filter((a) => a.cardId === id && a.draft && a.uploaderId === user.id && a.commentId === null);
         if (ok.length !== attachmentIds.length) {
-          throw new HTTPException(409, { message: 'Mindestens eine Datei fehlt oder gehört schon zu einem anderen Kommentar. Bitte entferne sie und lade sie erneut hoch.' });
+          throw new HTTPException(409, { message: trK("Mindestens eine Datei fehlt oder gehört schon zu einem anderen Kommentar. Bitte entferne sie und lade sie erneut hoch.") });
         }
         const [r] = await tx
           .insert(schema.comment)
@@ -175,7 +176,7 @@ export const collab = new Hono<AppEnv>()
     const id = uuidParam(c.req.param('id'));
     const [cm] = await db.select().from(schema.comment).where(eq(schema.comment.id, id));
     if (!cm || cm.deletedAt) throw new HTTPException(404);
-    if (cm.authorId !== user.id) throw new HTTPException(403, { message: 'Nur eigene Kommentare können bearbeitet werden' });
+    if (cm.authorId !== user.id) throw new HTTPException(403, { message: trK("Nur eigene Kommentare können bearbeitet werden") });
     await assertBoard(cm.boardId, user.id, 'commenter');
     const input = c.req.valid('json');
     const format = input.format ?? cm.format;
@@ -184,7 +185,7 @@ export const collab = new Hono<AppEnv>()
       .select({ n: count() })
       .from(schema.attachment)
       .where(and(eq(schema.attachment.commentId, id), eq(schema.attachment.draft, false)));
-    if (isEmptyCommentBody(body, format) && !n) throw new HTTPException(400, { message: 'Kommentar ist leer' });
+    if (isEmptyCommentBody(body, format) && !n) throw new HTTPException(400, { message: trK("Kommentar ist leer") });
     const members = await db
       .select({ id: schema.boardAccess.userId })
       .from(schema.boardAccess)
@@ -322,7 +323,7 @@ export const collab = new Hono<AppEnv>()
       patch.config = { ...rest, counter: f.config?.counter ?? null } as typeof patch.config;
     }
     const afterForms = patch.options
-      ? await guardFormDependencies(f.boardId, { fieldId: id, fieldOptions: patch.options }, c.req.query('formulare') === 'bestaetigt', `Im Feld „${f.name}“ fehlt eine Auswahl.`)
+      ? await guardFormDependencies(f.boardId, { fieldId: id, fieldOptions: patch.options }, c.req.query('formulare') === 'bestaetigt', trK("Im Feld „{0}“ fehlt eine Auswahl.", f.name))
       : async () => undefined;
     const row = await db.transaction(async (tx) => {
       if (patch.pinned && !f.pinned) await assertPinLimit(tx, f.boardId, id);
@@ -342,7 +343,7 @@ export const collab = new Hono<AppEnv>()
     const [f] = await db.select().from(schema.customField).where(eq(schema.customField.id, id));
     if (!f) throw new HTTPException(404);
     await assertBoard(f.boardId, user.id, 'owner');
-    const afterForms = await guardFormDependencies(f.boardId, { fieldId: id }, c.req.query('formulare') === 'bestaetigt', `Das Feld „${f.name}“ wurde gelöscht.`);
+    const afterForms = await guardFormDependencies(f.boardId, { fieldId: id }, c.req.query('formulare') === 'bestaetigt', trK("Das Feld „{0}“ wurde gelöscht.", f.name));
     await db.transaction(async (tx) => {
       await tx.delete(schema.customField).where(eq(schema.customField.id, id));
       // 0.81: Abfragen beim Hineinziehen ohne dieses Feld
@@ -414,7 +415,7 @@ export const collab = new Hono<AppEnv>()
       .select()
       .from(schema.customField)
       .where(and(eq(schema.customField.id, fieldId), eq(schema.customField.boardId, card.boardId)));
-    if (!f) throw new HTTPException(400, { message: 'Feld gehört nicht zu diesem Board' });
+    if (!f) throw new HTTPException(400, { message: trK("Feld gehört nicht zu diesem Board") });
     let normalized: unknown;
     try {
       normalized = normalizeFieldValue(fieldDto(f), value);
@@ -423,7 +424,7 @@ export const collab = new Hono<AppEnv>()
           .select({ id: schema.boardAccess.userId })
           .from(schema.boardAccess)
           .where(and(eq(schema.boardAccess.boardId, card.boardId), eq(schema.boardAccess.userId, String(normalized))));
-        if (!m) throw new FieldValueError('Person ist kein Board-Mitglied');
+        if (!m) throw new FieldValueError(trK("Person ist kein Board-Mitglied"));
       }
     } catch (err) {
       if (err instanceof FieldValueError) throw new HTTPException(400, { message: err.message });
@@ -446,7 +447,7 @@ export const collab = new Hono<AppEnv>()
       }
       return emitCard(tx, id, user.id);
     });
-    if (!summary) return c.json({ error: `„${f.name}“ wurde inzwischen von jemand anderem geändert.`, card: await cardSummary(db, id) }, 409);
+    if (!summary) return c.json({ error: trK("„{0}“ wurde inzwischen von jemand anderem geändert.", f.name), card: await cardSummary(db, id) }, 409);
     return c.json(summary);
   })
 

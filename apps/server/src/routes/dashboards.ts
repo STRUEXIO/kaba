@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Übersichten (0.36/0.37): Konfiguration lesen, anlegen, ändern (mit expectedVersion), kopieren, löschen;
  * Daten der Bausteine gebündelt und vollständige Trefferlisten seitenweise.
@@ -45,7 +46,7 @@ export const newWidgetId = () => randomBytes(9).toString('base64url');
 
 type Row = typeof schema.dashboard.$inferSelect;
 type Q = Tx | typeof db;
-const NOT_FOUND = 'Diese Übersicht gibt es nicht (mehr).';
+const NOT_FOUND = trK("Diese Übersicht gibt es nicht (mehr).");
 
 /** Lese- und Änderungsrecht an einer Übersicht – getrennt von Kartenrechten (T01) */
 async function rightsOf(q: Q, d: Row, userId: string): Promise<{ read: boolean; edit: boolean }> {
@@ -64,7 +65,7 @@ export async function loadDashboard(q: Q, id: string, userId: string, need: 'rea
     : await q.select().from(schema.dashboard).where(eq(schema.dashboard.id, id));
   const r = d ? await rightsOf(q, d, userId) : { read: false, edit: false };
   if (!d || !r.read) throw new HTTPException(404, { message: NOT_FOUND });
-  if (need === 'edit' && !r.edit) throw new HTTPException(403, { message: d.scope === 'team' ? 'Gemeinsame Übersichten ändert die Teamadministration.' : 'Die Boardübersicht ändern die Besitzer des Boards.' });
+  if (need === 'edit' && !r.edit) throw new HTTPException(403, { message: d.scope === 'team' ? trK("Gemeinsame Übersichten ändert die Teamadministration.") : trK("Die Boardübersicht ändern die Besitzer des Boards.") });
   return { d, edit: r.edit };
 }
 
@@ -197,13 +198,13 @@ export const dashboards = new Hono<AppEnv>()
           : dsql`select count(*)::int as n from dashboard where scope = 'personal' and owner_id = ${user.id}`,
       )) as unknown as { n: number }[];
       const max = body.teamId ? MAX_TEAM : MAX_PERSONAL;
-      if ((cnt?.n ?? 0) >= max) throw new HTTPException(400, { message: `Höchstens ${max} ${body.teamId ? 'gemeinsame' : 'persönliche'} Übersichten.` });
+      if ((cnt?.n ?? 0) >= max) throw new HTTPException(400, { message: trK("Höchstens {0} {1} Übersichten.", max, body.teamId ? 'gemeinsame' : trK("persönliche")) });
       let cfg: { title: string; filter: DashFilter; widgets: Widget[] };
       if (body.copyOf) {
         // Kopie: nur Einstellungen, neue Baustein-IDs; aus gemeinsamen Übersichten nur die eigenen Boards
         const { d: src } = await loadDashboard(tx, body.copyOf, user.id, 'read');
         const v = await visibleConfig(src, user.id);
-        cfg = { title: `${src.title} (Kopie)`.slice(0, 80), filter: v.filter, widgets: v.widgets.map((w) => ({ ...w, id: newWidgetId() })) };
+        cfg = { title: trK("{0} (Kopie)", src.title).slice(0, 80), filter: v.filter, widgets: v.widgets.map((w) => ({ ...w, id: newWidgetId() })) };
       } else cfg = dashboardFromTemplate(body.template, newWidgetId, { teamId: body.teamId });
       const [d] = await tx
         .insert(schema.dashboard)
@@ -222,7 +223,7 @@ export const dashboards = new Hono<AppEnv>()
     const user = c.get('user');
     const boardId = uuidParam(c.req.param('id'));
     const role = await boardRole(boardId, user.id);
-    if (!role) throw new HTTPException(404, { message: 'Board nicht gefunden' });
+    if (!role) throw new HTTPException(404, { message: trK("Board nicht gefunden") });
     return c.json(await dto(await boardDashboard(boardId), user.id, role === 'owner'));
   })
   .get('/dashboards/:id', async (c) => {
@@ -237,7 +238,7 @@ export const dashboards = new Hono<AppEnv>()
     const saved = await db.transaction(async (tx) => {
       const { d } = await loadDashboard(tx, id, user.id, 'edit', true);
       if (d.version !== body.expectedVersion) {
-        throw new HTTPException(409, { message: 'Die Übersicht wurde inzwischen an anderer Stelle geändert.', cause: { current: await dto(d, user.id, true) } });
+        throw new HTTPException(409, { message: trK("Die Übersicht wurde inzwischen an anderer Stelle geändert."), cause: { current: await dto(d, user.id, true) } });
       }
       let filter = body.filter as DashFilter;
       let widgets = body.widgets as Widget[];
@@ -250,10 +251,10 @@ export const dashboards = new Hono<AppEnv>()
         // Bereiche und Teams nur, wenn sie zu diesem Team gehören
         const sels = [filter.boards, ...widgets.map((w) => w.filter.boards)].filter(Boolean) as DashBoards[];
         for (const s of sels) {
-          if (s.mode === 'team' && s.teamId !== d.teamId) throw new HTTPException(400, { message: 'Eine Teamübersicht kann nur Boards dieses Teams zeigen.' });
+          if (s.mode === 'team' && s.teamId !== d.teamId) throw new HTTPException(400, { message: trK("Eine Teamübersicht kann nur Boards dieses Teams zeigen.") });
           if (s.mode === 'area') {
             const [a] = await tx.select({ teamId: schema.area.teamId }).from(schema.area).where(eq(schema.area.id, s.areaId));
-            if (a?.teamId !== d.teamId) throw new HTTPException(400, { message: 'Der Bereich gehört nicht zu diesem Team.' });
+            if (a?.teamId !== d.teamId) throw new HTTPException(400, { message: trK("Der Bereich gehört nicht zu diesem Team.") });
           }
         }
       }
@@ -284,7 +285,7 @@ export const dashboards = new Hono<AppEnv>()
     for (const id of [body.startDashboardId, body.lastDashboardId, body.mobileOrder?.dashboardId]) {
       if (!id) continue;
       const { d } = await loadDashboard(db, id, user.id, 'read');
-      if (d.scope === 'board' && id !== body.mobileOrder?.dashboardId) throw new HTTPException(400, { message: 'Boardübersichten öffnest du im Board.' });
+      if (d.scope === 'board' && id !== body.mobileOrder?.dashboardId) throw new HTTPException(400, { message: trK("Boardübersichten öffnest du im Board.") });
     }
     const set: Partial<typeof schema.dashboardPreference.$inferInsert> = { updatedAt: new Date() };
     if (body.startDashboardId !== undefined) set.startDashboardId = body.startDashboardId;
@@ -341,7 +342,7 @@ export const dashboards = new Hono<AppEnv>()
     const user = c.get('user');
     const b = c.req.valid('json');
     c.header('Cache-Control', 'no-store');
-    if (b.widget.type !== 'metric') throw new HTTPException(400, { message: 'Nur für Kennzahlen.' });
+    if (b.widget.type !== 'metric') throw new HTTPException(400, { message: trK("Nur für Kennzahlen.") });
     try {
       return c.json(await metricItems(user.id, b.filter as DashFilter, b.widget as Extract<Widget, { type: 'metric' }>, b.group, b.offset, b.limit));
     } catch (e) {
@@ -354,7 +355,7 @@ export const dashboards = new Hono<AppEnv>()
     const user = c.get('user');
     const b = c.req.valid('json');
     c.header('Cache-Control', 'no-store');
-    if (b.widget.type !== 'calendar') throw new HTTPException(400, { message: 'Nur für den Kalender.' });
+    if (b.widget.type !== 'calendar') throw new HTTPException(400, { message: trK("Nur für den Kalender.") });
     try {
       return c.json(await calendarFor(user.id, b.filter as DashFilter, b.widget as Extract<Widget, { type: 'calendar' }>, b.anchor));
     } catch (e) {

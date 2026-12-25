@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { Hono } from 'hono';
 import { formulaRefs, groupHasPersonRef, ruleRefList, type ColumnGate } from '@kaba/shared';
 import { gateRefList, hasPersonRef, mapFieldConfig } from '../templates.js';
@@ -30,11 +31,11 @@ import { z } from 'zod';
 import { importIntoBoard, undoCardImport } from '../cardImport.js';
 import { opAlreadyApplied } from '../events.js';
 
-const SOURCE_LABEL = { text: 'einer Textliste', csv: 'einer CSV-Datei', xlsx: 'einer Excel-Datei', planner: 'Microsoft Planner', asana: 'Asana', jira: 'Jira', todoist: 'Todoist', ticktick: 'TickTick' } as const;
+const SOURCE_LABEL = { text: trK("einer Textliste"), csv: trK("einer CSV-Datei"), xlsx: trK("einer Excel-Datei"), planner: trK("Microsoft Planner"), asana: 'Asana', jira: 'Jira', todoist: 'Todoist', ticktick: 'TickTick' } as const;
 /** Große JSON-Körper (bis 5000 bzw. 2000 Karten) – aber nicht unbegrenzt */
 const MAX_JSON = 20 * 1024 * 1024;
 const tooLarge = (len: number) => {
-  if (len > MAX_JSON) throw new HTTPException(413, { message: 'Der Import ist zu groß (max. 20 MB).' });
+  if (len > MAX_JSON) throw new HTTPException(413, { message: trK("Der Import ist zu groß (max. 20 MB).") });
 };
 
 /** Team aus dem Bereich ableiten und Mitgliedschaft prüfen (wie „Neues Board“) */
@@ -54,11 +55,11 @@ function checkPlan(plan: ImportPlan) {
   const labels = new Set(plan.labels.map((l) => l.key));
   const members = new Set(plan.members.map((m) => m.key));
   if (cols.size !== plan.columns.length || labels.size !== plan.labels.length || members.size !== plan.members.length)
-    throw new HTTPException(400, { message: 'Doppelte Schlüssel im Import.' });
+    throw new HTTPException(400, { message: trK("Doppelte Schlüssel im Import.") });
   for (const c of plan.cards) {
-    if (!cols.has(c.columnKey)) throw new HTTPException(400, { message: `Karte „${c.title}“ verweist auf eine unbekannte Spalte.` });
-    if (c.labelKeys.some((k) => !labels.has(k))) throw new HTTPException(400, { message: `Karte „${c.title}“ verweist auf ein unbekanntes Label.` });
-    if (c.memberKeys.some((k) => !members.has(k))) throw new HTTPException(400, { message: `Karte „${c.title}“ verweist auf eine unbekannte Person.` });
+    if (!cols.has(c.columnKey)) throw new HTTPException(400, { message: trK("Karte „{0}“ verweist auf eine unbekannte Spalte.", c.title) });
+    if (c.labelKeys.some((k) => !labels.has(k))) throw new HTTPException(400, { message: trK("Karte „{0}“ verweist auf ein unbekanntes Label.", c.title) });
+    if (c.memberKeys.some((k) => !members.has(k))) throw new HTTPException(400, { message: trK("Karte „{0}“ verweist auf eine unbekannte Person.", c.title) });
   }
 }
 
@@ -69,7 +70,7 @@ async function checkedMemberMap(userId: string, raw: Record<string, string | nul
   if (!entries.length) return memberMap;
   const allowed = new Set((await importContacts(userId)).map((p) => p.id));
   for (const [k, v] of entries) {
-    if (!allowed.has(v)) throw new HTTPException(400, { message: 'Zuordnung zu einer unbekannten Person.' });
+    if (!allowed.has(v)) throw new HTTPException(400, { message: trK("Zuordnung zu einer unbekannten Person.") });
     memberMap.set(k, v);
   }
   return memberMap;
@@ -126,17 +127,17 @@ export const imports = new Hono<AppEnv>()
   .post('/import/trello', noGuests, async (c) => {
     const user = c.get('user');
     const len = Number(c.req.header('content-length') ?? 0);
-    if (len > config.maxUploadBytes + 64 * 1024) throw new HTTPException(413, { message: `Datei zu groß (max. ${Math.round(config.maxUploadBytes / 1048576)} MB)` });
+    if (len > config.maxUploadBytes + 64 * 1024) throw new HTTPException(413, { message: trK("Datei zu groß (max. {0} MB)", Math.round(config.maxUploadBytes / 1048576)) });
     const body = await c.req.parseBody();
     const file = body.file;
-    if (!(file instanceof File)) throw new HTTPException(400, { message: 'Bitte die JSON-Datei aus Trello auswählen.' });
+    if (!(file instanceof File)) throw new HTTPException(400, { message: trK("Bitte die JSON-Datei aus Trello auswählen.") });
     let data: unknown;
     try {
       data = JSON.parse(await file.text());
     } catch {
-      throw new HTTPException(400, { message: 'Die Datei ist kein gültiges JSON.' });
+      throw new HTTPException(400, { message: trK("Die Datei ist kein gültiges JSON.") });
     }
-    if (!isTrelloExport(data)) throw new HTTPException(400, { message: 'Das sieht nicht nach einem Trello-Export aus (Board-Menü → Drucken, Exportieren und Teilen → Als JSON exportieren).' });
+    if (!isTrelloExport(data)) throw new HTTPException(400, { message: trK("Das sieht nicht nach einem Trello-Export aus (Board-Menü → Drucken, Exportieren und Teilen → Als JSON exportieren).") });
     let rawOpts: unknown = {};
     try {
       rawOpts = JSON.parse(typeof body.options === 'string' ? body.options : '{}');
@@ -144,12 +145,12 @@ export const imports = new Hono<AppEnv>()
       /* Standardwerte */
     }
     const parsed = trelloImportOptionsSchema.safeParse({ title: summarizeTrello(data).boardName, ...(rawOpts as object) });
-    if (!parsed.success) throw new HTTPException(400, { message: 'Ungültige Import-Einstellungen.' });
+    if (!parsed.success) throw new HTTPException(400, { message: trK("Ungültige Import-Einstellungen.") });
     const opts = parsed.data;
 
     const memberMap = await checkedMemberMap(user.id, opts.memberMap);
     const plan = planTrelloImport(data, { includeArchived: opts.includeArchived, includeComments: opts.includeComments });
-    if (plan.cards.length > 20_000) throw new HTTPException(400, { message: 'Das Board ist zu groß für einen Import (über 20 000 Karten).' });
+    if (plan.cards.length > 20_000) throw new HTTPException(400, { message: trK("Das Board ist zu groß für einen Import (über 20 000 Karten).") });
     let teamId = opts.teamId ?? null;
     if (opts.areaId && !teamId) {
       const [a] = await db.select({ teamId: schema.area.teamId }).from(schema.area).where(eq(schema.area.id, opts.areaId));
@@ -197,9 +198,9 @@ export const imports = new Hono<AppEnv>()
     await assertBoard(boardId, user.id, 'editor');
     const body = c.req.valid('json');
     if (await opAlreadyApplied(body.opId)) return c.json({ duplicate: true }, 200);
-    if (!body.plan.cards.length) throw new HTTPException(400, { message: 'Keine Karten zum Importieren.' });
+    if (!body.plan.cards.length) throw new HTTPException(400, { message: trK("Keine Karten zum Importieren.") });
     checkPlan(body.plan as ImportPlan);
-    if (new Set(body.plan.cards.map((k) => k.key)).size !== body.plan.cards.length) throw new HTTPException(400, { message: 'Doppelte Schlüssel im Import.' });
+    if (new Set(body.plan.cards.map((k) => k.key)).size !== body.plan.cards.length) throw new HTTPException(400, { message: trK("Doppelte Schlüssel im Import.") });
     const result = await importIntoBoard(body.plan as ImportPlan, {
       boardId,
       userId: user.id,
@@ -274,7 +275,7 @@ export const imports = new Hono<AppEnv>()
       });
     } catch (err) {
       if (err instanceof HTTPException) throw err;
-      if (err instanceof Error && /unbekanntes Element/.test(err.message)) throw new HTTPException(400, { message: 'Die Datei verweist auf Spalten oder Labels, die es darin nicht gibt.' });
+      if (err instanceof Error && /unbekanntes Element/.test(err.message)) throw new HTTPException(400, { message: trK("Die Datei verweist auf Spalten oder Labels, die es darin nicht gibt.") });
       throw err;
     }
     return c.json(boardDto(created, 'owner', await placementFor(db, created, user.id)), 201);

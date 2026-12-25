@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Erscheinungsbild: Laden, Auflösen (Installation → Team → Board), Medien (T01–T05).
  * Private Team- und Boardbilder werden nur im autorisierten Kontext ausgeliefert; die URL trägt den
@@ -228,13 +229,13 @@ export async function checkAssets(t: BrandTarget, values: BrandingValues): Promi
       !!a &&
       a.scope === t.scope &&
       (t.scope === 'instance' || (t.scope === 'team' ? a.teamId === t.teamId : a.boardId === t.boardId));
-    if (!ok) throw new HTTPException(400, { message: 'Ein gewähltes Bild gehört nicht zu dieser Gestaltung. Bitte lade es hier hoch.' });
+    if (!ok) throw new HTTPException(400, { message: trK("Ein gewähltes Bild gehört nicht zu dieser Gestaltung. Bitte lade es hier hoch.") });
   }
   if (values.logo.mode === 'custom') {
-    for (const id of [values.logo.main, values.logo.dark, values.logo.mark]) if (id && found.get(id)!.kind !== 'logo') throw new HTTPException(400, { message: 'Als Logo bitte ein Logo hochladen.' });
+    for (const id of [values.logo.main, values.logo.dark, values.logo.mark]) if (id && found.get(id)!.kind !== 'logo') throw new HTTPException(400, { message: trK("Als Logo bitte ein Logo hochladen.") });
   }
   if (values.background.mode === 'image' && found.get(values.background.image)!.kind !== 'background')
-    throw new HTTPException(400, { message: 'Als Hintergrund bitte ein Hintergrundbild hochladen.' });
+    throw new HTTPException(400, { message: trK("Als Hintergrund bitte ein Hintergrundbild hochladen.") });
 }
 
 /** Speichern mit Versionsprüfung: atomar umschalten (T03, U02) */
@@ -243,7 +244,7 @@ export async function saveConfig(t: BrandTarget, values: BrandingValues, version
   return db.transaction(async (tx) => {
     const [cur] = await tx.select().from(schema.brandingConfig).where(whereTarget(t)).for('update');
     if ((cur?.version ?? 0) !== version)
-      throw new HTTPException(409, { message: 'Die Gestaltung wurde inzwischen von jemand anderem geändert.', cause: { version: cur?.version ?? 0, values: valuesOf(cur) } });
+      throw new HTTPException(409, { message: trK("Die Gestaltung wurde inzwischen von jemand anderem geändert."), cause: { version: cur?.version ?? 0, values: valuesOf(cur) } });
     if (cur) {
       const [r] = await tx
         .update(schema.brandingConfig)
@@ -280,21 +281,21 @@ async function sniffImage(buf: Buffer): Promise<'image/png' | 'image/jpeg' | 'im
 /** Bild prüfen, Orientierung korrigieren, Metadaten entfernen, Varianten erzeugen (T01) */
 export async function storeBrandAsset(t: BrandTarget, kind: 'logo' | 'background', file: File, userId: string): Promise<AssetRow> {
   const max = kind === 'logo' ? BRAND_LIMITS.logo : BRAND_LIMITS.background;
-  if (file.size > max) throw new HTTPException(413, { message: `Die Datei ist zu groß (max. ${max / 1024 / 1024} MB).` });
+  if (file.size > max) throw new HTTPException(413, { message: trK("Die Datei ist zu groß (max. {0} MB).", max / 1024 / 1024) });
   const buf = Buffer.from(await file.arrayBuffer());
   const mime = await sniffImage(buf);
-  if (!mime) throw new HTTPException(415, { message: 'Bitte ein PNG-, JPEG- oder WebP-Bild hochladen.' });
+  if (!mime) throw new HTTPException(415, { message: trK("Bitte ein PNG-, JPEG- oder WebP-Bild hochladen.") });
   let meta: Metadata;
   try {
     meta = await sharp(buf, { failOn: 'error', limitInputPixels: BRAND_LIMITS.pixels }).metadata();
   } catch {
-    throw new HTTPException(415, { message: 'Das Bild ließ sich nicht lesen oder ist größer als 25 Megapixel.' });
+    throw new HTTPException(415, { message: trK("Das Bild ließ sich nicht lesen oder ist größer als 25 Megapixel.") });
   }
-  if ((meta.pages ?? 1) > 1) throw new HTTPException(415, { message: 'Animierte Bilder sind hier nicht möglich.' });
+  if ((meta.pages ?? 1) > 1) throw new HTTPException(415, { message: trK("Animierte Bilder sind hier nicht möglich.") });
   const swapped = (meta.orientation ?? 1) >= 5;
   const width = (swapped ? meta.height : meta.width) ?? 0;
   const height = (swapped ? meta.width : meta.height) ?? 0;
-  if (!width || !height) throw new HTTPException(415, { message: 'Das Bild ließ sich nicht lesen.' });
+  if (!width || !height) throw new HTTPException(415, { message: trK("Das Bild ließ sich nicht lesen.") });
   const id = crypto.randomUUID();
   const dir = `branding/${id}`;
   await mkdir(storagePath(dir), { recursive: true });
@@ -324,7 +325,7 @@ export async function storeBrandAsset(t: BrandTarget, kind: 'logo' | 'background
     }
   } catch {
     await rm(storagePath(dir), { recursive: true, force: true });
-    throw new HTTPException(415, { message: 'Das Bild ließ sich nicht verarbeiten.' });
+    throw new HTTPException(415, { message: trK("Das Bild ließ sich nicht verarbeiten.") });
   }
   const [row] = await db
     .insert(schema.brandingAsset)

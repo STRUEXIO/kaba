@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Zap } from 'lucide-react';
@@ -26,7 +27,7 @@ export function CardButtons({ boardId, cardId, canEdit }: { boardId: string; car
   const [busy, setBusy] = useState<string | null>(null);
   if (!canEdit || !data?.length) return null;
   return (
-    <Section title="Abläufe">
+    <Section title={trK("Abläufe")}>
       <div className="flex flex-wrap gap-2">
         {data.map((b) => (
           <Button
@@ -37,9 +38,9 @@ export function CardButtons({ boardId, cardId, canEdit }: { boardId: string; car
               setBusy(b.id);
               try {
                 const r = await api.post<{ status: string; result: string | null; message: string | null }>(`/api/automations/${b.id}/run`, { cardId, opId: newOpId() });
-                toast.info(r.result === 'changed' ? `„${b.label}“ ausgeführt.` : r.status === 'failed' ? `„${b.label}“: ${r.message ?? 'fehlgeschlagen'}` : `„${b.label}“: nichts zu ändern.`);
+                toast.info(r.result === 'changed' ? trK("„{0}“ ausgeführt.", b.label) : r.status === 'failed' ? `„${b.label}“: ${r.message ?? 'fehlgeschlagen'}` : trK("„{0}“: nichts zu ändern.", b.label));
               } catch (err) {
-                toast.error(err instanceof ApiError ? err.message : `„${b.label}“ hat nicht geklappt.`);
+                toast.error(err instanceof ApiError ? err.message : trK("„{0}“ hat nicht geklappt.", b.label));
               } finally {
                 setBusy(null);
               }

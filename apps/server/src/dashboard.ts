@@ -1,3 +1,5 @@
+import { uiRegion } from '@kaba/shared';
+import { trK } from './locale.js';
 /*
  * Übersichten (Dashboard, Paket B): Daten der Bausteine. Alles läuft über den gemeinsamen Lesedienst
  * (`readableBoards`/`queryCards`) – Rechte gelten vor dem Zählen (T01). Zahl und geöffnete Trefferliste
@@ -74,12 +76,12 @@ export async function boardsOf(userId: string, sel: DashBoards): Promise<Readabl
   if (sel.mode === 'selected') return readableBoards(userId, { boardIds: sel.ids });
   if (sel.mode === 'team') {
     // Boards des Teams, jedes Mal neu bestimmt; Team gewährt keine Boardrechte
-    if (!(await teamRole(db, sel.teamId, userId))) throw new SourceProblem('Du gehörst nicht (mehr) zu diesem Team.');
+    if (!(await teamRole(db, sel.teamId, userId))) throw new SourceProblem(trK("Du gehörst nicht (mehr) zu diesem Team."));
     const inTeam = await db.select({ id: schema.board.id }).from(schema.board).where(eq(schema.board.teamId, sel.teamId));
     return readableBoards(userId, { boardIds: inTeam.map((b) => b.id) });
   }
   // Dynamisch: bei jedem Abruf neu aufgelöst; nur für Mitglieder des Bereichs (Struktur nicht erratbar)
-  if (!(await areaRole(db, sel.areaId, userId))) throw new SourceProblem('Der gewählte Bereich ist nicht (mehr) verfügbar.');
+  if (!(await areaRole(db, sel.areaId, userId))) throw new SourceProblem(trK("Der gewählte Bereich ist nicht (mehr) verfügbar."));
   const inArea = await db.select({ id: schema.board.id }).from(schema.board).where(eq(schema.board.areaId, sel.areaId));
   return readableBoards(userId, { boardIds: inArea.map((b) => b.id) });
 }
@@ -215,7 +217,7 @@ async function blockedData(s: Scope, userId: string, f: DashFilter, rows: number
     }),
     waiting: waiting.slice(0, rows).map((c) => ({
       card: dashCard(s, c),
-      open: openPreds(s, c.id).map((p) => ({ id: p.id, title: p.title ?? 'Karte in einem anderen Board' })),
+      open: openPreds(s, c.id).map((p) => ({ id: p.id, title: p.title ?? trK("Karte in einem anderen Board") })),
     })),
   };
 }
@@ -427,9 +429,9 @@ async function metricSelection(s: Scope, userId: string, f: DashFilter, w: Extra
   if (!map.length) return null;
   const rows = await db.select().from(schema.customField).where(inArray(schema.customField.id, map.map((m) => m.fieldId)));
   const defs = map.map((m) => rows.find((r) => r.id === m.fieldId && r.boardId === m.boardId));
-  if (defs.some((d) => !d)) throw new SourceProblem('Ein zugeordnetes Feld gibt es nicht mehr – bitte die Zuordnung reparieren.');
+  if (defs.some((d) => !d)) throw new SourceProblem(trK("Ein zugeordnetes Feld gibt es nicht mehr – bitte die Zuordnung reparieren."));
   const fields = defs.map((d) => fieldDto(d!));
-  if (fields.some((x) => !sameMeasure(fields[0]!, x))) throw new SourceProblem('Die zugeordneten Felder passen nicht zusammen (andere Art, Einheit oder Währung).');
+  if (fields.some((x) => !sameMeasure(fields[0]!, x))) throw new SourceProblem(trK("Die zugeordneten Felder passen nicht zusammen (andere Art, Einheit oder Währung)."));
   const fieldOf = new Map(map.map((m, i) => [m.boardId, fields[i]!]));
   // 0.84: Einschränkung auf Labels je Board (mindestens eines) – gelöschte Labels → reparieren statt still alles zählen
   const wanted = [...new Set(map.flatMap((m) => m.labelIds ?? []))];
@@ -438,7 +440,7 @@ async function metricSelection(s: Scope, userId: string, f: DashFilter, w: Extra
     : [];
   for (const m of map)
     for (const l of m.labelIds ?? [])
-      if (!labelRows.some((r) => r.id === l && r.boardId === m.boardId)) throw new SourceProblem('Ein Label der Kennzahl gibt es nicht mehr – bitte die Einstellung reparieren.');
+      if (!labelRows.some((r) => r.id === l && r.boardId === m.boardId)) throw new SourceProblem(trK("Ein Label der Kennzahl gibt es nicht mehr – bitte die Einstellung reparieren."));
   const labelsOf = new Map(map.map((m) => [m.boardId, new Set(m.labelIds ?? [])]));
   const bf = toFilter(f, true);
   const ctx = { meId: userId, now };
@@ -446,7 +448,7 @@ async function metricSelection(s: Scope, userId: string, f: DashFilter, w: Extra
     const ls = labelsOf.get(c.boardId);
     return fieldOf.has(c.boardId) && !c.archivedAt && (w.config.cards === 'all' || !isDone(c)) && (!ls?.size || c.labelIds.some((l) => ls.has(l))) && matchesFilter(c, bf, ctx) && passes(f, c);
   });
-  const onlyLabels = [...new Set(labelRows.map((r) => r.name || 'ohne Namen'))];
+  const onlyLabels = [...new Set(labelRows.map((r) => r.name || trK("ohne Namen")))];
   const field = fields[0]!;
   const valueOf = (c: CardSummary) => c.custom[fieldOf.get(c.boardId)!.id];
   const people = new Map<string, string>();
@@ -457,18 +459,18 @@ async function metricSelection(s: Scope, userId: string, f: DashFilter, w: Extra
   const labels = new Map<string, string>();
   if (w.config.groupBy === 'label') {
     const ids = [...new Set(cards.flatMap((c) => c.labelIds))];
-    if (ids.length) for (const l of await db.select({ id: schema.label.id, name: schema.label.name }).from(schema.label).where(inArray(schema.label.id, ids))) labels.set(l.id, l.name || 'ohne Namen');
+    if (ids.length) for (const l of await db.select({ id: schema.label.id, name: schema.label.name }).from(schema.label).where(inArray(schema.label.id, ids))) labels.set(l.id, l.name || trK("ohne Namen"));
   }
   const keyOf = (c: CardSummary): string[] => {
     switch (w.config.groupBy) {
       case 'column':
         return [s.columns.get(c.columnId)?.title ?? '–'];
       case 'assignee':
-        return c.assigneeIds.length ? [...new Set(c.assigneeIds.map((u) => people.get(u) ?? 'Person'))] : ['Niemand zuständig'];
+        return c.assigneeIds.length ? [...new Set(c.assigneeIds.map((u) => people.get(u) ?? 'Person'))] : [trK("Niemand zuständig")];
       case 'label':
-        return c.labelIds.length ? [...new Set(c.labelIds.map((l) => labels.get(l) ?? '–'))] : ['Ohne Label'];
+        return c.labelIds.length ? [...new Set(c.labelIds.map((l) => labels.get(l) ?? '–'))] : [trK("Ohne Label")];
       case 'month':
-        return [c.dueAt ? new Date(c.dueAt).toLocaleDateString('de-DE', { month: 'short', year: 'numeric', timeZone: config.timeZone }) : 'Ohne Frist'];
+        return [c.dueAt ? new Date(c.dueAt).toLocaleDateString(uiRegion(), { month: 'short', year: 'numeric', timeZone: config.timeZone }) : trK("Ohne Frist")];
       default:
         return [];
     }
@@ -623,7 +625,7 @@ const startOfKey = (k: string) => {
   const [y, m, d] = k.split('-').map(Number);
   return new Date(y!, m! - 1, d!);
 };
-const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const MONTHS = ['Jan', 'Feb', trK("Mär"), 'Apr', trK("Mai"), 'Jun', 'Jul', 'Aug', trK("Sep"), trK("Okt"), 'Nov', trK("Dez")];
 
 /** Zeitabschnitte (Woche ab Montag bzw. Kalendermonat) über den Zeitraum, der letzte reicht bis jetzt */
 export function periodBuckets(interval: 'week' | 'month', days: number, now: Date): { start: string; label: string; from: Date; to: Date; partial: boolean }[] {
@@ -656,7 +658,7 @@ function statCards(s: Scope, userId: string, f: DashFilter, now: Date, which: 'o
   return s.cards.filter((c) => !c.archivedAt && (which === 'all' || !isDone(c)) && matchesFilter(c, bf, ctx) && passes(f, c));
 }
 
-const STAGE_TEXT = { backlog: 'Noch nicht begonnen', active: 'In Arbeit', done: 'Erledigt' } as const;
+const STAGE_TEXT = { backlog: trK("Noch nicht begonnen"), active: trK("In Arbeit"), done: trK("Erledigt") } as const;
 const DUE_ORDER = ['overdue', 'today', 'week', 'later', 'none', 'done'];
 
 async function namesOf(ids: string[]): Promise<Map<string, string>> {
@@ -671,7 +673,7 @@ async function distKeyer(s: Scope, cards: CardSummary[], by: DistBy, now: Date) 
   const labels = new Map<string, { name: string; color: string }>();
   if (by === 'label') {
     const ids = [...new Set(cards.flatMap((c) => c.labelIds))];
-    if (ids.length) for (const l of await db.select({ id: schema.label.id, name: schema.label.name, color: schema.label.color }).from(schema.label).where(inArray(schema.label.id, ids))) labels.set(l.id, { name: l.name || 'ohne Namen', color: l.color });
+    if (ids.length) for (const l of await db.select({ id: schema.label.id, name: schema.label.name, color: schema.label.color }).from(schema.label).where(inArray(schema.label.id, ids))) labels.set(l.id, { name: l.name || trK("ohne Namen"), color: l.color });
   }
   const people = by === 'assignee' ? await namesOf([...new Set(cards.flatMap((c) => c.assigneeIds))]) : new Map<string, string>();
   const keys = (c: CardSummary): { key: string; label: string; color?: string | null }[] => {
@@ -685,19 +687,19 @@ async function distKeyer(s: Scope, cards: CardSummary[], by: DistBy, now: Date) 
         return [{ key: `col:${t.toLocaleLowerCase('de')}`, label: t }];
       }
       case 'assignee':
-        return c.assigneeIds.length ? c.assigneeIds.map((u) => ({ key: u, label: people.get(u) ?? 'Ehemaliges Mitglied' })) : [{ key: 'none', label: 'Niemand zuständig' }];
+        return c.assigneeIds.length ? c.assigneeIds.map((u) => ({ key: u, label: people.get(u) ?? trK("Ehemaliges Mitglied") })) : [{ key: 'none', label: trK("Niemand zuständig") }];
       case 'label': {
         const ls = [...new Map(c.labelIds.map((l) => labels.get(l)).filter((l): l is { name: string; color: string } => !!l).map((l) => [l.name.toLocaleLowerCase('de'), l])).values()];
-        return ls.length ? ls.map((l) => ({ key: `label:${l.name.toLocaleLowerCase('de')}`, label: l.name, color: l.color })) : [{ key: 'none', label: 'Ohne Label' }];
+        return ls.length ? ls.map((l) => ({ key: `label:${l.name.toLocaleLowerCase('de')}`, label: l.name, color: l.color })) : [{ key: 'none', label: trK("Ohne Label") }];
       }
       case 'priority':
         return [{ key: String(c.priority), label: PRIORITIES.find((p) => p.value === c.priority)?.label ?? String(c.priority) }];
       case 'board':
         return [{ key: c.boardId, label: s.boardTitle.get(c.boardId) ?? '' }];
       case 'due': {
-        if (isDone(c)) return [{ key: 'done', label: 'Erledigt' }];
+        if (isDone(c)) return [{ key: 'done', label: trK("Erledigt") }];
         const b = dueBucket(c, now);
-        return [{ key: b, label: b === 'none' ? 'Ohne Frist' : b === 'later' ? 'Später' : DUE_FILTER_LABEL[b] }];
+        return [{ key: b, label: b === 'none' ? trK("Ohne Frist") : b === 'later' ? trK("Später") : DUE_FILTER_LABEL[b] }];
       }
     }
   };
@@ -782,8 +784,8 @@ async function punctualityData(s: Scope, userId: string, f: DashFilter, w: Extra
         w.config.groupBy === 'board'
           ? [{ key: c.boardId, label: s.boardTitle.get(c.boardId) ?? '' }]
           : c.assigneeIds.length
-            ? c.assigneeIds.map((u) => ({ key: u, label: names.get(u) ?? 'Ehemaliges Mitglied' }))
-            : [{ key: 'none', label: 'Niemand zuständig' }];
+            ? c.assigneeIds.map((u) => ({ key: u, label: names.get(u) ?? trK("Ehemaliges Mitglied") }))
+            : [{ key: 'none', label: trK("Niemand zuständig") }];
       for (const k of ks) {
         const g = m.get(k.key) ?? { ...k, onTime: 0, late: 0 };
         if (isLate(c)) g.late++;
@@ -836,7 +838,7 @@ async function workloadData(s: Scope, userId: string, f: DashFilter, w: Extract<
     }
   }
   const names = await namesOf([...m.keys()]);
-  const list = [...m.values()].map((g) => ({ ...g, label: g.key === 'none' ? 'Niemand zuständig' : (names.get(g.key) ?? 'Ehemaliges Mitglied') }));
+  const list = [...m.values()].map((g) => ({ ...g, label: g.key === 'none' ? trK("Niemand zuständig") : (names.get(g.key) ?? trK("Ehemaliges Mitglied")) }));
   const val = (g: (typeof list)[number]) => (w.config.measure === 'estimate' ? g.estimate : g.open);
   list.sort((a, b) => (a.key === 'none' ? 1 : b.key === 'none' ? -1 : val(b) - val(a) || a.label.localeCompare(b.label, 'de')));
   return { type: 'workload', measure: w.config.measure, people: list.slice(0, w.config.rows), other: Math.max(0, list.length - w.config.rows), overlap };
@@ -876,16 +878,16 @@ async function timeStatsData(s: Scope, userId: string, f: DashFilter, w: Extract
     if (w.config.groupBy === 'board') label = (k) => s.boardTitle.get(k) ?? '';
     else if (w.config.groupBy === 'person') {
       const names = await namesOf([...m.keys()]);
-      label = (k) => names.get(k) ?? 'Ehemaliges Mitglied';
+      label = (k) => names.get(k) ?? trK("Ehemaliges Mitglied");
     } else {
       const ids = [...m.keys()];
       const titles = new Map((ids.length ? await db.select({ id: schema.card.id, title: schema.card.title }).from(schema.card).where(inArray(schema.card.id, ids)) : []).map((c) => [c.id, c.title]));
-      label = (k) => titles.get(k) ?? 'Karte';
+      label = (k) => titles.get(k) ?? trK("Karte");
     }
     const all = [...m].map(([key, minutes]) => ({ key, label: label(key), minutes })).sort((a, b) => b.minutes - a.minutes);
     groups = all.slice(0, 10);
     const rest = all.slice(10).reduce((a, g) => a + g.minutes, 0);
-    if (rest) groups.push({ key: 'other', label: `${all.length - 10} weitere`, minutes: rest });
+    if (rest) groups.push({ key: 'other', label: trK("{0} weitere", all.length - 10), minutes: rest });
   }
   let estimate: { cards: number; estimated: number; spent: number } | null = null;
   if (w.config.people === 'all') {
@@ -920,7 +922,7 @@ export async function groupItems(userId: string, filter: DashFilter, w: Widget, 
   } else if (w.type === 'punctuality') {
     const { withDue, isLate } = punctualSelection(s, userId, f, now);
     list = withDue.filter((c) => (key === 'late' ? isLate(c) : !isLate(c))).sort((a, b) => (a.completedAt! < b.completedAt! ? 1 : -1));
-  } else throw new SourceProblem('Für diesen Baustein gibt es keine Trefferliste.');
+  } else throw new SourceProblem(trK("Für diesen Baustein gibt es keine Trefferliste."));
   return { total: list.length, items: list.slice(offset, offset + limit).map((c) => dashCard(s, c)) };
 }
 
@@ -977,8 +979,8 @@ export async function dashboardData(userId: string, filter: DashFilter, widgets:
         }
         return { id: w.id, status: 'ok', data };
       } catch (e) {
-        if (!(e instanceof SourceProblem)) console.error('Übersicht', w.type, e);
-        return { id: w.id, status: 'error', message: e instanceof SourceProblem ? e.message : 'Dieser Baustein konnte nicht geladen werden.' };
+        if (!(e instanceof SourceProblem)) console.error(trK("Übersicht"), w.type, e);
+        return { id: w.id, status: 'error', message: e instanceof SourceProblem ? e.message : trK("Dieser Baustein konnte nicht geladen werden.") };
       }
     }),
   );

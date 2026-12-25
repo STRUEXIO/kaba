@@ -1,3 +1,5 @@
+import { uiRegion } from './locale.js';
+import { trK } from './locale.js';
 /**
  * 0.55: Zulässiger Jahresbereich für Termine. Ältere Daten liefert PostgreSQL in Europe/Berlin mit
  * Ortszeit-Versatz in Sekunden („+00:53:28“) – das kann JavaScript nicht lesen und die Karte wäre
@@ -5,7 +7,7 @@
  */
 export const DATE_MIN_YEAR = 1900;
 export const DATE_MAX_YEAR = 2999;
-export const DATE_RANGE_TEXT = `Bitte ein Jahr zwischen ${DATE_MIN_YEAR} und ${DATE_MAX_YEAR} eingeben.`;
+export const DATE_RANGE_TEXT = trK("Bitte ein Jahr zwischen {0} und {1} eingeben.", DATE_MIN_YEAR, DATE_MAX_YEAR);
 /** `YYYY-MM-DD…` mit Jahr im zulässigen Bereich */
 export function plausibleDate(value: string): boolean {
   const y = Number(/^(\d{4})-/.exec(value)?.[1]);
@@ -68,15 +70,20 @@ export function dueState(
   return 'later';
 }
 
-const dateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
-const dateTimeFmt = new Intl.DateTimeFormat('de-DE', {
+const dateFmt = (region: string) => new Intl.DateTimeFormat(region, { day: 'numeric', month: 'short' });
+const dateTimeFmt = (region: string) => new Intl.DateTimeFormat(region, {
   day: 'numeric',
   month: 'short',
   hour: '2-digit',
   minute: '2-digit',
 });
 
+const formats = {
+  'en-GB': [dateFmt('en-GB'), dateTimeFmt('en-GB')] as const,
+  'de-DE': [dateFmt('de-DE'), dateTimeFmt('de-DE')] as const,
+};
 export function formatDue(dueAt: string, dueHasTime: boolean): string {
+  const [dateFmt, dateTimeFmt] = formats[uiRegion()];
   return dueHasTime ? dateTimeFmt.format(new Date(dueAt)) : dateFmt.format(calendarDay(dueAt, false));
 }
 
@@ -146,9 +153,9 @@ export function startAfterDueAnyZone(
 /** Zeitzone des Geräts (Uhrzeiten werden darin eingegeben und angezeigt) */
 export function localTimeZone(): string {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Ortszeit';
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || trK("Ortszeit");
   } catch {
-    return 'Ortszeit';
+    return trK("Ortszeit");
   }
 }
 

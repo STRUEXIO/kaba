@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Regeln für Erinnerungen und Übergaben (E03, P09):
  * - persönliche Regeln: jede Person mit Lesezugriff, Empfänger nur sie selbst,
@@ -77,22 +78,22 @@ async function validateRecipients(boardId: string, actorId: string, input: Pick<
       .select({ id: schema.boardAccess.userId })
       .from(schema.boardAccess)
       .where(and(eq(schema.boardAccess.boardId, boardId), inArray(schema.boardAccess.userId, users)));
-    if (ok.length !== users.length) throw new HTTPException(400, { message: 'Empfänger müssen Zugriff auf das Board haben.' });
+    if (ok.length !== users.length) throw new HTTPException(400, { message: trK("Empfänger müssen Zugriff auf das Board haben.") });
   }
   const groups = [...new Set(input.stages.flatMap((s) => s.recipients.groups))];
   if (groups.length) {
     const [b] = await db.select({ teamId: schema.board.teamId }).from(schema.board).where(eq(schema.board.id, boardId));
-    if (!b?.teamId || !(await teamRole(db, b.teamId, actorId))) throw new HTTPException(400, { message: 'Gruppen als Empfänger wählen nur Mitglieder des Teams.' });
+    if (!b?.teamId || !(await teamRole(db, b.teamId, actorId))) throw new HTTPException(400, { message: trK("Gruppen als Empfänger wählen nur Mitglieder des Teams.") });
     const ok = await db
       .select({ id: schema.teamGroup.id })
       .from(schema.teamGroup)
       .where(and(eq(schema.teamGroup.teamId, b.teamId), inArray(schema.teamGroup.id, groups)));
-    if (ok.length !== groups.length) throw new HTTPException(400, { message: 'Diese Gruppe gehört nicht zum Team des Boards.' });
+    if (ok.length !== groups.length) throw new HTTPException(400, { message: trK("Diese Gruppe gehört nicht zum Team des Boards.") });
   }
 }
 
 function checkTrigger(input: Pick<Input, 'trigger'>, columns: string[]) {
-  if (input.trigger.type === 'column' && !columns.includes(input.trigger.columnId)) throw new HTTPException(400, { message: 'Diese Spalte gibt es im Board nicht.' });
+  if (input.trigger.type === 'column' && !columns.includes(input.trigger.columnId)) throw new HTTPException(400, { message: trK("Diese Spalte gibt es im Board nicht.") });
 }
 
 /** Nächste geplante Ausführung je Regel für eine Karte */
@@ -108,7 +109,7 @@ async function nextRuns(cardId: string, ruleIds: string[]) {
 
 async function loadRule(id: string) {
   const [r] = await db.select().from(schema.reminderRule).where(eq(schema.reminderRule.id, uuidParam(id)));
-  if (!r) throw new HTTPException(404, { message: 'Regel nicht gefunden' });
+  if (!r) throw new HTTPException(404, { message: trK("Regel nicht gefunden") });
   return r;
 }
 
@@ -133,7 +134,7 @@ async function create(tx: Tx, boardId: string, cardId: string | null, userId: st
     })
     .onConflictDoNothing()
     .returning();
-  if (!row) throw new HTTPException(409, { message: 'Für diesen Boardstandard gibt es auf der Karte schon eine Anpassung.' });
+  if (!row) throw new HTTPException(409, { message: trK("Für diesen Boardstandard gibt es auf der Karte schon eine Anpassung.") });
   return row;
 }
 
@@ -163,7 +164,7 @@ export const reminders = new Hono<AppEnv>()
       visible.map((r) =>
         ruleDto(r, {
           next: next.get(r.id) ?? null,
-          state: !active.has(r.id) ? 'Für diese Karte angepasst' : (waitingState(r, card) ?? (next.get(r.id) ? null : r.trigger.type === 'due' || r.trigger.type === 'start' || r.trigger.type === 'fixed' ? 'Keine weitere Erinnerung geplant' : null)),
+          state: !active.has(r.id) ? trK("Für diese Karte angepasst") : (waitingState(r, card) ?? (next.get(r.id) ? null : r.trigger.type === 'due' || r.trigger.type === 'start' || r.trigger.type === 'fixed' ? trK("Keine weitere Erinnerung geplant") : null)),
         }),
       ),
     );
@@ -214,7 +215,7 @@ export const reminders = new Hono<AppEnv>()
     const boardId = uuidParam(c.req.param('id'));
     await assertBoard(boardId, user.id, 'owner');
     const input = c.req.valid('json');
-    if (input.scope !== 'board') throw new HTTPException(400, { message: 'Hier nur Boardstandards.' });
+    if (input.scope !== 'board') throw new HTTPException(400, { message: trK("Hier nur Boardstandards.") });
     const cols = await db.select({ id: schema.column.id }).from(schema.column).where(eq(schema.column.boardId, boardId));
     checkTrigger(input, cols.map((x) => x.id));
     await validateRecipients(boardId, user.id, input);
@@ -229,11 +230,11 @@ export const reminders = new Hono<AppEnv>()
     const input = c.req.valid('json');
     const cardId = uuidParam(c.req.param('id'));
     const card = await assertCard(cardId, user.id, input.scope === 'personal' ? 'viewer' : 'editor');
-    if (input.scope === 'board') throw new HTTPException(400, { message: 'Boardstandards legst du im Board an.' });
+    if (input.scope === 'board') throw new HTTPException(400, { message: trK("Boardstandards legst du im Board an.") });
     if (input.overridesRuleId) {
-      if (input.scope !== 'card') throw new HTTPException(400, { message: 'Nur Kartenregeln passen einen Boardstandard an.' });
+      if (input.scope !== 'card') throw new HTTPException(400, { message: trK("Nur Kartenregeln passen einen Boardstandard an.") });
       const [std] = await db.select().from(schema.reminderRule).where(eq(schema.reminderRule.id, input.overridesRuleId));
-      if (!std || std.scope !== 'board' || std.boardId !== card.boardId) throw new HTTPException(404, { message: 'Boardstandard nicht gefunden' });
+      if (!std || std.scope !== 'board' || std.boardId !== card.boardId) throw new HTTPException(404, { message: trK("Boardstandard nicht gefunden") });
     }
     const cols = await db.select({ id: schema.column.id }).from(schema.column).where(eq(schema.column.boardId, card.boardId));
     checkTrigger(input, cols.map((x) => x.id));
@@ -252,8 +253,8 @@ export const reminders = new Hono<AppEnv>()
     const user = c.get('user');
     const rule = await loadRule(c.req.param('id'));
     const role = await assertBoard(rule.boardId, user.id, 'viewer');
-    if (!canSee(rule, user.id)) throw new HTTPException(404, { message: 'Regel nicht gefunden' });
-    if (!canEdit(rule, user.id, role)) throw new HTTPException(403, { message: rule.scope === 'board' ? 'Boardstandards ändern nur Besitzer.' : 'Dafür fehlen dir die Rechte' });
+    if (!canSee(rule, user.id)) throw new HTTPException(404, { message: trK("Regel nicht gefunden") });
+    if (!canEdit(rule, user.id, role)) throw new HTTPException(403, { message: rule.scope === 'board' ? trK("Boardstandards ändern nur Besitzer.") : trK("Dafür fehlen dir die Rechte") });
     const body = c.req.valid('json');
     const merged = { ...body, scope: rule.scope, stages: body.stages ?? rule.stages, trigger: body.trigger ?? rule.trigger };
     if (body.stages) await validateRecipients(rule.boardId, user.id, merged as Input);
@@ -291,8 +292,8 @@ export const reminders = new Hono<AppEnv>()
     const user = c.get('user');
     const rule = await loadRule(c.req.param('id'));
     const role = await assertBoard(rule.boardId, user.id, 'viewer');
-    if (!canSee(rule, user.id)) throw new HTTPException(404, { message: 'Regel nicht gefunden' });
-    if (!canEdit(rule, user.id, role)) throw new HTTPException(403, { message: 'Dafür fehlen dir die Rechte' });
+    if (!canSee(rule, user.id)) throw new HTTPException(404, { message: trK("Regel nicht gefunden") });
+    if (!canEdit(rule, user.id, role)) throw new HTTPException(403, { message: trK("Dafür fehlen dir die Rechte") });
     await db.transaction(async (tx) => {
       // Ungelesene Meldungen dieser Regel sind überholt: weg damit, damit keine wartende Mail oder
       // aufgeschobene Push sie noch zustellt (F01). Gelesene bleiben im Posteingang.
@@ -309,7 +310,7 @@ export const reminders = new Hono<AppEnv>()
     const user = c.get('user');
     const rule = await loadRule(c.req.param('id'));
     await assertBoard(rule.boardId, user.id, 'viewer');
-    if (!canSee(rule, user.id)) throw new HTTPException(404, { message: 'Regel nicht gefunden' });
+    if (!canSee(rule, user.id)) throw new HTTPException(404, { message: trK("Regel nicht gefunden") });
     const cardId = c.req.query('cardId');
     const rows = await db
       .select()
@@ -373,16 +374,16 @@ export const reminders = new Hono<AppEnv>()
           .where(eq(schema.boardAccess.boardId, card.boardId))
       ).map((u) => [u.id, u.name]),
     );
-    const out: ReminderPreview = { state: state ?? (tr || ['column', 'event', 'ready'].includes(input.trigger.type) ? null : 'Kein Termin'), stages: [] };
+    const out: ReminderPreview = { state: state ?? (tr || ['column', 'event', 'ready'].includes(input.trigger.type) ? null : trK("Kein Termin")), stages: [] };
     for (const s of input.stages) {
       const at = tr ? stageTime(s.offset, tr.base, ruleTz(fake)) : null;
       const ids = await resolveRecipients(db, fake, card, s.recipients);
       const problems: string[] = [];
-      if (!ids.length) problems.push('Derzeit keine berechtigten Empfänger');
-      if (s.recipients.owner && !card.ownerId) problems.push('Hauptverantwortliche: niemand gesetzt');
+      if (!ids.length) problems.push(trK("Derzeit keine berechtigten Empfänger"));
+      if (s.recipients.owner && !card.ownerId) problems.push(trK("Hauptverantwortliche: niemand gesetzt"));
       if (s.recipients.assignees) {
         const [a] = await db.select({ id: schema.cardAssignee.userId }).from(schema.cardAssignee).where(eq(schema.cardAssignee.cardId, card.id)).limit(1);
-        if (!a) problems.push('Zuständige: niemand zugewiesen');
+        if (!a) problems.push(trK("Zuständige: niemand zugewiesen"));
       }
       out.stages.push({
         at: at?.toISOString() ?? null,
@@ -400,16 +401,16 @@ export const reminders = new Hono<AppEnv>()
     const card = await assertCard(uuidParam(c.req.param('id')), user.id, 'viewer');
     const { at, text } = c.req.valid('json');
     const when = new Date(at);
-    if (when.getTime() < Date.now() - 60_000) throw new HTTPException(400, { message: 'Der Zeitpunkt liegt in der Vergangenheit.' });
+    if (when.getTime() < Date.now() - 60_000) throw new HTTPException(400, { message: trK("Der Zeitpunkt liegt in der Vergangenheit.") });
     const tz = await personalTz(user.id, null);
     const date = localDateOf(when, tz);
     const time = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(when);
     const input = {
       scope: 'personal' as const,
-      name: 'Wiedervorlage',
+      name: trK("Wiedervorlage"),
       enabled: true,
       trigger: { type: 'fixed' as const, date, time },
-      stages: [{ offset: { mode: 'at' as const }, recipients: { me: true, users: [], groups: [] }, text: text ?? 'Wiedervorlage' }],
+      stages: [{ offset: { mode: 'at' as const }, recipients: { me: true, users: [], groups: [] }, text: text ?? trK("Wiedervorlage") }],
       channels: { email: true, push: true },
       onlyOpen: true,
       includeActor: false,

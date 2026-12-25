@@ -76,6 +76,11 @@ describe('Frist am Ende eines Kartentitels (0.106)', () => {
     expect(split('Treffen am 5. März 2027')).toEqual(['Treffen', '2027-03-05', false]);
     expect(splitDueSuffix('Folien morgen', now)!.dueAt).toBe('2026-12-11T00:00:00.000Z');
   });
+  it('recognizes English time markers without stripping ordinary titles', () => {
+    expect(split('Call tomorrow at 14:30')).toEqual(['Call', '2026-12-11', true]);
+    expect(splitDueSuffix('Call tomorrow at 14:30', now)!.dueAt).toBe(new Date(2026, 11, 11, 14, 30).toISOString());
+    expect(splitDueSuffix('Meet at 14:30', now)).toBeNull();
+  });
   it('mit Uhrzeit', () => {
     for (const s of ['Anruf Bank am 5.3. um 14 Uhr', 'Anruf Bank am 5.3. 14:00', 'Anruf Bank am 5.3., 14.00 Uhr']) expect(split(s)).toEqual(['Anruf Bank', '2027-03-05', true]);
     expect(splitDueSuffix('Anruf morgen 9:30', now)!.dueAt).toBe(new Date(2026, 11, 11, 9, 30).toISOString());

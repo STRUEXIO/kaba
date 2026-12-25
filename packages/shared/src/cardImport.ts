@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * 0.88: Karten in ein BESTEHENDES Board importieren (Einfügen ins Feld „Karte hinzufügen“ und
  * Dialog „Karten importieren …“). Der Plan kommt aus denselben Lesern wie beim neuen Board
@@ -34,7 +35,7 @@ export function pastedTasks(text: string, now = new Date()): ParsedImport | null
 export function hasSourceColumns(parsed: Pick<ParsedImport, 'plan' | 'mapping'>): boolean {
   if (parsed.mapping?.some((m) => m.field === 'column')) return true;
   const cols = parsed.plan.columns.filter((c) => parsed.plan.cards.some((k) => k.columnKey === c.key));
-  return !(cols.length <= 1 && (cols[0]?.title ?? 'Offen') === 'Offen');
+  return !(cols.length <= 1 && (cols[0]?.title ?? trK("Offen")) === trK("Offen"));
 }
 
 export interface CardImportTargets {
@@ -68,7 +69,7 @@ export function matchImportTargets(
       columnFor[c.key] = { id: opts.columnId };
       continue;
     }
-    const title = c.title.trim().slice(0, COLUMN_TITLE_MAX) || 'Offen';
+    const title = c.title.trim().slice(0, COLUMN_TITLE_MAX) || trK("Offen");
     const hit = colByName.get(importNameKey(title));
     if (hit) columnFor[c.key] = { id: hit };
     else {

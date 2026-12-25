@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 /* Anmeldung über OIDC (Single Sign-on) und Passkeys – direkt gegen die Better-Auth-Endpunkte */
 import { browserSupportsWebAuthn, browserSupportsWebAuthnAutofill, startAuthentication, startRegistration, WebAuthnError } from '@simplewebauthn/browser';
 import type { PasskeyInfo } from '@kaba/shared';
@@ -13,14 +14,14 @@ export async function signInWithOidc(callbackURL = '/', provider = 'oidc') {
     callbackURL,
     errorCallbackURL: '/?login_error=oidc_failed',
   });
-  if (!res.url) throw new Error('Der Anmeldedienst ist gerade nicht erreichbar.');
+  if (!res.url) throw new Error(trK("Der Anmeldedienst ist gerade nicht erreichbar."));
   location.href = res.url;
 }
 
 /** Konto mit dem Anmeldedienst verbinden (Profil) */
 export async function linkOidc(provider: string) {
   const res = await api.post<{ url?: string }>('/api/auth/link-social', { provider, callbackURL: '/profil?anmeldung=verbunden', errorCallbackURL: '/profil?anmeldung=fehler' });
-  if (!res.url) throw new Error('Der Anmeldedienst ist gerade nicht erreichbar.');
+  if (!res.url) throw new Error(trK("Der Anmeldedienst ist gerade nicht erreichbar."));
   location.href = res.url;
 }
 
@@ -38,13 +39,13 @@ export async function signInWithPasskey(autoFill = false): Promise<boolean> {
   } catch (err) {
     // Vorschläge im Eingabefeld: still bleiben, wenn nichts daraus wird
     if (autoFill || cancelled(err)) return false;
-    throw new Error('Der Passkey konnte nicht verwendet werden.');
+    throw new Error(trK("Der Passkey konnte nicht verwendet werden."));
   }
   const { clientExtensionResults: _c, ...body } = response;
   try {
     await api.post('/api/auth/passkey/verify-authentication', { response: body });
   } catch {
-    throw new Error('Dieser Passkey ist hier nicht (mehr) hinterlegt.');
+    throw new Error(trK("Dieser Passkey ist hier nicht (mehr) hinterlegt."));
   }
   await queryClient.invalidateQueries({ queryKey: ['me'] });
   return true;
@@ -58,9 +59,9 @@ export async function registerPasskey(name: string): Promise<boolean> {
   try {
     response = await startRegistration({ optionsJSON: options });
   } catch (err) {
-    if (err instanceof WebAuthnError && err.code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') throw new Error('Dieses Gerät ist schon als Passkey hinterlegt.');
+    if (err instanceof WebAuthnError && err.code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') throw new Error(trK("Dieses Gerät ist schon als Passkey hinterlegt."));
     if (cancelled(err)) return false;
-    throw new Error('Der Passkey konnte nicht angelegt werden.');
+    throw new Error(trK("Der Passkey konnte nicht angelegt werden."));
   }
   const { clientExtensionResults: _c, ...body } = response;
   await api.post('/api/auth/passkey/verify-registration', { response: body, name });
@@ -92,18 +93,18 @@ export function loginErrorText(code: string | null): string | null {
   if (!code) return null;
   switch (code) {
     case 'oidc_no_account':
-      return 'Für diese Adresse gibt es hier noch kein Konto. Bitte lass dich zuerst zu einem Board einladen.';
+      return trK("Für diese Adresse gibt es hier noch kein Konto. Bitte lass dich zuerst zu einem Board einladen.");
     case 'oidc_domain':
-      return 'Mit dieser E-Mail-Adresse ist die Anmeldung hier nicht erlaubt.';
+      return trK("Mit dieser E-Mail-Adresse ist die Anmeldung hier nicht erlaubt.");
     default:
-      return 'Die Anbieter-Anmeldung konnte nicht abgeschlossen werden. Melde dich zuerst mit Passwort oder Passkey an und verbinde dein Firmenkonto unter Profil → Anmeldung. Ist es schon verbunden, prüfe den Anbieter mit deiner Administration.';
+      return trK("Die Anbieter-Anmeldung konnte nicht abgeschlossen werden. Melde dich zuerst mit Passwort oder Passkey an und verbinde dein Firmenkonto unter Profil → Anmeldung. Ist es schon verbunden, prüfe den Anbieter mit deiner Administration.");
   }
 }
 
 export async function unlinkOidc(providerId: string) {
   const accounts = await api.get<{ id: string; providerId: string }[]>('/api/auth/list-accounts');
   const account = accounts.find((a) => a.providerId === providerId);
-  if (!account) throw new Error('Diese Verknüpfung wurde bereits entfernt.');
+  if (!account) throw new Error(trK("Diese Verknüpfung wurde bereits entfernt."));
   return api.post('/api/auth/unlink-account', { accountId: account.id });
 }
 

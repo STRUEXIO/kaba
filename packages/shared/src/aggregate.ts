@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /**
  * 0.82: Summen, Einheiten und berechnete Felder (Paket D).
  * - Auswertung je Feld (`config.aggregate`): Summe, Durchschnitt, Minimum, Maximum, Anzahl. Ohne Einstellung
@@ -11,7 +12,7 @@ import { evalFormulaNumber, exprRefs, formatExpr, FormulaError, parseFormula, ro
 import type { CustomField, FieldType } from './types.js';
 
 export type AggregateKind = 'sum' | 'avg' | 'min' | 'max' | 'count';
-export const AGGREGATE_LABEL: Record<AggregateKind, string> = { sum: 'Summe', avg: 'Durchschnitt', min: 'Minimum', max: 'Maximum', count: 'Anzahl' };
+export const AGGREGATE_LABEL: Record<AggregateKind, string> = { sum: trK("Summe"), avg: trK("Durchschnitt"), min: 'Minimum', max: 'Maximum', count: trK("Anzahl") };
 const AGG_SIGN: Record<AggregateKind, string> = { sum: 'Σ', avg: 'Ø', min: 'min', max: 'max', count: '' };
 
 /** 0.85: Rechengenauigkeit berechneter Zahlen (Stellen), wenn nicht ausdrücklich gerundet wird */
@@ -96,7 +97,7 @@ export function formatNumberOf(f: FieldLike, n: number): string {
 /** „Σ 4.230,00 €“, „Ø 3,5 Std.“, „12 angehakt“ – null, wenn es nichts zu zeigen gibt */
 export function formatAggregate(f: FieldLike, r: AggregateResult | null): string | null {
   if (!r || r.value === null) return null;
-  if (r.kind === 'count') return r.value ? `${r.value} ${f.type === 'checkbox' ? 'angehakt' : 'ausgefüllt'}` : null;
+  if (r.kind === 'count') return r.value ? `${r.value} ${f.type === 'checkbox' ? 'angehakt' : trK("ausgefüllt")}` : null;
   return `${AGG_SIGN[r.kind]} ${formatNumberOf(f, r.value)}`;
 }
 
@@ -113,7 +114,7 @@ export function parseFieldFormula(src: string, fields: FieldLike[], selfId: stri
   return parseFormula(src, (label) => {
     const f = fields.find((x) => x.name.trim().toLowerCase() === label.toLowerCase() && x.id !== selfId);
     if (!f) return null;
-    if (!isNumeric(f.type)) throw new FormulaError(`„${f.name}“ ist kein Zahlenfeld.`);
+    if (!isNumeric(f.type)) throw new FormulaError(trK("„{0}“ ist kein Zahlenfeld.", f.name));
     return f.id;
   });
 }
@@ -175,15 +176,15 @@ export function formulaGap(fields: FieldLike[], custom: Record<string, unknown>,
       const v = g.type === 'formula' ? values[id] : custom[id];
       return !(typeof v === 'number' && Number.isFinite(v));
     })
-    .map((id) => byId.get(id)?.name ?? 'gelöschtes Feld');
+    .map((id) => byId.get(id)?.name ?? trK("gelöschtes Feld"));
   return missing.length ? { missing } : { error: 'div0' };
 }
 
 /** Kurztext für `formulaGap` („fehlt: Ist“, „Division durch 0“) */
 export function formulaGapText(g: ReturnType<typeof formulaGap>): string | null {
   if (!g) return null;
-  if ('missing' in g) return `Noch leer – es fehlt ${g.missing.map((n) => `„${n}“`).join(', ')}`;
-  return g.error === 'cycle' ? 'Rechenfehler: Die Formel verweist auf sich selbst' : 'Rechenfehler: Division durch 0';
+  if ('missing' in g) return trK("Noch leer – es fehlt {0}", g.missing.map((n) => `„${n}“`).join(', '));
+  return g.error === 'cycle' ? trK("Rechenfehler: Die Formel verweist auf sich selbst") : trK("Rechenfehler: Division durch 0");
 }
 
 /** Hängt eine Formel (direkt oder über andere Formeln) von sich selbst ab? */

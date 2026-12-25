@@ -1,10 +1,11 @@
+import { trK, uiRegion } from '../../locale';
 import { useEffect, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { holidayName, splitDueSuffix, type HolidayRegion } from '@kaba/shared';
 import { accountPref } from '../../lib/boardNav';
 
-const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
-const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+const dayFmt = new Intl.DateTimeFormat(uiRegion(), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+const timeFmt = new Intl.DateTimeFormat(uiRegion(), { hour: '2-digit', minute: '2-digit' });
 
 /**
  * 0.106: „Angebot schicken bis Freitag“ → Titel „Angebot schicken“, Frist Freitag. Das Ergebnis steht vor dem Anlegen
@@ -35,8 +36,8 @@ export function DueInTitle({ due }: { due: ReturnType<typeof useDueInTitle> }) {
         <div className="flex flex-wrap items-center gap-x-1 rounded-lg bg-accent-soft/60 pl-2.5 text-sm">
           <CalendarClock size={15} className="shrink-0" aria-hidden />
           <span>
-            Frist: <b>{dayFmt.format(new Date(`${hit.day}T12:00:00`))}</b>
-            {hit.dueHasTime && <b>, {timeFmt.format(new Date(hit.dueAt))} Uhr</b>}
+            {trK("Frist:")} <b>{dayFmt.format(new Date(`${hit.day}T12:00:00`))}</b>
+            {hit.dueHasTime && <b>, {timeFmt.format(new Date(hit.dueAt))} {trK("Uhr")}</b>}
           </span>
           <button
             type="button"
@@ -45,7 +46,7 @@ export function DueInTitle({ due }: { due: ReturnType<typeof useDueInTitle> }) {
             onClick={due.keepText}
             className="min-h-11 rounded-lg px-2 text-[var(--ink-soft)] underline underline-offset-2 hover:text-[var(--ink)] sm:min-h-9"
           >
-            Im Titel lassen
+            {trK("Im Titel lassen")}
           </button>
         </div>
       )}

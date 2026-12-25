@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { and, eq, sql } from 'drizzle-orm';
 import { defaultPlanPrefs } from '@kaba/shared';
 import { db, type Tx } from './bridge.js';
@@ -40,7 +41,7 @@ export async function connectionOf(
     .from(planConnection)
     .where(and(eq(planConnection.userId, userId), eq(planConnection.id, id)));
   return (
-    c ?? planningFail('not_found', 'Kalenderverbindung nicht gefunden.', 404)
+    c ?? planningFail('not_found', trK("Kalenderverbindung nicht gefunden."), 404)
   );
 }
 export async function sourceOf(q: Tx | typeof db, userId: string, id: string) {
@@ -49,13 +50,13 @@ export async function sourceOf(q: Tx | typeof db, userId: string, id: string) {
     .from(planSource)
     .innerJoin(planConnection, eq(planSource.connectionId, planConnection.id))
     .where(and(eq(planSource.id, id), eq(planConnection.userId, userId)));
-  return r ?? planningFail('not_found', 'Kalender nicht gefunden.', 404);
+  return r ?? planningFail('not_found', trK("Kalender nicht gefunden."), 404);
 }
 export function expectVersion(actual: number, expected: number) {
   if (actual !== expected)
     planningFail(
       'version_conflict',
-      'Dieser Eintrag wurde inzwischen geändert. Bitte neu laden.',
+      trK("Dieser Eintrag wurde inzwischen geändert. Bitte neu laden."),
       409,
       { version: actual },
     );

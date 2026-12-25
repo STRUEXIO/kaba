@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import {
   createCipheriv,
   createDecipheriv,
@@ -34,7 +35,7 @@ export function planningKey(raw: string | undefined, instanceSecret?: string): B
   if (!raw || !/^[a-fA-F0-9]{64}$/.test(raw))
     return planningFail(
       'provider_unconfigured',
-      'Kalenderverbindungen sind noch nicht eingerichtet (Verschlüsselungsschlüssel).',
+      trK("Kalenderverbindungen sind noch nicht eingerichtet (Verschlüsselungsschlüssel)."),
       503,
     );
   return Buffer.from(raw, 'hex');
@@ -74,7 +75,7 @@ export function openPlan<T>(value: string, key: Buffer, owner: string): T {
   } catch {
     return planningFail(
       'key_unavailable',
-      'Kalenderzugang kann nicht entschlüsselt werden. Bitte die Verbindung erneuern.',
+      trK("Kalenderzugang kann nicht entschlüsselt werden. Bitte die Verbindung erneuern."),
       503,
     );
   }
@@ -123,20 +124,20 @@ export async function planHttp(
   } catch {
     return planningFail(
       'invalid_url',
-      'Bitte eine gültige Kalenderadresse eingeben.',
+      trK("Bitte eine gültige Kalenderadresse eingeben."),
     );
   }
   if (url.protocol !== 'https:' || url.username || url.password || url.hash)
     return planningFail(
       'forbidden_source_target',
-      'Nur HTTPS-Kalenderadressen ohne eingebettete Zugangsdaten sind erlaubt.',
+      trK("Nur HTTPS-Kalenderadressen ohne eingebettete Zugangsdaten sind erlaubt."),
     );
   const host = url.hostname.replace(/^\[|\]$/g, '');
   const trusted = (options.allowHosts ?? []).includes(url.host.toLowerCase());
   const addresses = await lookup(host, { all: true }).catch(() =>
     planningFail(
       'source_unreachable',
-      'Der Kalenderserver ist nicht erreichbar.',
+      trK("Der Kalenderserver ist nicht erreichbar."),
       502,
     ),
   );
@@ -146,7 +147,7 @@ export async function planHttp(
   )
     return planningFail(
       'forbidden_source_target',
-      'Diese Kalenderadresse ist nicht als externes Ziel erlaubt.',
+      trK("Diese Kalenderadresse ist nicht als externes Ziel erlaubt."),
     );
   const target = addresses[0]!;
   const limit = 10 * 1024 * 1024;
@@ -179,7 +180,7 @@ export async function planHttp(
               new PlanningError(
                 502,
                 'source_too_large',
-                'Kalenderantwort überschreitet die Größenbegrenzung.',
+                trK("Kalenderantwort überschreitet die Größenbegrenzung."),
               ),
             );
           } else chunks.push(b);
@@ -189,7 +190,7 @@ export async function planHttp(
             new PlanningError(
               502,
               'source_unreachable',
-              'Kalenderabruf unterbrochen.',
+              trK("Kalenderabruf unterbrochen."),
             ),
           ),
         );
@@ -219,7 +220,7 @@ export async function planHttp(
               new PlanningError(
                 502,
                 'invalid_source',
-                'Kalenderantwort ist ungültig oder zu groß.',
+                trK("Kalenderantwort ist ungültig oder zu groß."),
               ),
             );
           }
@@ -233,7 +234,7 @@ export async function planHttp(
         new PlanningError(
           502,
           'source_unreachable',
-          'Kalenderserver ist nicht erreichbar.',
+          trK("Kalenderserver ist nicht erreichbar."),
         ),
       ),
     );
@@ -244,7 +245,7 @@ export async function planHttp(
     if (redirects >= 3 || !result.headers.location)
       return planningFail(
         'invalid_redirect',
-        'Zu viele Weiterleitungen beim Kalenderabruf.',
+        trK("Zu viele Weiterleitungen beim Kalenderabruf."),
         502,
       );
     const next = new URL(result.headers.location, url);
@@ -255,7 +256,7 @@ export async function planHttp(
     )
       return planningFail(
         'unsafe_redirect',
-        'Der Kalenderzugang wurde auf einen anderen Server umgeleitet.',
+        trK("Der Kalenderzugang wurde auf einen anderen Server umgeleitet."),
         502,
       );
     return planHttp(next.href, options, redirects + 1);

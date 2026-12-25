@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GanttChart, Archive, Compass, Contact, ArrowLeft, BellRing, FolderInput, BookmarkPlus, CalendarDays, Camera, ChartColumn, Check, ChevronDown, ClipboardList, Columns3, Download, LayoutDashboard, LayoutGrid, LayoutTemplate, List, FileDown, ListFilter, MoreHorizontal, Palette, Paperclip, Pencil, Plus, Table2, Tag, Upload, Users, Webhook, Zap } from 'lucide-react';
 import { dependencyConflicts, openBlockers, activeFilterCount, byPosition, CARD_SORT_LABEL, isFilterActive, matchesFilter, roleAtLeast, pastedTasks, type CardSummary, type Member, type ParsedImport } from '@kaba/shared';
@@ -63,13 +64,13 @@ const CardDetailSheet = lazy(() => import('../card/CardDetail').then((m) => ({ d
 
 const VIEW_META: Record<View, [string, typeof Columns3]> = {
   board: ['Board', Columns3],
-  list: ['Liste', List],
-  table: ['Tabelle', Table2],
-  calendar: ['Kalender', CalendarDays],
-  timeline: ['Zeitleiste', GanttChart],
-  files: ['Dateien', Paperclip],
-  overview: ['Übersicht', LayoutDashboard],
-  metrics: ['Kennzahlen', ChartColumn],
+  list: [trK("Liste"), List],
+  table: [trK("Tabelle"), Table2],
+  calendar: [trK("Kalender"), CalendarDays],
+  timeline: [trK("Zeitleiste"), GanttChart],
+  files: [trK("Dateien"), Paperclip],
+  overview: [trK("Übersicht"), LayoutDashboard],
+  metrics: [trK("Kennzahlen"), ChartColumn],
 };
 /** Immer sichtbar; der Rest steht unter „Weitere“ (am Handy auch die Tabelle) */
 const PRIMARY_DESKTOP: View[] = ['board', 'list', 'table'];
@@ -238,9 +239,9 @@ export function BoardPage({ boardId }: { boardId: string }) {
       const before = prev.cards.get(c.id);
       if (!before || !visible(before) || visible(c)) continue;
       if (!editedLocally(c.id) && query.get('card') !== c.id) continue;
-      toast.info(`„${c.title}“ passt nicht mehr zum Filter und ist ausgeblendet.`, [
-        { label: 'Rückgängig', run: () => void undoFilterChange(boardId, before, c) },
-        { label: 'Öffnen', run: () => openCard(c.id) },
+      toast.info(trK("„{0}“ passt nicht mehr zum Filter und ist ausgeblendet.", c.title), [
+        { label: trK("Rückgängig"), run: () => void undoFilterChange(boardId, before, c) },
+        { label: trK("Öffnen"), run: () => openCard(c.id) },
       ]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -273,17 +274,17 @@ export function BoardPage({ boardId }: { boardId: string }) {
     [],
   );
 
-  if (isLoading) return <div className="p-8 text-sm text-[var(--ink-soft)]">Lade Board …</div>;
+  if (isLoading) return <div className="p-8 text-sm text-[var(--ink-soft)]">{trK("Lade Board …")}</div>;
   // Mit Stand vom Gerät weiterarbeiten, auch wenn das Nachladen gerade scheitert (offline, 0.44)
   if (!snapshot)
     return (
       <div className="flex flex-col items-start gap-3 p-8">
         <p>
           {(error as { status?: number } | null)?.status === 0
-            ? 'Dieses Board ist offline nicht verfügbar – es wurde auf diesem Gerät noch nicht geöffnet.'
-            : 'Dieses Board gibt es nicht oder du hast keinen Zugriff.'}
+            ? trK("Dieses Board ist offline nicht verfügbar – es wurde auf diesem Gerät noch nicht geöffnet.")
+            : trK("Dieses Board gibt es nicht oder du hast keinen Zugriff.")}
         </p>
-        <Button onClick={() => navigate('/')}>Zur Übersicht</Button>
+        <Button onClick={() => navigate('/')}>{trK("Zur Übersicht")}</Button>
       </div>
     );
 
@@ -292,8 +293,8 @@ export function BoardPage({ boardId }: { boardId: string }) {
   const archive = (id: string) =>
     boardAction.mutate(async () => {
       const before = await archiveCard(queryClient, boardId, id);
-      toast.info('Karte archiviert.', {
-        label: 'Rückgängig',
+      toast.info(trK("Karte archiviert."), {
+        label: trK("Rückgängig"),
         run: () => boardAction.mutate(() => restoreCard(queryClient, boardId, before, id)),
       });
     });
@@ -314,16 +315,16 @@ export function BoardPage({ boardId }: { boardId: string }) {
         )}
       >
         <div className="flex items-center gap-1 px-2 pt-1.5 sm:px-3">
-          <IconButton label="Zur Übersicht" onClick={() => navigate('/')}>
+          <IconButton label={trK("Zur Übersicht")} onClick={() => navigate('/')}>
             <ArrowLeft size={20} />
           </IconButton>
-          {snapshot.branding?.logo && <BrandLogo logo={snapshot.branding.logo} name={`Logo von ${snapshot.board.title}`} className="mx-1 shrink-0" />}
+          {snapshot.branding?.logo && <BrandLogo logo={snapshot.branding.logo} name={trK("Logo von {0}", snapshot.board.title)} className="mx-1 shrink-0" />}
           <button
             className="inline-flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-lg px-1.5 text-left hover:bg-black/5 sm:min-h-10 sm:flex-none dark:hover:bg-white/5"
             onClick={() => setSwitcher(true)}
             aria-haspopup="dialog"
-            aria-label={`${snapshot.board.title} – Board wechseln (Strg/Cmd+K)`}
-            title="Board wechseln (Strg/Cmd+K)"
+            aria-label={trK("{0} – Board wechseln (Strg/Cmd+K)", snapshot.board.title)}
+            title={trK("Board wechseln (Strg/Cmd+K)")}
           >
             <h1 className="truncate text-lg font-semibold">{snapshot.board.title}</h1>
             <ChevronDown size={18} className="shrink-0 text-[var(--ink-soft)]" aria-hidden />
@@ -339,7 +340,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
             <button
               onClick={() => setMembersOpen(true)}
               className="hidden items-center -space-x-1.5 rounded-lg px-1.5 py-1 hover:bg-black/5 sm:flex dark:hover:bg-white/5"
-              aria-label={othersOnline ? `Mitglieder – ${othersOnline} gerade da` : 'Mitglieder'}
+              aria-label={othersOnline ? trK("Mitglieder – {0} gerade da", othersOnline) : trK("Mitglieder")}
             >
               {[...snapshot.members]
                 .sort((a, b) => Number(onlineIds.has(b.id) && b.id !== me?.id) - Number(onlineIds.has(a.id) && a.id !== me?.id))
@@ -349,7 +350,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
                 ))}
             </button>
             <IconButton
-              label={othersOnline ? `Mitglieder – ${othersOnline} gerade da` : 'Mitglieder'}
+              label={othersOnline ? trK("Mitglieder – {0} gerade da", othersOnline) : trK("Mitglieder")}
               onClick={() => setMembersOpen(true)}
               className="relative max-[399px]:hidden sm:hidden"
             >
@@ -358,46 +359,46 @@ export function BoardPage({ boardId }: { boardId: string }) {
             </IconButton>
             <DropdownMenu>
               <DropdownTrigger asChild>
-                <IconButton label="Board-Menü">
+                <IconButton label={trK("Board-Menü")}>
                   <MoreHorizontal size={19} />
                 </IconButton>
               </DropdownTrigger>
               <DropdownContent>
                 <DropdownItem icon={<Search size={16} />} onSelect={() => navigate('/?ort=suche')}>
-                  Karten in allen Boards suchen
+                  {trK("Karten in allen Boards suchen")}
                 </DropdownItem>
                 <DropdownItem icon={<Archive size={16} />} onSelect={() => setArchiveOpen(true)}>
-                  Archivierte Karten
+                  {trK("Archivierte Karten")}
                 </DropdownItem>
                 <DropdownSeparator />
                 {/* Gruppen: Gestaltung und Ablage · Zusammenarbeit und Regeln · Integrationen · Archivierung (U01) */}
                 {snapshot.board.role === 'owner' && !me?.isGuest && (
                   <DropdownItem icon={<Palette size={16} />} onSelect={() => setBrandingOpen(true)}>
-                    Erscheinungsbild
+                    {trK("Erscheinungsbild")}
                   </DropdownItem>
                 )}
                 <DropdownItem icon={<Compass size={16} />} onSelect={() => setCtxOpen({ edit: false })}>
-                  Worum es geht
+                  {trK("Worum es geht")}
                 </DropdownItem>
                 {(snapshot.board.participantsEnabled || (snapshot.board.role === 'owner' && !me?.isGuest)) && (
                   <DropdownItem icon={<Contact size={16} />} onSelect={() => setPartOpen(true)}>
-                    Beteiligte ohne Konto …
+                    {trK("Beteiligte ohne Konto …")}
                   </DropdownItem>
                 )}
                 {snapshot.board.role === 'owner' && (
                   <DropdownItem icon={<Pencil size={16} />} onSelect={() => setRenameOpen(true)}>
-                    Umbenennen
+                    {trK("Umbenennen")}
                   </DropdownItem>
                 )}
                 {snapshot.board.role === 'owner' && !snapshot.board.archivedAt && (
                   <DropdownItem icon={<FolderInput size={16} />} onSelect={() => setPlaceOpen(true)}>
-                    Verschieben nach …
+                    {trK("Verschieben nach …")}
                   </DropdownItem>
                 )}
                 {snapshot.board.role === 'owner' && <DropdownSeparator />}
                 <div className="min-[400px]:hidden">
                   <DropdownItem icon={<Users size={16} />} onSelect={() => setMembersOpen(true)}>
-                    Mitglieder{othersOnline ? ` (${othersOnline} gerade da)` : ''}
+                    {trK("Mitglieder")}{othersOnline ? (" " + trK("({0} gerade da)", othersOnline)) : ''}
                   </DropdownItem>
                 </div>
                 {canEdit && (
@@ -407,27 +408,27 @@ export function BoardPage({ boardId }: { boardId: string }) {
                 )}
                 {canEdit && !snapshot.board.archivedAt && (
                   <DropdownItem icon={<Upload size={16} />} onSelect={() => openCardImport({ boardId })}>
-                    Karten importieren …
+                    {trK("Karten importieren …")}
                   </DropdownItem>
                 )}
                 <DropdownItem icon={<Zap size={16} />} onSelect={() => setPanel('automations')}>
-                  Automationen
+                  {trK("Automationen")}
                 </DropdownItem>
                 <DropdownItem icon={<LayoutTemplate size={16} />} onSelect={() => setPanel('cardTemplates')}>
-                  Kartenvorlagen
+                  {trK("Kartenvorlagen")}
                 </DropdownItem>
                 {canEdit && !me?.isGuest && (
                   <DropdownItem icon={<ClipboardList size={16} />} onSelect={() => setPanel('forms')}>
-                    Formulare
+                    {trK("Formulare")}
                   </DropdownItem>
                 )}
                 <DropdownItem icon={<BellRing size={16} />} onSelect={() => setRemindersOpen(true)}>
-                  Erinnerungen (Boardstandards)
+                  {trK("Erinnerungen (Boardstandards)")}
                 </DropdownItem>
                 <DropdownSeparator />
                 {!me?.isGuest && (
                   <DropdownItem icon={<CalendarDays size={16} />} onSelect={() => setPanel('calendar')}>
-                    Kalender abonnieren
+                    {trK("Kalender abonnieren")}
                   </DropdownItem>
                 )}
                 {snapshot.board.role === 'owner' && (
@@ -437,12 +438,12 @@ export function BoardPage({ boardId }: { boardId: string }) {
                 )}
                 {canEdit && !me?.isGuest && (
                   <DropdownItem icon={<BookmarkPlus size={16} />} onSelect={() => setPanel('saveTemplate')}>
-                    Als Vorlage speichern …
+                    {trK("Als Vorlage speichern …")}
                   </DropdownItem>
                 )}
                 {!me?.isGuest && (
                   <DropdownItem icon={<FileDown size={16} />} onSelect={() => setExportIds(null)}>
-                    Exportieren …
+                    {trK("Exportieren …")}
                   </DropdownItem>
                 )}
                 {canEdit && !me?.isGuest && (
@@ -451,20 +452,20 @@ export function BoardPage({ boardId }: { boardId: string }) {
                     onSelect={async () => {
                       try {
                         const res = await fetch(`/api/boards/${boardId}/export`, { credentials: 'same-origin' });
-                        if (!res.ok) throw new Error('Export fehlgeschlagen.');
+                        if (!res.ok) throw new Error(trK("Export fehlgeschlagen."));
                         const url = URL.createObjectURL(await res.blob());
                         const a = document.createElement('a');
                         a.href = url;
                         a.download = `${snapshot.board.title.replace(/[\\/:*?"<>|]+/g, '').trim() || 'board'}.kaba.json`;
                         a.click();
                         setTimeout(() => URL.revokeObjectURL(url), 1000);
-                        toast.info('KaBa-Datei gespeichert. Importieren über „Neues Board“ → „Importieren“ → „KaBa-Datei“.');
+                        toast.info(trK("KaBa-Datei gespeichert. Importieren über „Neues Board“ → „Importieren“ → „KaBa-Datei“."));
                       } catch (err) {
                         toast.error((err as Error).message);
                       }
                     }}
                   >
-                    Als Datei exportieren
+                    {trK("Als Datei exportieren")}
                   </DropdownItem>
                 )}
                 {snapshot.board.role === 'owner' && !snapshot.board.archivedAt && <DropdownSeparator />}
@@ -472,16 +473,16 @@ export function BoardPage({ boardId }: { boardId: string }) {
                   <DropdownItem
                     icon={<Archive size={16} />}
                     onSelect={() => {
-                      if (!window.confirm(`„${snapshot.board.title}“ archivieren? Es verschwindet aus den normalen Listen und bleibt unter „Archiv“ mit Ablage, Freigaben und Favoriten erhalten.`)) return;
+                      if (!window.confirm(trK("„{0}“ archivieren? Es verschwindet aus den normalen Listen und bleibt unter „Archiv“ mit Ablage, Freigaben und Favoriten erhalten.", snapshot.board.title))) return;
                       boardAction.mutate(async () => {
                         await api.del(`/api/boards/${boardId}`);
                         refreshStructure();
-                        toast.info(`„${snapshot.board.title}“ ist archiviert.`);
+                        toast.info(trK("„{0}“ ist archiviert.", snapshot.board.title));
                         navigate('/');
                       });
                     }}
                   >
-                    Archivieren
+                    {trK("Archivieren")}
                   </DropdownItem>
                 )}
                 {snapshot.board.sourceTemplate && (
@@ -500,20 +501,20 @@ export function BoardPage({ boardId }: { boardId: string }) {
         <div className="flex flex-wrap items-center gap-2 px-2 pt-1 pb-1.5 sm:px-3">
           <ViewSwitch layout={layout} onChange={setLayout} />
           {layout !== 'metrics' && layout !== 'overview' && layout !== 'files' && (
-            <div className="ml-auto flex min-w-0 max-w-full items-center gap-1.5" role="group" aria-label="Ansichtsoptionen" data-board-view-controls="">
+            <div className="ml-auto flex min-w-0 max-w-full items-center gap-1.5" role="group" aria-label={trK("Ansichtsoptionen")} data-board-view-controls="">
             <button
               type="button"
               onClick={() => setFilterOpen((o) => !o)}
               aria-expanded={filterOpen}
-              aria-label={filterActive ? `Suchen und filtern (/) – ${activeFilterCount(filter)} aktiv` : 'Suchen und filtern (/)'}
-              title="Suchen und filtern (/)"
+              aria-label={filterActive ? trK("Suchen und filtern (/) – {0} aktiv", activeFilterCount(filter)) : trK("Suchen und filtern (/)")}
+              title={trK("Suchen und filtern (/)")}
               className={cx(
                 'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium sm:min-h-9',
                 filterOpen || filterActive ? 'bg-accent-soft text-[var(--ink)]' : 'text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10',
               )}
             >
               <ListFilter size={17} aria-hidden />
-              <span className="hidden min-[400px]:inline">Filter</span>
+              <span className="hidden min-[400px]:inline">{trK("Filter")}</span>
               {filterActive && (
                 <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs leading-5 font-semibold text-on-accent" aria-hidden>
                   {activeFilterCount(filter)}
@@ -530,15 +531,15 @@ export function BoardPage({ boardId }: { boardId: string }) {
         {(layout === 'board' || layout === 'list') && config.sort !== 'manual' && (
           <div className="flex items-center gap-2 border-t border-[var(--line)] bg-amber-50 px-3 py-1.5 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
             <span className="flex-1">
-              Reihenfolge nach {CARD_SORT_LABEL[config.sort]} – Ziehen verschiebt nur zwischen Spalten.
+              {trK("Reihenfolge nach")} {CARD_SORT_LABEL[config.sort]} {trK("– Ziehen verschiebt nur zwischen Spalten.")}
             </span>
             <button className="min-h-8 shrink-0 font-semibold underline" onClick={() => updateConfig({ ...config, sort: 'manual' })}>
-              Manuell sortieren
+              {trK("Manuell sortieren")}
             </button>
           </div>
         )}
         {layout === 'board' && (
-          <nav aria-label="Spalten" className="flex gap-1.5 overflow-x-auto px-3 pb-2 sm:hidden">
+          <nav aria-label={trK("Spalten")} className="flex gap-1.5 overflow-x-auto px-3 pb-2 sm:hidden">
             {columns.map((c) => (
               <button
                 key={c.id}
@@ -552,7 +553,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
         )}
       </header>
       {snapshot.board.placement?.kind === 'visible' && (
-        <nav aria-label="Ablage" className="border-b border-[var(--line)] px-4 py-1 text-xs text-[var(--ink-soft)] sm:px-5">
+        <nav aria-label={trK("Ablage")} className="border-b border-[var(--line)] px-4 py-1 text-xs text-[var(--ink-soft)] sm:px-5">
           <a
             href={`/?ort=bereich-${snapshot.board.placement.areaId}`}
             onClick={(e) => {
@@ -582,25 +583,25 @@ export function BoardPage({ boardId }: { boardId: string }) {
       )}
       {snapshot.board.archivedAt && (
         <div role="status" className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] bg-black/5 px-4 py-2 text-sm dark:bg-white/5">
-          <span className="flex-1">Dieses Board ist archiviert.</span>
+          <span className="flex-1">{trK("Dieses Board ist archiviert.")}</span>
           {snapshot.board.role === 'owner' && (
             <Button
               onClick={() =>
                 boardAction.mutate(async () => {
                   await api.post(`/api/boards/${boardId}/restore`);
                   refreshStructure();
-                  toast.info('Board wiederhergestellt.');
+                  toast.info(trK("Board wiederhergestellt."));
                 })
               }
             >
-              Wiederherstellen
+              {trK("Wiederherstellen")}
             </Button>
           )}
         </div>
       )}
       {snapshot.board.ownerMissingSince && (
         <p role="status" className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-          Dieses Board hat gerade keinen aktiven Besitzer und ist schreibgeschützt. Ein Teambesitzer bestimmt in den Teameinstellungen unter „Verwaltung“ einen neuen.
+          {trK("Dieses Board hat gerade keinen aktiven Besitzer und ist schreibgeschützt. Ein Teambesitzer bestimmt in den Teameinstellungen unter „Verwaltung“ einen neuen.")}
         </p>
       )}
 
@@ -611,7 +612,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
         style={layout === 'board' || layout === 'list' ? backgroundStyle(snapshot.branding?.background, themeMode, { hideDecor: me?.appearance?.hideDecor }) : undefined}
         data-board-background={layout === 'board' || layout === 'list' ? (snapshot.branding?.background.mode ?? 'neutral') : 'neutral'}
       >
-        <Suspense fallback={<p className="p-4 text-sm text-[var(--ink-soft)]">Lade …</p>}>
+        <Suspense fallback={<p className="p-4 text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>}>
         {layout === 'board' ? (
           <BoardDnd
             snapshot={snapshot}
@@ -633,7 +634,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
                   onClick={() => setAddColumn(true)}
                   className="kaba-column flex min-h-12 w-[min(85vw,300px)] shrink-0 items-center gap-2 rounded-2xl border-2 border-dashed border-[var(--line)] bg-[var(--surface)] px-4 text-sm text-[var(--ink-soft)] hover:bg-[var(--column)] sm:w-[288px]"
                 >
-                  <Plus size={16} /> Spalte hinzufügen
+                  <Plus size={16} /> {trK("Spalte hinzufügen")}
                 </button>
               )
             }
@@ -644,7 +645,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
           <FilesView boardId={boardId} teamId={snapshot?.board.teamId ?? null} canEdit={canEdit} guest={!!me?.isGuest} onOpenCard={openCard} />
         ) : layout === 'overview' ? (
           me?.isGuest ? (
-            <p className="p-4 text-sm text-[var(--ink-soft)]">Die Übersicht steht Gästen nicht zur Verfügung.</p>
+            <p className="p-4 text-sm text-[var(--ink-soft)]">{trK("Die Übersicht steht Gästen nicht zur Verfügung.")}</p>
           ) : (
             <BoardOverview boardId={boardId} top={<ContextSection snapshot={snapshot} onEdit={() => openContext(boardId, true)} />} />
           )
@@ -681,7 +682,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
           onClick={() => setQuickAdd(true)}
           className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 inline-flex min-h-12 items-center gap-2 rounded-full bg-accent pr-5 pl-4 text-base font-semibold text-on-accent shadow-xl active:scale-95 sm:hidden"
         >
-          <Plus size={22} aria-hidden /> Neue Karte
+          <Plus size={22} aria-hidden /> {trK("Neue Karte")}
         </button>
       )}
 
@@ -705,7 +706,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
         </Suspense>
       )}
       <MoveDialog snapshot={snapshot} cardId={moveCardId} onClose={() => setMoveCardId(null)} />
-      <Sheet open={archiveOpen} onOpenChange={setArchiveOpen} title="Archivierte Karten" widthClass="sm:w-[640px]">
+      <Sheet open={archiveOpen} onOpenChange={setArchiveOpen} title={trK("Archivierte Karten")} widthClass="sm:w-[640px]">
         {archiveOpen && <div className="p-4"><CardSearch archive boardId={boardId} onOpen={(item) => { setArchiveOpen(false); openCard(item.id); }} /></div>}
       </Sheet>
       <LabelsDialog open={labelsOpen} snapshot={snapshot} onClose={() => setLabelsOpen(false)} />
@@ -746,7 +747,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
       <BoardSwitcher open={switcher} onClose={() => setSwitcher(false)} currentId={boardId} />
       <PromptDialog
         open={renameOpen}
-        title="Board umbenennen"
+        title={trK("Board umbenennen")}
         label="Name"
         initial={snapshot.board.title}
         onClose={() => setRenameOpen(false)}
@@ -757,9 +758,9 @@ export function BoardPage({ boardId }: { boardId: string }) {
       />
       <PromptDialog
         open={addColumn}
-        title="Neue Spalte"
+        title={trK("Neue Spalte")}
         label="Name"
-        confirm="Anlegen"
+        confirm={trK("Anlegen")}
         onClose={() => setAddColumn(false)}
         onSubmit={(v) => {
           setAddColumn(false);
@@ -818,7 +819,7 @@ function QuickAddSheet({
     try {
       const card = await api.post<CardSummary>(`/api/boards/${boardId}/cards`, {
         columnId,
-        title: title.trim() || `Foto vom ${new Date().toLocaleDateString('de-DE')}`,
+        title: title.trim() || trK("Foto vom {0}", new Date().toLocaleDateString(uiRegion())),
         opId: newOpId(),
       });
       const form = new FormData();
@@ -829,14 +830,14 @@ function QuickAddSheet({
       upsertCards(queryClient, boardId, [fresh]);
       onClose();
     } catch (err) {
-      toast.error(`Foto-Karte fehlgeschlagen: ${(err as Error).message}`);
+      toast.error(trK("Foto-Karte fehlgeschlagen: {0}", (err as Error).message));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Neue Karte" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Neue Karte")} side="center">
       <form
         className="flex flex-col gap-3 p-4"
         onSubmit={(e) => {
@@ -881,12 +882,12 @@ function QuickAddSheet({
             setMulti({ parsed, text });
           }}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Was ist zu tun?"
+          placeholder={trK("Was ist zu tun?")}
           className="w-full resize-none rounded-xl border border-[var(--line)] bg-transparent p-3 text-base"
         />
         {!multi && <DueInTitle due={due} />}
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Spalte</span>
+          <span className="font-medium">{trK("Spalte")}</span>
           <select
             value={columnId}
             onChange={(e) => setColumnId(e.target.value)}
@@ -901,11 +902,11 @@ function QuickAddSheet({
         </label>
         <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={() => photo.current?.click()} disabled={busy}>
-            <Camera size={17} /> Foto als Karte
+            <Camera size={17} /> {trK("Foto als Karte")}
           </Button>
           <Button
             type="button"
-            title="Je Datei eine Karte mit Anhang"
+            title={trK("Je Datei eine Karte mit Anhang")}
             disabled={busy}
             onClick={() =>
               pickFiles((files) => {
@@ -914,10 +915,10 @@ function QuickAddSheet({
               })
             }
           >
-            <Paperclip size={17} /> Dateien
+            <Paperclip size={17} /> {trK("Dateien")}
           </Button>
           <Button type="submit" variant="primary" className="flex-1" disabled={!title.trim() || busy}>
-            Anlegen
+            {trK("Anlegen")}
           </Button>
         </div>
         <input
@@ -945,7 +946,7 @@ function ViewSwitch({ layout, onChange }: { layout: View; onChange: (v: View) =>
   const moreActive = more.includes(layout);
   const [MoreIcon] = [moreActive ? VIEW_META[layout][1] : LayoutGrid];
   return (
-    <div role="group" aria-label="Ansicht" className="flex min-w-0 items-center gap-0.5 rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
+    <div role="group" aria-label={trK("Ansicht")} className="flex min-w-0 items-center gap-0.5 rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
       {primary.map((v) => {
         const [label, Icon] = VIEW_META[v];
         return (
@@ -969,14 +970,14 @@ function ViewSwitch({ layout, onChange }: { layout: View; onChange: (v: View) =>
         <DropdownTrigger asChild>
           <button
             type="button"
-            aria-label={moreActive ? `Weitere Ansichten – gerade ${VIEW_META[layout][0]}` : 'Weitere Ansichten'}
+            aria-label={moreActive ? trK("Weitere Ansichten – gerade {0}", VIEW_META[layout][0]) : trK("Weitere Ansichten")}
             className={cx(
               'inline-flex min-h-10 items-center gap-1.5 rounded-md px-2.5 text-sm whitespace-nowrap sm:min-h-8',
               moreActive ? 'bg-[var(--panel)] font-medium shadow-sm' : 'text-[var(--ink-soft)] hover:text-[var(--ink)]',
             )}
           >
             <MoreIcon size={16} aria-hidden />
-            <span className={moreActive ? '' : 'hidden min-[400px]:inline'}>{moreActive ? VIEW_META[layout][0] : 'Weitere'}</span>
+            <span className={moreActive ? '' : 'hidden min-[400px]:inline'}>{moreActive ? VIEW_META[layout][0] : trK("Weitere")}</span>
             <ChevronDown size={14} aria-hidden />
           </button>
         </DropdownTrigger>
@@ -986,7 +987,7 @@ function ViewSwitch({ layout, onChange }: { layout: View; onChange: (v: View) =>
             return (
               <DropdownItem key={v} icon={<Icon size={16} />} onSelect={() => onChange(v)}>
                 <span className="flex-1">{label}</span>
-                {layout === v && <Check size={15} className="text-accent-fg" aria-label="aktiv" />}
+                {layout === v && <Check size={15} className="text-accent-fg" aria-label={trK("aktiv")} />}
               </DropdownItem>
             );
           })}

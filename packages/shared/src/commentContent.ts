@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /**
  * Inhaltsformat von Kommentaren (versioniert):
  *  - 1 = reiner Text (alte Kommentare, Importe); Erwähnungen als „@Name“ im Text
@@ -148,7 +149,7 @@ export function commentExcerpt(body: string, format: number, attachments: { isIm
   if (t) return t.length > n ? `${t.slice(0, n - 1)}…` : t;
   const imgs = attachments.filter((a) => a.isImage).length;
   const files = attachments.length - imgs;
-  const parts = [imgs && (imgs === 1 ? '1 Bild' : `${imgs} Bilder`), files && (files === 1 ? '1 Datei' : `${files} Dateien`)].filter(Boolean);
+  const parts = [imgs && (imgs === 1 ? trK("1 Bild") : trK("{0} Bilder", imgs)), files && (files === 1 ? trK("1 Datei") : trK("{0} Dateien", files))].filter(Boolean);
   return parts.length ? `[${parts.join(', ')}]` : '';
 }
 

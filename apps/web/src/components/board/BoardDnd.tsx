@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import {
   useDroppable,
   closestCenter,
@@ -91,7 +92,7 @@ function MoreCards({ hidden, onMore, layout }: { hidden: number; onMore: () => v
         layout === 'list' && 'rounded-none',
       )}
     >
-      Weitere {hidden} {hidden === 1 ? 'Karte' : 'Karten'} anzeigen
+      {trK("Weitere")} {hidden} {hidden === 1 ? trK("Karte") : trK("Karten")} {trK("anzeigen")}
     </button>
   );
 }
@@ -467,29 +468,29 @@ export function BoardDnd({
   const announcements: Announcements = {
     onDragStart: ({ active }) => `${describe(active.id)} aufgenommen.`,
     onDragOver: ({ active, over }) =>
-      over ? `${describe(active.id)} über ${describeTarget(over.id)}.` : `${describe(active.id)} über keinem Ziel.`,
+      over ? trK("{0} über {1}.", describe(active.id), describeTarget(over.id)) : trK("{0} über keinem Ziel.", describe(active.id)),
     onDragEnd: ({ active, over }) =>
       over ? `${describe(active.id)} abgelegt: ${describeTarget(over.id)}.` : `${describe(active.id)} abgelegt.`,
-    onDragCancel: ({ active }) => `Verschieben abgebrochen. ${describe(active.id)} ist wieder an der alten Stelle.`,
+    onDragCancel: ({ active }) => trK("Verschieben abgebrochen. {0} ist wieder an der alten Stelle.", describe(active.id)),
   };
   function describe(id: UniqueIdentifier) {
-    if (isCol(id)) return `Spalte „${colById.get(raw(id))?.title ?? ''}“`;
-    return `Karte „${cardById.get(raw(id))?.title ?? ''}“`;
+    if (isCol(id)) return trK("Spalte „{0}“", colById.get(raw(id))?.title ?? '');
+    return trK("Karte „{0}“", cardById.get(raw(id))?.title ?? '');
   }
   const laneTitle = (container: string) => {
     const l = laneOf(container);
     const lane = l !== null ? lanes?.list.find((x) => x.key === l) : null;
-    return lane ? `Zeile „${lane.title}“, ` : '';
+    return lane ? (trK("Zeile „{0}“,", lane.title) + " ") : '';
   };
   function describeTarget(id: UniqueIdentifier) {
     if (isCol(id)) {
       const c = colById.get(colOf(raw(id)));
-      return `${laneTitle(raw(id))}Spalte „${c?.title ?? ''}“, Position ${(items[raw(id)]?.length ?? 0) + 1}`;
+      return trK("{0}Spalte „{1}“, Position {2}", laneTitle(raw(id)), c?.title ?? '', (items[raw(id)]?.length ?? 0) + 1);
     }
     const container = findContainer(id);
     if (!container) return '';
     const list = items[container] ?? [];
-    return `${laneTitle(container)}Spalte „${colById.get(colOf(container))?.title ?? ''}“, Position ${list.indexOf(raw(id)) + 1} von ${list.length}`;
+    return trK("{0}Spalte „{1}“, Position {2} von {3}", laneTitle(container), colById.get(colOf(container))?.title ?? '', list.indexOf(raw(id)) + 1, list.length);
   }
 
   const activeCard = active && !isCol(active) ? cardById.get(raw(active)) : null;
@@ -509,7 +510,7 @@ export function BoardDnd({
         announcements,
         screenReaderInstructions: {
           draggable:
-            'Leertaste drückt, um aufzunehmen. Mit den Pfeiltasten verschieben, Leertaste zum Ablegen, Escape zum Abbrechen. Enter öffnet die Karte.',
+            trK("Leertaste drückt, um aufzunehmen. Mit den Pfeiltasten verschieben, Leertaste zum Ablegen, Escape zum Abbrechen. Enter öffnet die Karte."),
         },
       }}
       autoScroll={{ threshold: { x: 0.1, y: 0.12 }, acceleration: 6 }}
@@ -579,7 +580,7 @@ export function BoardDnd({
           ) : activeColumn ? (
             <div className="w-[min(85vw,288px)] rotate-1 rounded-2xl bg-[var(--column)] p-3 font-semibold shadow-2xl ring-2 ring-accent/50">
               {activeColumn.title}
-              <div className="mt-1 text-xs font-normal text-[var(--ink-soft)]">{items[activeColumn.id]?.length ?? 0} Karten</div>
+              <div className="mt-1 text-xs font-normal text-[var(--ink-soft)]">{items[activeColumn.id]?.length ?? 0} {trK("Karten")}</div>
             </div>
           ) : null}
         </DragOverlay>,
@@ -655,7 +656,7 @@ function SortableCard({
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...attributes}
       {...listeners}
-      aria-roledescription="verschiebbare Karte"
+      aria-roledescription={trK("verschiebbare Karte")}
       data-card-id={id}
       onClick={(e) => {
         if (!fromInside(e)) return; // z. B. Klick in einem Menü der Karte (Portal)
@@ -775,7 +776,7 @@ function LaneGrid({
         const isCollapsed = collapsed.includes(lane.key);
         const count = columns.reduce((n, col) => n + (items[cell(lane.key, col.id)]?.length ?? 0), 0);
         return (
-          <section key={lane.key} className={cx(layout === 'board' ? 'mb-3 w-max' : 'mb-4')} aria-label={`Zeile ${lane.title}`}>
+          <section key={lane.key} className={cx(layout === 'board' ? 'mb-3 w-max' : 'mb-4')} aria-label={trK("Zeile {0}", lane.title)}>
             <div className={cx(layout === 'board' && 'sticky left-0 z-10 w-[min(100vw-2rem,100%)]')}>
               {lanes.renderHeader({ lane, count, collapsed: isCollapsed, toggle: () => toggle(lane.key) })}
             </div>

@@ -1,3 +1,4 @@
+import { trK } from '../src/locale';
 import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { displayName, hostOf } from '../src/core/connections';
@@ -19,7 +20,7 @@ export default function Connections() {
             title={displayName(c)}
             subtitle={`${hostOf(c)} · ${c.account.email}${c.signedIn ? '' : ' · abgemeldet'}`}
             last={i === connections.length - 1}
-            accessibilityHint={c.id === active?.id ? 'Aktive Verbindung' : 'Zu dieser Verbindung wechseln'}
+            accessibilityHint={c.id === active?.id ? trK("Aktive Verbindung") : trK("Zu dieser Verbindung wechseln")}
             right={
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c.accent ?? t.line }} />
@@ -35,7 +36,7 @@ export default function Connections() {
           />
         ))}
       </Group>
-      <Button t={t} kind="secondary" title="Server hinzufügen" onPress={() => router.push('/verbindung-neu')} />
+      <Button t={t} kind="secondary" title={trK("Server hinzufügen")} onPress={() => router.push('/verbindung-neu')} />
     </ScrollView>
   );
 }

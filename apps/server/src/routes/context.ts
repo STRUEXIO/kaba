@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * 0.89 (Entwicklerbriefing „Kontext und Projektübergang“, Etappe A)
  *  K1 Board-Kontext: Boardbeschreibung (maßgeblicher Text), erwartetes Ergebnis, bis zu fünf wichtige Bezüge.
@@ -42,7 +43,7 @@ export async function loadContext(q: Q, boardId: string, opts: { role: Role; gue
     .select({ description: schema.board.description, outcome: schema.board.outcome, version: schema.board.contextVersion })
     .from(schema.board)
     .where(eq(schema.board.id, boardId));
-  if (!b) throw new HTTPException(404, { message: 'Board nicht gefunden' });
+  if (!b) throw new HTTPException(404, { message: trK("Board nicht gefunden") });
   const canEdit = roleAtLeast(opts.role, 'owner') && !opts.guest;
   const rows = await q.select().from(schema.boardContextRef).where(eq(schema.boardContextRef.boardId, boardId)).orderBy(asc(schema.boardContextRef.position));
   const cardIds = rows.filter((r) => r.kind === 'card' && r.cardId).map((r) => r.cardId!);
@@ -98,7 +99,7 @@ const relDto = (r: typeof schema.cardRelation.$inferSelect): CardRelation => ({ 
 /** Satz für den Verlauf einer Karte („Ist Grundlage für „Gestaltung““) */
 function relationLine(r: CardRelation, cardId: string, titles: Map<string, string>): string {
   const v = relationView(r, cardId)!;
-  return `${RELATION_VIEW_TEXT[v.view]} „${titles.get(v.otherId) ?? 'Karte'}“`;
+  return `${RELATION_VIEW_TEXT[v.view]} „${titles.get(v.otherId) ?? trK("Karte")}“`;
 }
 
 /** Beide Kartenzeilen in fester Reihenfolge sperren (gegen Deadlocks bei gleichzeitigen Änderungen) */
@@ -120,7 +121,7 @@ export const context = new Hono<AppEnv>()
   .put('/boards/:id/context', zValidator('json', boardContextSchema), async (c) => {
     const user = c.get('user');
     const id = uuidParam(c.req.param('id'));
-    if (user.isGuest) throw new HTTPException(403, { message: 'Als Gast ist das nicht möglich.' });
+    if (user.isGuest) throw new HTTPException(403, { message: trK("Als Gast ist das nicht möglich.") });
     const role = await assertBoard(id, user.id, 'owner');
     const body = c.req.valid('json');
     const result = await db.transaction(async (tx) => {
@@ -128,7 +129,7 @@ export const context = new Hono<AppEnv>()
       if (!cur) throw new HTTPException(404);
       if (cur.contextVersion !== body.expectedVersion) {
         throw new HTTPException(409, {
-          message: 'Jemand hat „Worum es geht“ inzwischen geändert. Bitte den aktuellen Stand prüfen.',
+          message: trK("Jemand hat „Worum es geht“ inzwischen geändert. Bitte den aktuellen Stand prüfen."),
           cause: { current: await loadContext(tx, id, { role, guest: false }) },
         });
       }
@@ -136,16 +137,16 @@ export const context = new Hono<AppEnv>()
       const cardIds = body.refs.filter((r) => r.kind === 'card').map((r) => (r as { cardId: string }).cardId);
       if (cardIds.length) {
         const ok = await tx.select({ id: schema.card.id }).from(schema.card).where(and(inArray(schema.card.id, cardIds), eq(schema.card.boardId, id)));
-        if (ok.length !== new Set(cardIds).size) throw new HTTPException(400, { message: 'Bezüge nur zu Karten dieses Boards.' });
+        if (ok.length !== new Set(cardIds).size) throw new HTTPException(400, { message: trK("Bezüge nur zu Karten dieses Boards.") });
       }
       for (const r of body.refs) {
         if (r.kind !== 'file') continue;
         const [f] = await tx.select().from(schema.libraryFile).where(eq(schema.libraryFile.id, r.libraryFileId));
-        if (!f || !(await fileInBoard(tx, f, id))) throw new HTTPException(400, { message: 'Diese Datei ist in der Bibliothek dieses Boards nicht verfügbar.' });
+        if (!f || !(await fileInBoard(tx, f, id))) throw new HTTPException(400, { message: trK("Diese Datei ist in der Bibliothek dieses Boards nicht verfügbar.") });
       }
       const existing = await tx.select().from(schema.boardContextRef).where(eq(schema.boardContextRef.boardId, id));
       const keep = existing.filter((r) => body.keepUnavailable.includes(r.id));
-      if (keep.length + body.refs.length > 5) throw new HTTPException(400, { message: 'Höchstens 5 wichtige Bezüge.' });
+      if (keep.length + body.refs.length > 5) throw new HTTPException(400, { message: trK("Höchstens 5 wichtige Bezüge.") });
       await tx.delete(schema.boardContextRef).where(eq(schema.boardContextRef.boardId, id));
       const all = [
         ...body.refs.map((r) => ({
@@ -179,7 +180,7 @@ export const context = new Hono<AppEnv>()
     // Rechte wie an der Karte selbst (inkl. schreibgeschützter Spalten) – an beiden Enden
     const a = await assertCard(body.fromId, user.id, 'editor');
     const b = await assertCard(body.toId, user.id, 'editor');
-    if (a.boardId !== boardId || b.boardId !== boardId) throw new HTTPException(400, { message: 'Beziehungen nur zwischen Karten dieses Boards.' });
+    if (a.boardId !== boardId || b.boardId !== boardId) throw new HTTPException(400, { message: trK("Beziehungen nur zwischen Karten dieses Boards.") });
     const fromId = body.kind === 'related' && body.fromId > body.toId ? body.toId : body.fromId;
     const toId = fromId === body.fromId ? body.toId : body.fromId;
     try {
@@ -197,7 +198,7 @@ export const context = new Hono<AppEnv>()
       });
       return c.json(out, 201);
     } catch (e) {
-      if (pgCode(e) === '23505') throw new HTTPException(409, { message: 'Diese beiden Karten sind schon miteinander verbunden. Bitte zuerst die bestehende Beziehung entfernen.' });
+      if (pgCode(e) === '23505') throw new HTTPException(409, { message: trK("Diese beiden Karten sind schon miteinander verbunden. Bitte zuerst die bestehende Beziehung entfernen.") });
       throw e;
     }
   })
@@ -207,7 +208,7 @@ export const context = new Hono<AppEnv>()
     const user = c.get('user');
     const id = uuidParam(c.req.param('id'));
     const [r] = await db.select().from(schema.cardRelation).where(eq(schema.cardRelation.id, id));
-    if (!r) throw new HTTPException(404, { message: 'Diese Beziehung gibt es nicht mehr.' });
+    if (!r) throw new HTTPException(404, { message: trK("Diese Beziehung gibt es nicht mehr.") });
     await assertBoard(r.boardId, user.id, 'editor');
     await db.transaction(async (tx) => {
       await lockPair(tx, r.fromCardId, r.toCardId);
@@ -228,7 +229,7 @@ export const context = new Hono<AppEnv>()
     const user = c.get('user');
     const id = uuidParam(c.req.param('id'));
     const [att] = await db.select().from(schema.attachment).where(eq(schema.attachment.id, id));
-    if (!att || att.draft) throw new HTTPException(404, { message: 'Datei nicht gefunden' });
+    if (!att || att.draft) throw new HTTPException(404, { message: trK("Datei nicht gefunden") });
     await assertCard(att.cardId, user.id, 'editor');
     const { relevance } = c.req.valid('json');
     const summary = await cardTx(att.cardId, async (tx) => {

@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useRef, useState } from "react";
 import { FileIcon } from '../card/FileIcon';
 import { useQuery } from "@tanstack/react-query";
@@ -230,8 +231,8 @@ export function LibraryBrowser({
       await refreshLibrary(scope);
       toast.info(
         r.usage
-          ? `Fassung ${r.version} von „${r.name}“ ist aktuell. Karten mit älterer Fassung aktualisierst du unter „Verwendung“.`
-          : `Fassung ${r.version} von „${r.name}“ ist aktuell.`,
+          ? trK("Fassung {0} von „{1}“ ist aktuell. Karten mit älterer Fassung aktualisierst du unter „Verwendung“.", r.version, r.name)
+          : trK("Fassung {0} von „{1}“ ist aktuell.", r.version, r.name),
       );
     } catch (err) {
       toast.error(`${file.name}: ${(err as Error).message}`);
@@ -266,22 +267,22 @@ export function LibraryBrowser({
   const zip = (list: LibraryFile[]) => {
     if (list.length > LIBRARY_BULK_MAX)
       return toast.error(
-        `Höchstens ${LIBRARY_BULK_MAX} Dateien auf einmal herunterladen.`,
+        trK("Höchstens {0} Dateien auf einmal herunterladen.", LIBRARY_BULK_MAX),
       );
     if (list.reduce((n, f) => n + f.size, 0) > ZIP_MAX_BYTES)
       return toast.error(
-        "Zusammen zu groß für ein ZIP. Wähle weniger Dateien.",
+        trK("Zusammen zu groß für ein ZIP. Wähle weniger Dateien."),
       );
     downloadZip(
       scope,
       list.map((f) => f.id),
     );
   };
-  const n = (k: number) => (k === 1 ? "1 Datei" : `${k} Dateien`);
+  const n = (k: number) => (k === 1 ? trK("1 Datei") : trK("{0} Dateien", k));
   const purgeNote = (list: LibraryFile[]) => {
     const used = list.reduce((k, f) => k + f.usage, 0);
     return used
-      ? " Karten, die sie nutzen, behalten ihre Anhänge."
+      ? (" " + trK("Karten, die sie nutzen, behalten ihre Anhänge."))
       : "";
   };
 
@@ -290,7 +291,7 @@ export function LibraryBrowser({
       <DropdownTrigger asChild>
         <button
           type="button"
-          aria-label={`Aktionen für „${f.name}“`}
+          aria-label={trK("Aktionen für „{0}“", f.name)}
           className={cx(
             iconBtn,
             "shrink-0 text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10",
@@ -304,7 +305,7 @@ export function LibraryBrowser({
           icon={<Eye size={16} />}
           onSelect={() => setPreview(files.indexOf(f))}
         >
-          Ansehen
+          {trK("Ansehen")}
         </DropdownItem>
         <DropdownItem
           icon={<Download size={16} />}
@@ -312,20 +313,20 @@ export function LibraryBrowser({
             location.assign(`/api/library/files/${f.id}/download`)
           }
         >
-          Herunterladen
+          {trK("Herunterladen")}
         </DropdownItem>
         <DropdownItem
           icon={<Link2 size={16} />}
           onSelect={() => setDialog({ kind: "usage", file: f })}
         >
-          Verwendung{f.usage ? ` (${f.usage})` : ""}
+          {trK("Verwendung")}{f.usage ? ` (${f.usage})` : ""}
         </DropdownItem>
         {f.version > 1 && (
           <DropdownItem
             icon={<History size={16} />}
             onSelect={() => setDialog({ kind: "versions", file: f })}
           >
-            Fassungen ({f.version})
+            {trK("Fassungen (")}{f.version})
           </DropdownItem>
         )}
         {editable && !f.trashedAt && (
@@ -335,30 +336,30 @@ export function LibraryBrowser({
               icon={<Pencil size={16} />}
               onSelect={() => setDialog({ kind: "renameFile", file: f })}
             >
-              Umbenennen
+              {trK("Umbenennen")}
             </DropdownItem>
             <DropdownItem
               icon={<Upload size={16} />}
               onSelect={() => newVersion(f)}
             >
-              Neue Fassung hochladen …
+              {trK("Neue Fassung hochladen …")}
             </DropdownItem>
             <DropdownItem
               icon={<FolderInput size={16} />}
               onSelect={() => setDialog({ kind: "moveFile", file: f })}
             >
-              Verschieben nach …
+              {trK("Verschieben nach …")}
             </DropdownItem>
             <DropdownItem
               icon={<Trash2 size={16} />}
               onSelect={() =>
                 void run(
                   () => api.post(`/api/library/files/${f.id}/trash`),
-                  `„${f.name}“ liegt im Papierkorb.`,
+                  trK("„{0}“ liegt im Papierkorb.", f.name),
                 )
               }
             >
-              In den Papierkorb
+              {trK("In den Papierkorb")}
             </DropdownItem>
           </>
         )}
@@ -370,33 +371,33 @@ export function LibraryBrowser({
               onSelect={() =>
                 void run(
                   () => api.post(`/api/library/files/${f.id}/restore`),
-                  `„${f.name}“ ist wiederhergestellt.`,
+                  trK("„{0}“ ist wiederhergestellt.", f.name),
                 )
               }
             >
-              Wiederherstellen
+              {trK("Wiederherstellen")}
             </DropdownItem>
             <DropdownItem
               danger
               icon={<Trash2 size={16} />}
               onSelect={() => {
                 const note = f.usage
-                  ? ` Die ${f.usage === 1 ? "Karte, die sie nutzt, behält" : `${f.usage} Karten, die sie nutzen, behalten`} ihren Anhang.`
+                  ? (" " + trK("Die {0} ihren Anhang.", f.usage === 1 ? trK("Karte, die sie nutzt, behält") : trK("{0} Karten, die sie nutzen, behalten", f.usage)))
                   : "";
                 const vers =
-                  f.version > 1 ? " Alle älteren Fassungen werden mitgelöscht." : "";
+                  f.version > 1 ? (" " + trK("Alle älteren Fassungen werden mitgelöscht.")) : "";
                 if (
                   window.confirm(
-                    `„${f.name}“ endgültig aus der Bibliothek löschen?${vers}${note}`,
+                    trK("„{0}“ endgültig aus der Bibliothek löschen?{1}{2}", f.name, vers, note),
                   )
                 )
                   void run(
                     () => api.del(`/api/library/files/${f.id}`),
-                    "Endgültig gelöscht.",
+                    trK("Endgültig gelöscht."),
                   );
               }}
             >
-              Endgültig löschen
+              {trK("Endgültig löschen")}
             </DropdownItem>
           </>
         )}
@@ -408,15 +409,15 @@ export function LibraryBrowser({
     !f.publish || f.publish.mode === "none"
       ? ""
       : f.publish.mode === "all"
-        ? "für alle Boards freigegeben"
-        : `für ${f.publish.boardIds.length === 1 ? "1 Board" : `${f.publish.boardIds.length} Boards`} freigegeben`;
+        ? trK("für alle Boards freigegeben")
+        : trK("für {0} freigegeben", f.publish.boardIds.length === 1 ? "1 Board" : trK("{0} Boards", f.publish.boardIds.length));
   const folderMenu = (f: LibraryFolder) =>
     editable || (canPublish && !picking && f.publish) ? (
       <DropdownMenu modal={false}>
         <DropdownTrigger asChild>
           <button
             type="button"
-            aria-label={`Aktionen für Ordner „${f.name}“`}
+            aria-label={trK("Aktionen für Ordner „{0}“", f.name)}
             className={cx(
               iconBtn,
               "shrink-0 text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10",
@@ -431,7 +432,7 @@ export function LibraryBrowser({
               icon={<Share2 size={16} />}
               onSelect={() => setDialog({ kind: "publish", folder: f })}
             >
-              Für Boards freigeben …
+              {trK("Für Boards freigeben …")}
             </DropdownItem>
           )}
           {editable && (
@@ -441,13 +442,13 @@ export function LibraryBrowser({
                 icon={<Pencil size={16} />}
                 onSelect={() => setDialog({ kind: "renameFolder", folder: f })}
               >
-                Umbenennen
+                {trK("Umbenennen")}
               </DropdownItem>
               <DropdownItem
                 icon={<FolderInput size={16} />}
                 onSelect={() => setDialog({ kind: "moveFolder", folder: f })}
               >
-                Verschieben nach …
+                {trK("Verschieben nach …")}
               </DropdownItem>
               <DropdownItem
                 danger
@@ -455,15 +456,15 @@ export function LibraryBrowser({
                 onSelect={() => {
                   if (f.files || f.folders)
                     return toast.error(
-                      "Der Ordner ist nicht leer. Verschiebe oder lösche zuerst seinen Inhalt.",
+                      trK("Der Ordner ist nicht leer. Verschiebe oder lösche zuerst seinen Inhalt."),
                     );
                   void run(
                     () => api.del(`/api/library/folders/${f.id}`),
-                    `Ordner „${f.name}“ gelöscht.`,
+                    trK("Ordner „{0}“ gelöscht.", f.name),
                   );
                 }}
               >
-                Löschen
+                {trK("Löschen")}
               </DropdownItem>
             </>
           )}
@@ -497,14 +498,14 @@ export function LibraryBrowser({
   const meta = (f: LibraryFile) =>
     f.trashedAt && f.purgeAt ? (
       <>
-        {sizeText(f.size)} · wird am {dateText(f.purgeAt)} gelöscht
+        {sizeText(f.size)} {trK("· wird am")} {dateText(f.purgeAt)} {trK("gelöscht")}
       </>
     ) : (
       <>
         {sizeText(f.size)} · {dateText(f.updatedAt)}
-        {f.version > 1 ? ` · Fassung ${f.version}` : ""}
+        {f.version > 1 ? (" " + trK("· Fassung {0}", f.version)) : ""}
         {f.usage
-          ? ` · in ${f.usage === 1 ? "1 Karte" : `${f.usage} Karten`}`
+          ? ` · in ${f.usage === 1 ? trK("1 Karte") : trK("{0} Karten", f.usage)}`
           : ""}
       </>
     );
@@ -525,10 +526,10 @@ export function LibraryBrowser({
     ) : null;
   const tileLabel = (f: LibraryFile) =>
     sel
-      ? `${f.name} ${sel.has(f.id) ? "abwählen" : "auswählen"}`
+      ? `${f.name} ${sel.has(f.id) ? trK("abwählen") : trK("auswählen")}`
       : picking
-        ? `${f.name} auswählen`
-        : `Vorschau: ${f.name}`;
+        ? trK("{0} auswählen", f.name)
+        : trK("Vorschau: {0}", f.name);
 
   const empty =
     !data.isLoading && !data.isError && !folders.length && !files.length;
@@ -549,7 +550,7 @@ export function LibraryBrowser({
       <div className="flex flex-col gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <nav
-            aria-label="Ordnerpfad"
+            aria-label={trK("Ordnerpfad")}
             className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-0.5 text-sm sm:basis-auto"
           >
             <button
@@ -558,7 +559,7 @@ export function LibraryBrowser({
               aria-current={!folder && !searching ? "location" : undefined}
               className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-medium hover:bg-black/5 sm:min-h-9 dark:hover:bg-white/10"
             >
-              <Home size={15} aria-hidden /> Bibliothek
+              <Home size={15} aria-hidden /> {trK("Bibliothek")}
             </button>
             {!searching &&
               path.map((p) => (
@@ -585,7 +586,7 @@ export function LibraryBrowser({
                   aria-hidden
                   className="text-[var(--ink-soft)]"
                 />{" "}
-                Papierkorb
+                {trK("Papierkorb")}
               </span>
             )}
           </nav>
@@ -594,7 +595,7 @@ export function LibraryBrowser({
               variant="ghost"
               onClick={() => setDialog({ kind: "newFolder" })}
             >
-              <FolderPlus size={16} aria-hidden /> Neuer Ordner
+              <FolderPlus size={16} aria-hidden /> {trK("Neuer Ordner")}
             </Button>
           )}
           {canEdit && !trash && (
@@ -602,7 +603,7 @@ export function LibraryBrowser({
               variant={picking ? "ghost" : "primary"}
               onClick={() => input.current?.click()}
             >
-              <Upload size={16} aria-hidden /> Hochladen
+              <Upload size={16} aria-hidden /> {trK("Hochladen")}
             </Button>
           )}
           <input
@@ -638,8 +639,8 @@ export function LibraryBrowser({
             />
             <input
               type="search"
-              aria-label="In der Bibliothek suchen (auch in Unterordnern)"
-              placeholder="Dateiname suchen …"
+              aria-label={trK("In der Bibliothek suchen (auch in Unterordnern)")}
+              placeholder={trK("Dateiname suchen …")}
               className="min-h-11 min-w-0 flex-1 bg-transparent text-base outline-none sm:min-h-9 sm:text-sm"
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -647,7 +648,7 @@ export function LibraryBrowser({
           </label>
           <div
             role="group"
-            aria-label="Art der Datei"
+            aria-label={trK("Art der Datei")}
             className="flex flex-wrap gap-1"
           >
             {(Object.keys(MEDIA_KIND_TEXT) as MediaKind[]).map((k) => (
@@ -673,7 +674,7 @@ export function LibraryBrowser({
               }
               className={cx(chip(trash), "inline-flex items-center gap-1.5")}
             >
-              <Trash2 size={15} aria-hidden /> Papierkorb
+              <Trash2 size={15} aria-hidden /> {trK("Papierkorb")}
             </button>
           )}
           {!picking && scope.kind !== "boardTeam" && files.length > 0 && (
@@ -683,18 +684,18 @@ export function LibraryBrowser({
               onClick={() => setSel((s) => (s ? null : new Set()))}
               className={cx(chip(!!sel), "inline-flex items-center gap-1.5")}
             >
-              <CheckSquare size={15} aria-hidden /> Auswählen
+              <CheckSquare size={15} aria-hidden /> {trK("Auswählen")}
             </button>
           )}
           <div
             role="group"
-            aria-label="Darstellung"
+            aria-label={trK("Darstellung")}
             className="ml-auto flex gap-1"
           >
             <button
               type="button"
               aria-pressed={layout === "list"}
-              aria-label="Als Liste"
+              aria-label={trK("Als Liste")}
               onClick={() => setLayout("list")}
               className={cx(
                 iconBtn,
@@ -708,7 +709,7 @@ export function LibraryBrowser({
             <button
               type="button"
               aria-pressed={layout === "grid"}
-              aria-label="Als Galerie"
+              aria-label={trK("Als Galerie")}
               onClick={() => setLayout("grid")}
               className={cx(
                 iconBtn,
@@ -729,12 +730,12 @@ export function LibraryBrowser({
         aria-live="polite"
       >
         {data.isError
-          ? "Die Bibliothek konnte nicht geladen werden."
+          ? trK("Die Bibliothek konnte nicht geladen werden.")
           : data.isLoading
-            ? "Lädt …"
+            ? trK("Lädt …")
             : trash
-              ? `${files.length} ${files.length === 1 ? "Datei" : "Dateien"} im Papierkorb – nach ${LIBRARY_TRASH_DAYS} Tagen werden sie endgültig gelöscht. Karten behalten ihre Anhänge.`
-              : `${folders.length ? `${folders.length} ${folders.length === 1 ? "Ordner" : "Ordner"}, ` : ""}${files.length} ${files.length === 1 ? "Datei" : "Dateien"}${term ? " gefunden (auch in Unterordnern)" : ""}`}
+              ? trK("{0} {1} im Papierkorb – nach {2} Tagen werden sie endgültig gelöscht. Karten behalten ihre Anhänge.", files.length, files.length === 1 ? trK("Datei") : trK("Dateien"), LIBRARY_TRASH_DAYS)
+              : `${folders.length ? `${folders.length} ${folders.length === 1 ? trK("Ordner") : trK("Ordner")}, ` : ""}${files.length} ${files.length === 1 ? trK("Datei") : trK("Dateien")}${term ? (" " + trK("gefunden (auch in Unterordnern)")) : ""}`}
       </p>
       {trash && editable && files.length > 0 && !sel && (
         <div className="px-1">
@@ -744,17 +745,17 @@ export function LibraryBrowser({
             onClick={() => {
               if (
                 window.confirm(
-                  `Papierkorb leeren? ${n(files.length)} werden endgültig gelöscht, samt älterer Fassungen.${purgeNote(files)}`,
+                  trK("Papierkorb leeren? {0} werden endgültig gelöscht, samt älterer Fassungen.{1}", n(files.length), purgeNote(files)),
                 )
               )
                 void bulk(
                   "delete",
                   files.map((f) => f.id),
-                  "Papierkorb geleert.",
+                  trK("Papierkorb geleert."),
                 );
             }}
           >
-            <Trash2 size={16} aria-hidden /> Papierkorb leeren
+            <Trash2 size={16} aria-hidden /> {trK("Papierkorb leeren")}
           </Button>
         </div>
       )}
@@ -764,8 +765,7 @@ export function LibraryBrowser({
           className="flex items-center gap-2 px-1 text-sm text-[var(--ink-soft)]"
           role="status"
         >
-          <Loader2 size={15} className="animate-spin" aria-hidden /> {n} wird
-          hochgeladen …
+          <Loader2 size={15} className="animate-spin" aria-hidden /> {n} {trK("wird hochgeladen …")}
         </p>
       ))}
 
@@ -773,21 +773,19 @@ export function LibraryBrowser({
         <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[var(--line)] p-8 text-center text-sm text-[var(--ink-soft)]">
           {searching || type !== "all" ? (
             trash ? (
-              "Der Papierkorb ist leer."
+              trK("Der Papierkorb ist leer.")
             ) : (
-              "Keine passenden Dateien."
+              trK("Keine passenden Dateien.")
             )
           ) : folder ? (
-            "Dieser Ordner ist leer."
+            trK("Dieser Ordner ist leer.")
           ) : scope.kind === "boardTeam" ? (
             <>
               <p className="font-semibold text-[var(--ink)]">
-                Noch nichts aus der Team-Bibliothek freigegeben
+                {trK("Noch nichts aus der Team-Bibliothek freigegeben")}
               </p>
               <p>
-                Admins des Teams geben Ordner der Team-Bibliothek für Boards
-                frei – dann erscheinen sie hier und lassen sich in Karten
-                verwenden.
+                {trK("Admins des Teams geben Ordner der Team-Bibliothek für Boards frei – dann erscheinen sie hier und lassen sich in Karten verwenden.")}
               </p>
               {listing?.teamMember && boardTeamId && (
                 <Button
@@ -798,31 +796,28 @@ export function LibraryBrowser({
                       : navigate(`/teams/${boardTeamId}?tab=bibliothek`)
                   }
                 >
-                  Team-Bibliothek öffnen
+                  {trK("Team-Bibliothek öffnen")}
                 </Button>
               )}
             </>
           ) : scope.kind === "team" ? (
             <>
               <p className="font-semibold text-[var(--ink)]">
-                Dateien für das ganze Team ablegen
+                {trK("Dateien für das ganze Team ablegen")}
               </p>
               <p>
-                Logos, Vorlagen, Satzung – einmal hochladen und in den Boards
-                des Teams verwenden. Lege Ordner an und gib sie über ⋯ für
-                Boards frei; Dateien auf der obersten Ebene bleiben im Team.
+                {trK("Logos, Vorlagen, Satzung – einmal hochladen und in den Boards des Teams verwenden. Lege Ordner an und gib sie über ⋯ für Boards frei; Dateien auf der obersten Ebene bleiben im Team.")}
               </p>
             </>
           ) : (
             <>
               <p className="font-semibold text-[var(--ink)]">
-                Dateien für dieses Board dauerhaft ablegen
+                {trK("Dateien für dieses Board dauerhaft ablegen")}
               </p>
               <p>
-                Logos, Vorlagen, Fotos – einmal hochladen und in beliebig vielen
-                Karten verwenden.
+                {trK("Logos, Vorlagen, Fotos – einmal hochladen und in beliebig vielen Karten verwenden.")}
                 {canEdit
-                  ? " Hierher ziehen oder „Hochladen“. Dateien aus Karten legst du am Anhang mit „In Bibliothek“ ab."
+                  ? (" " + trK("Hierher ziehen oder „Hochladen“. Dateien aus Karten legst du am Anhang mit „In Bibliothek“ ab."))
                   : ""}
               </p>
             </>
@@ -835,7 +830,7 @@ export function LibraryBrowser({
           {folders.length > 0 && (
             <ul
               className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
-              aria-label="Ordner"
+              aria-label={trK("Ordner")}
             >
               {folders.map((f) => (
                 <li
@@ -846,7 +841,7 @@ export function LibraryBrowser({
                     type="button"
                     onClick={() => go(f.id)}
                     className="flex min-h-14 min-w-0 flex-1 items-center gap-2 p-2 text-left"
-                    aria-label={`Ordner „${f.name}“ öffnen`}
+                    aria-label={trK("Ordner „{0}“ öffnen", f.name)}
                   >
                     <Folder
                       size={22}
@@ -858,8 +853,8 @@ export function LibraryBrowser({
                         {f.name}
                       </span>
                       <span className="block text-xs text-[var(--ink-soft)]">
-                        {f.files} {f.files === 1 ? "Datei" : "Dateien"}
-                        {f.folders ? ` · ${f.folders} Ordner` : ""}
+                        {f.files} {f.files === 1 ? trK("Datei") : trK("Dateien")}
+                        {f.folders ? (" " + trK("· {0} Ordner", f.folders)) : ""}
                       </span>
                       {publishText(f) && (
                         <span className="flex items-center gap-1 text-xs font-medium text-accent-fg">
@@ -875,7 +870,7 @@ export function LibraryBrowser({
           )}
           <ul
             className="grid grid-cols-2 gap-3 empty:hidden min-[480px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
-            aria-label="Dateien"
+            aria-label={trK("Dateien")}
           >
             {files.map((f) => (
               <li
@@ -901,7 +896,7 @@ export function LibraryBrowser({
                   aria-label={tileLabel(f)}
                 >
                   {thumb(f, "size-full")}
-                  {mark(f, "absolute left-2 top-2")}
+                  {mark(f, trK("absolute left-2 top-2"))}
                 </button>
                 <div className="flex min-w-0 items-start gap-1 p-2">
                   <div className="min-w-0 flex-1">
@@ -913,7 +908,7 @@ export function LibraryBrowser({
                     </span>
                     <span className="block truncate text-xs text-[var(--ink-soft)]">
                       {f.path !== undefined && !f.trashedAt
-                        ? f.path || "Bibliothek"
+                        ? f.path || trK("Bibliothek")
                         : meta(f)}
                     </span>
                   </div>
@@ -926,7 +921,7 @@ export function LibraryBrowser({
       ) : (
         <ul
           className="flex flex-col divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)] empty:hidden"
-          aria-label="Ordner und Dateien"
+          aria-label={trK("Ordner und Dateien")}
         >
           {folders.map((f) => (
             <li key={f.id} className="flex items-center gap-2 pr-1">
@@ -934,7 +929,7 @@ export function LibraryBrowser({
                 type="button"
                 onClick={() => go(f.id)}
                 className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-3 text-left"
-                aria-label={`Ordner „${f.name}“ öffnen`}
+                aria-label={trK("Ordner „{0}“ öffnen", f.name)}
               >
                 <Folder
                   size={22}
@@ -945,7 +940,7 @@ export function LibraryBrowser({
                   {f.name}
                 </span>
                 <span className="shrink-0 text-right text-xs text-[var(--ink-soft)]">
-                  {f.files} {f.files === 1 ? "Datei" : "Dateien"}
+                  {f.files} {f.files === 1 ? trK("Datei") : trK("Dateien")}
                   {publishText(f) && (
                     <span className="flex items-center justify-end gap-1 font-medium text-accent-fg">
                       <Share2 size={12} aria-hidden /> {publishText(f)}
@@ -984,7 +979,7 @@ export function LibraryBrowser({
                     {f.name}
                   </span>
                   <span className="block truncate text-xs text-[var(--ink-soft)]">
-                    {f.path !== undefined ? `${f.path || "Bibliothek"} · ` : ""}
+                    {f.path !== undefined ? `${f.path || trK("Bibliothek")} · ` : ""}
                     {meta(f)}
                   </span>
                 </span>
@@ -998,14 +993,14 @@ export function LibraryBrowser({
       {sel && (
         <div
           role="toolbar"
-          aria-label="Auswahl"
+          aria-label={trK("Auswahl")}
           className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-2.5 shadow-lg"
         >
           <span
             className="min-w-0 flex-1 basis-full text-sm font-medium sm:basis-auto"
             aria-live="polite"
           >
-            {chosen.length ? `${n(chosen.length)} ausgewählt` : "Dateien antippen zum Auswählen"}
+            {chosen.length ? trK("{0} ausgewählt", n(chosen.length)) : trK("Dateien antippen zum Auswählen")}
           </span>
           <Button
             variant="ghost"
@@ -1014,7 +1009,7 @@ export function LibraryBrowser({
             }
           >
             <Square size={16} aria-hidden />{" "}
-            {allChosen ? "Keine" : "Alle"}
+            {allChosen ? trK("Keine") : trK("Alle")}
           </Button>
           <Button
             variant="ghost"
@@ -1030,7 +1025,7 @@ export function LibraryBrowser({
                 disabled={!chosen.length || busy}
                 onClick={() => setDialog({ kind: "bulkMove" })}
               >
-                <FolderInput size={16} aria-hidden /> Verschieben
+                <FolderInput size={16} aria-hidden /> {trK("Verschieben")}
               </Button>
               <Button
                 variant="ghost"
@@ -1039,11 +1034,11 @@ export function LibraryBrowser({
                   void bulk(
                     "trash",
                     chosen.map((f) => f.id),
-                    `${n(chosen.length)} im Papierkorb.`,
+                    trK("{0} im Papierkorb.", n(chosen.length)),
                   )
                 }
               >
-                <Trash2 size={16} aria-hidden /> Papierkorb
+                <Trash2 size={16} aria-hidden /> {trK("Papierkorb")}
               </Button>
             </>
           )}
@@ -1060,7 +1055,7 @@ export function LibraryBrowser({
                   )
                 }
               >
-                <ArchiveRestore size={16} aria-hidden /> Wiederherstellen
+                <ArchiveRestore size={16} aria-hidden /> {trK("Wiederherstellen")}
               </Button>
               <Button
                 variant="ghost"
@@ -1068,23 +1063,23 @@ export function LibraryBrowser({
                 onClick={() => {
                   if (
                     window.confirm(
-                      `${n(chosen.length)} endgültig löschen, samt älterer Fassungen?${purgeNote(chosen)}`,
+                      trK("{0} endgültig löschen, samt älterer Fassungen?{1}", n(chosen.length), purgeNote(chosen)),
                     )
                   )
                     void bulk(
                       "delete",
                       chosen.map((f) => f.id),
-                      "Endgültig gelöscht.",
+                      trK("Endgültig gelöscht."),
                     );
                 }}
               >
-                <Trash2 size={16} aria-hidden /> Endgültig löschen
+                <Trash2 size={16} aria-hidden /> {trK("Endgültig löschen")}
               </Button>
             </>
           )}
           <button
             type="button"
-            aria-label="Auswahl beenden"
+            aria-label={trK("Auswahl beenden")}
             onClick={() => setSel(null)}
             className={cx(iconBtn, "hover:bg-black/5 dark:hover:bg-white/10")}
           >
@@ -1096,10 +1091,10 @@ export function LibraryBrowser({
       {picking && (
         <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 shadow-lg">
           <span className="min-w-0 flex-1 truncate text-sm">
-            {selected ? <b>{selected.name}</b> : "Datei auswählen …"}
+            {selected ? <b>{selected.name}</b> : trK("Datei auswählen …")}
           </span>
           {selected && pickCover && !selected.isImage && (
-            <span className="text-xs text-amber-800 dark:text-amber-200">Als Titelbild eignen sich nur Bilder.</span>
+            <span className="text-xs text-amber-800 dark:text-amber-200">{trK("Als Titelbild eignen sich nur Bilder.")}</span>
           )}
           {selected?.isImage && !pickCover && (
             <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9">
@@ -1109,7 +1104,7 @@ export function LibraryBrowser({
                 checked={asCover}
                 onChange={(e) => setAsCover(e.target.checked)}
               />
-              Als Titelbild verwenden
+              {trK("Als Titelbild verwenden")}
             </label>
           )}
           <Button
@@ -1117,7 +1112,7 @@ export function LibraryBrowser({
             disabled={!selected || (pickCover && !selected.isImage)}
             onClick={() => selected && onPick?.({ file: selected, asCover: pickCover || asCover })}
           >
-            {pickCover ? "Als Titelbild verwenden" : (pickLabel ?? "Zur Karte hinzufügen")}
+            {pickCover ? trK("Als Titelbild verwenden") : (pickLabel ?? trK("Zur Karte hinzufügen"))}
           </Button>
         </div>
       )}
@@ -1130,9 +1125,9 @@ export function LibraryBrowser({
       />
       <PromptDialog
         open={dialog?.kind === "newFolder"}
-        title="Neuer Ordner"
+        title={trK("Neuer Ordner")}
         label="Name"
-        confirm="Anlegen"
+        confirm={trK("Anlegen")}
         onClose={() => setDialog(null)}
         onSubmit={(name) => {
           setDialog(null);
@@ -1149,8 +1144,8 @@ export function LibraryBrowser({
         open={dialog?.kind === "renameFile" || dialog?.kind === "renameFolder"}
         title={
           dialog?.kind === "renameFolder"
-            ? "Ordner umbenennen"
-            : "Datei umbenennen"
+            ? trK("Ordner umbenennen")
+            : trK("Datei umbenennen")
         }
         label="Name"
         initial={
@@ -1162,7 +1157,7 @@ export function LibraryBrowser({
         }
         hint={
           dialog?.kind === "renameFile" && dialog.file.usage
-            ? "Karten, die die Datei schon nutzen, behalten ihren bisherigen Namen."
+            ? trK("Karten, die die Datei schon nutzen, behalten ihren bisherigen Namen.")
             : undefined
         }
         onClose={() => setDialog(null)}
@@ -1197,14 +1192,14 @@ export function LibraryBrowser({
         }
         title={
           dialog?.kind === "moveFolder"
-            ? `Ordner „${dialog.folder.name}“ verschieben`
+            ? trK("Ordner „{0}“ verschieben", dialog.folder.name)
             : dialog?.kind === "moveFile"
-              ? `„${dialog.file.name}“ verschieben`
+              ? trK("„{0}“ verschieben", dialog.file.name)
               : dialog?.kind === "bulkMove"
-                ? `${n(chosen.length)} verschieben`
-                : "Verschieben"
+                ? trK("{0} verschieben", n(chosen.length))
+                : trK("Verschieben")
         }
-        confirm="Hierher verschieben"
+        confirm={trK("Hierher verschieben")}
         start={folder}
         exclude={dialog?.kind === "moveFolder" ? dialog.folder.id : undefined}
         onClose={() => setDialog(null)}
@@ -1224,7 +1219,7 @@ export function LibraryBrowser({
                 api.patch(`/api/library/files/${d.file.id}`, {
                   folderId: target,
                 }),
-              "Verschoben.",
+              trK("Verschoben."),
             );
           if (d?.kind === "moveFolder")
             void run(
@@ -1232,7 +1227,7 @@ export function LibraryBrowser({
                 api.patch(`/api/library/folders/${d.folder.id}`, {
                   parentId: target,
                 }),
-              "Verschoben.",
+              trK("Verschoben."),
             );
         }}
       />
@@ -1302,14 +1297,14 @@ function UsageDialog({
         attachmentIds ? { attachmentIds } : {},
       );
       const skipped = r.skipped
-        ? ` ${r.skipped === 1 ? "1 Anhang liegt" : `${r.skipped} Anhänge liegen`} in Boards, die du nicht bearbeiten darfst.`
+        ? (" " + trK("{0} in Boards, die du nicht bearbeiten darfst.", r.skipped === 1 ? trK("1 Anhang liegt") : trK("{0} Anhänge liegen", r.skipped)))
         : "";
       if (r.updated)
         toast.info(
-          `${r.cards === 1 ? "1 Karte zeigt" : `${r.cards} Karten zeigen`} jetzt Fassung ${file.version}.${skipped}`,
+          trK("{0} jetzt Fassung {1}.{2}", r.cards === 1 ? trK("1 Karte zeigt") : trK("{0} Karten zeigen", r.cards), file.version, skipped),
         );
-      else if (skipped) toast.error(`Nichts aktualisiert.${skipped}`);
-      else toast.info("Schon alles aktuell.");
+      else if (skipped) toast.error(trK("Nichts aktualisiert.{0}", skipped));
+      else toast.info(trK("Schon alles aktuell."));
       await q.refetch();
       await refreshLibrary(scope);
     } catch (err) {
@@ -1322,12 +1317,12 @@ function UsageDialog({
     <Sheet
       open={!!file}
       onOpenChange={(o) => !o && onClose()}
-      title={file ? `Verwendung von „${file.name}“` : "Verwendung"}
+      title={file ? trK("Verwendung von „{0}“", file.name) : trK("Verwendung")}
       side="center"
     >
       <div className="flex flex-col gap-3 p-4">
         {q.isLoading ? (
-          <p className="text-sm text-[var(--ink-soft)]">Lädt …</p>
+          <p className="text-sm text-[var(--ink-soft)]">{trK("Lädt …")}</p>
         ) : cards.length ? (
           <ul className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
             {cards.map((c) => (
@@ -1341,11 +1336,11 @@ function UsageDialog({
                     {c.boardId !== boardId ? `${c.boardTitle} · ` : ""}
                     {c.current
                       ? file && file.version > 1
-                        ? `Aktuelle Fassung (${file.version})`
-                        : "Aktuelle Fassung"
+                        ? trK("Aktuelle Fassung ({0})", file.version)
+                        : trK("Aktuelle Fassung")
                       : c.version
-                        ? `Ältere Fassung (${c.version})`
-                        : "Ältere Fassung"}
+                        ? trK("Ältere Fassung ({0})", c.version)
+                        : trK("Ältere Fassung")}
                     {c.archived ? " · archiviert" : ""}
                   </span>
                 </span>
@@ -1355,7 +1350,7 @@ function UsageDialog({
                     disabled={busy}
                     onClick={() => void update([c.attachmentId])}
                   >
-                    Aktualisieren
+                    {trK("Aktualisieren")}
                   </Button>
                 )}
                 {!c.archived && (onOpenCard || c.boardId !== boardId) && (
@@ -1367,24 +1362,22 @@ function UsageDialog({
                       else navigate(`/b/${c.boardId}?card=${c.id}`);
                     }}
                   >
-                    Öffnen
+                    {trK("Öffnen")}
                   </Button>
                 )}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm">Diese Datei wird in keiner Karte verwendet.</p>
+          <p className="text-sm">{trK("Diese Datei wird in keiner Karte verwendet.")}</p>
         )}
         {canEdit && older.length > 1 && !file?.trashedAt && (
           <Button variant="primary" disabled={busy} onClick={() => void update()}>
-            Alle {older.length} auf Fassung {file?.version} bringen
+            {trK("Alle")} {older.length} {trK("auf Fassung")} {file?.version} {trK("bringen")}
           </Button>
         )}
         <p className="text-xs text-[var(--ink-soft)]">
-          Kartenanhänge behalten ihre Datei, auch wenn sie hier umbenannt,
-          verschoben, gelöscht oder durch eine neue Fassung ersetzt wird. Erst
-          „Aktualisieren“ tauscht den Anhang aus.
+          {trK("Kartenanhänge behalten ihre Datei, auch wenn sie hier umbenannt, verschoben, gelöscht oder durch eine neue Fassung ersetzt wird. Erst „Aktualisieren“ tauscht den Anhang aus.")}
         </p>
       </div>
     </Sheet>

@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ROLE_LABELS, TEAM_ROLE_LABELS, type EntryBrand, type Role, type TeamRole } from '@kaba/shared';
@@ -59,36 +60,35 @@ export function InvitePage({ kind = 'board' }: { kind?: 'board' | 'team' }) {
 
   if (!token || info.isError)
     return (
-      <Shell title="Einladung" brand={info.data?.brand}>
+      <Shell title={trK("Einladung")} brand={info.data?.brand}>
         <p className="text-sm">
-          {info.error?.message ?? 'Der Einladungslink ist ungültig, abgelaufen oder wurde schon benutzt. Bitte lass dich erneut einladen.'}
+          {info.error?.message ?? trK("Der Einladungslink ist ungültig, abgelaufen oder wurde schon benutzt. Bitte lass dich erneut einladen.")}
         </p>
         <Button variant="primary" onClick={() => navigate('/')}>
-          Zur Startseite
+          {trK("Zur Startseite")}
         </Button>
       </Shell>
     );
-  if (!info.data) return <Shell title="Einladung">Lade …</Shell>;
+  if (!info.data) return <Shell title={trK("Einladung")}>{trK("Lade …")}</Shell>;
   const inv = info.data;
 
   const intro =
     kind === 'team' ? (
       <>
         <p className="text-sm">
-          {inv.inviterName ? `${inv.inviterName} lädt dich` : 'Du bist'} ins Team <strong>„{inv.teamName}“</strong> ein – als{' '}
+          {inv.inviterName ? trK("{0} lädt dich", inv.inviterName) : trK("Du bist")} {trK("ins Team")} <strong>„{inv.teamName}“</strong> {trK("ein – als")}{' '}
           {TEAM_ROLE_LABELS[inv.role as TeamRole]}.
         </p>
         {inv.groups && inv.groups.length > 0 && (
           <p className="text-sm">
-            Mit dem Beitritt kommst du in die {inv.groups.length === 1 ? 'Gruppe' : 'Gruppen'} <strong>{inv.groups.join(', ')}</strong> und erhältst Zugriff auf
-            deren freigegebene Boards.
+            {trK("Mit dem Beitritt kommst du in die")} {inv.groups.length === 1 ? trK("Gruppe") : trK("Gruppen")} <strong>{inv.groups.join(', ')}</strong> {trK("und erhältst Zugriff auf deren freigegebene Boards.")}
           </p>
         )}
-        <p className="text-sm text-[var(--ink-soft)]">Die Teammitgliedschaft allein gibt keinen Boardzugriff. Du nimmst nur diese eine Einladung an.</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Die Teammitgliedschaft allein gibt keinen Boardzugriff. Du nimmst nur diese eine Einladung an.")}</p>
       </>
     ) : (
       <p className="text-sm">
-        {inv.inviterName ? `${inv.inviterName} lädt dich` : 'Du bist'} zum Board <strong>„{inv.boardTitle}“</strong> ein – als{' '}
+        {inv.inviterName ? trK("{0} lädt dich", inv.inviterName) : trK("Du bist")} {trK("zum Board")} <strong>„{inv.boardTitle}“</strong> {trK("ein – als")}{' '}
         {ROLE_LABELS[inv.role as Role]}.
       </p>
     );
@@ -102,18 +102,18 @@ export function InvitePage({ kind = 'board' }: { kind?: 'board' | 'team' }) {
   if (me) {
     const matches = me.email.toLowerCase() === inv.email;
     return (
-      <Shell title="Einladung" brand={info.data?.brand}>
+      <Shell title={trK("Einladung")} brand={info.data?.brand}>
         {intro}
         {matches ? (
           <Button variant="primary" className="min-h-12" disabled={busy} onClick={() => run(accept)}>
-            Einladung annehmen
+            {trK("Einladung annehmen")}
           </Button>
         ) : (
           <>
             <p className="text-sm text-[var(--ink-soft)]">
-              Die Einladung gilt für <strong>{inv.email}</strong>, du bist aber als {me.email} angemeldet.
+              {trK("Die Einladung gilt für")} <strong>{inv.email}</strong>{trK(", du bist aber als")} {me.email} {trK("angemeldet.")}
             </p>
-            <Button onClick={() => void signOut()}>Abmelden</Button>
+            <Button onClick={() => void signOut()}>{trK("Abmelden")}</Button>
           </>
         )}
         {errorBox}
@@ -123,7 +123,7 @@ export function InvitePage({ kind = 'board' }: { kind?: 'board' | 'team' }) {
 
   // Nicht angemeldet: Konto vorhanden → anmelden; sonst Konto anlegen
   return (
-    <Shell title="Einladung" brand={info.data?.brand}>
+    <Shell title={trK("Einladung")} brand={info.data?.brand}>
       {intro}
       <form
         className="flex flex-col gap-3"
@@ -145,13 +145,13 @@ export function InvitePage({ kind = 'board' }: { kind?: 'board' | 'team' }) {
           });
         }}
       >
-        <input className={input} type="email" value={inv.email} readOnly aria-label="E-Mail" />
+        <input className={input} type="email" value={inv.email} readOnly aria-label={trK("E-Mail")} />
         {!inv.accountExists && (
           <input className={input} placeholder="Name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
         )}
         <PasswordInput
           className={input}
-          placeholder={inv.accountExists ? 'Passwort' : 'Passwort wählen'}
+          placeholder={inv.accountExists ? trK("Passwort") : trK("Passwort wählen")}
           autoComplete={inv.accountExists ? 'current-password' : 'new-password'}
           minLength={8}
           required
@@ -160,7 +160,7 @@ export function InvitePage({ kind = 'board' }: { kind?: 'board' | 'team' }) {
         />
         {errorBox}
         <Button type="submit" variant="primary" disabled={busy} className="min-h-12">
-          {inv.accountExists ? 'Anmelden und annehmen' : 'Konto anlegen und beitreten'}
+          {inv.accountExists ? trK("Anmelden und annehmen") : trK("Konto anlegen und beitreten")}
         </Button>
       </form>
     </Shell>

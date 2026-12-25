@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 /*
  * 0.90 (K3): Beteiligte ohne Konto – sichtbare Arbeitsbezüge, kein Adressbuch.
  *  - Board: „Beteiligte ohne Konto …“ im Board-Menü (Besitzer*innen schalten ein; Bearbeitende pflegen Personen)
@@ -33,7 +34,7 @@ export const openParticipants = (boardId: string) => window.dispatchEvent(new Cu
 
 const online = () => {
   if (navigator.onLine) return true;
-  toast.error('Beteiligte lassen sich nur mit Verbindung ändern.');
+  toast.error(trK("Beteiligte lassen sich nur mit Verbindung ändern."));
   return false;
 };
 
@@ -81,7 +82,7 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
         ...(on ? { participants: s.participants ?? [], participations: s.participations ?? [] } : { participants: undefined, participations: undefined }),
       }));
       void qc.invalidateQueries({ queryKey: boardKey(boardId) });
-      toast.info(on ? 'Beteiligte ohne Konto sind eingeschaltet.' : 'Beteiligte ohne Konto sind ausgeschaltet.');
+      toast.info(on ? trK("Beteiligte ohne Konto sind eingeschaltet.") : trK("Beteiligte ohne Konto sind ausgeschaltet."));
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         const d = (e.data as { details?: { people: number; participations: number } } | undefined)?.details;
@@ -115,7 +116,7 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
       if (e instanceof ApiError && e.status === 409) {
         const cur = (e.data as { details?: { current?: BoardParticipant } } | undefined)?.details?.current;
         if (cur) patch((s) => ({ participants: upsert(s.participants, cur) }));
-        toast.error('Jemand hat diese Angaben inzwischen geändert. Bitte erneut prüfen.');
+        toast.error(trK("Jemand hat diese Angaben inzwischen geändert. Bitte erneut prüfen."));
         setEditing(cur ?? null);
       } else toast.error((e as Error).message);
     }
@@ -135,7 +136,7 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
       await api.del(`/api/participants/${person.id}${confirm ? '?confirm=1' : ''}`);
       patch((s) => ({ participants: (s.participants ?? []).filter((x) => x.id !== person.id), participations: (s.participations ?? []).filter((x) => x.participantId !== person.id) }));
       setConfirmDel(null);
-      toast.info(`„${person.name}“ gelöscht.`);
+      toast.info(trK("„{0}“ gelöscht.", person.name));
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) void askDelete(person);
       else toast.error((e as Error).message);
@@ -143,11 +144,10 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
   };
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Beteiligte ohne Konto">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Beteiligte ohne Konto")}>
       <div className="flex flex-col gap-4 p-4">
         <p className="text-sm text-[var(--ink-soft)]">
-          Menschen, die etwas beitragen, ohne in Kaba mitzuarbeiten – etwa „liefert: Druckdaten bis Freitag“. Nur Name oder Bezeichnung und Organisation, keine Kontaktdaten. Zuständig bleiben die
-          Mitglieder unter „Zuständig“.
+          {trK("Menschen, die etwas beitragen, ohne in Kaba mitzuarbeiten – etwa „liefert: Druckdaten bis Freitag“. Nur Name oder Bezeichnung und Organisation, keine Kontaktdaten. Zuständig bleiben die Mitglieder unter „Zuständig“.")}
         </p>
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200" role="note">
           {PARTICIPANTS_VISIBILITY}
@@ -155,10 +155,10 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
         {!enabled &&
           (isOwner ? (
             <Button type="button" variant="primary" className="self-start" disabled={busy} onClick={() => void toggle(true)}>
-              Für dieses Board einschalten
+              {trK("Für dieses Board einschalten")}
             </Button>
           ) : (
-            <p className="text-sm">Für dieses Board nicht eingeschaltet. Das können Besitzer*innen des Boards tun.</p>
+            <p className="text-sm">{trK("Für dieses Board nicht eingeschaltet. Das können Besitzer*innen des Boards tun.")}</p>
           ))}
         {enabled && (
           <>
@@ -171,19 +171,19 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
                 }}
               >
                 <label className="flex flex-col gap-1 text-sm">
-                  <span className="font-medium">Name oder Bezeichnung</span>
-                  <input className={inputCls} value={name} maxLength={PARTICIPANT_NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder="z. B. Hausmeister, Frau Petersen" />
+                  <span className="font-medium">{trK("Name oder Bezeichnung")}</span>
+                  <input className={inputCls} value={name} maxLength={PARTICIPANT_NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder={trK("z. B. Hausmeister, Frau Petersen")} />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
                   <span className="font-medium">Organisation (optional)</span>
-                  <input className={inputCls} value={org} maxLength={PARTICIPANT_ORG_MAX} onChange={(e) => setOrg(e.target.value)} placeholder="z. B. Druckerei Nord" />
+                  <input className={inputCls} value={org} maxLength={PARTICIPANT_ORG_MAX} onChange={(e) => setOrg(e.target.value)} placeholder={trK("z. B. Druckerei Nord")} />
                 </label>
                 <Button type="submit" className="self-start" disabled={busy || !name.trim()}>
-                  <UserPlus size={15} aria-hidden /> Beteiligte hinzufügen
+                  <UserPlus size={15} aria-hidden /> {trK("Beteiligte hinzufügen")}
                 </Button>
               </form>
             )}
-            {!people.length && <p className="text-sm text-[var(--ink-soft)]">Noch keine Beteiligten. Offene Rollenplätze an Karten lassen sich später einer Person zuordnen.</p>}
+            {!people.length && <p className="text-sm text-[var(--ink-soft)]">{trK("Noch keine Beteiligten. Offene Rollenplätze an Karten lassen sich später einer Person zuordnen.")}</p>}
             <ul className="flex flex-col gap-1.5">
               {people.map((p) => {
                 const n = parts.filter((x) => x.participantId === p.id).length;
@@ -191,7 +191,7 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
                   return (
                     <li key={p.id} className="flex flex-col gap-2 rounded-lg border border-[var(--line)] p-2.5">
                       <input
-                        aria-label="Name oder Bezeichnung"
+                        aria-label={trK("Name oder Bezeichnung")}
                         className={inputCls}
                         value={editing.name}
                         maxLength={PARTICIPANT_NAME_MAX}
@@ -206,10 +206,10 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
                       />
                       <div className="flex gap-2">
                         <Button type="button" disabled={!editing.name.trim()} onClick={() => void saveEdit()}>
-                          Speichern
+                          {trK("Speichern")}
                         </Button>
                         <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
-                          Abbrechen
+                          {trK("Abbrechen")}
                         </Button>
                       </div>
                     </li>
@@ -220,14 +220,14 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{p.name}</span>
                       <span className="block truncate text-xs text-[var(--ink-soft)]">
-                        {[p.organization, n === 0 ? 'an keiner Karte' : n === 1 ? 'an 1 Karte' : `an ${n} Karten`].filter(Boolean).join(' · ')}
+                        {[p.organization, n === 0 ? trK("an keiner Karte") : n === 1 ? trK("an 1 Karte") : trK("an {0} Karten", n)].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                     {canEdit && (
                       <>
                         <button
                           type="button"
-                          aria-label={`„${p.name}“ bearbeiten`}
+                          aria-label={trK("„{0}“ bearbeiten", p.name)}
                           className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10"
                           onClick={() => setEditing(p)}
                         >
@@ -235,7 +235,7 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
                         </button>
                         <button
                           type="button"
-                          aria-label={`„${p.name}“ löschen`}
+                          aria-label={trK("„{0}“ löschen", p.name)}
                           className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-[var(--ink-soft)] hover:text-rose-600"
                           onClick={() => void askDelete(p)}
                         >
@@ -248,8 +248,8 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
               })}
             </ul>
             {confirmDel && (
-              <div role="alertdialog" aria-label={`„${confirmDel.person.name}“ löschen`} className="flex flex-col gap-2 rounded-lg border border-rose-300 p-3 text-sm dark:border-rose-500/40">
-                <p className="font-medium">„{confirmDel.person.name}“ löschen? Diese Beteiligungen werden entfernt:</p>
+              <div role="alertdialog" aria-label={trK("„{0}“ löschen", confirmDel.person.name)} className="flex flex-col gap-2 rounded-lg border border-rose-300 p-3 text-sm dark:border-rose-500/40">
+                <p className="font-medium">„{confirmDel.person.name}{trK("“ löschen? Diese Beteiligungen werden entfernt:")}</p>
                 <ul className="list-disc pl-5">
                   {confirmDel.usage.map((u, i) => (
                     <li key={i}>
@@ -259,10 +259,10 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
                 </ul>
                 <div className="flex gap-2">
                   <Button type="button" variant="danger" onClick={() => void doDelete(confirmDel.person, true)}>
-                    Person und Beteiligungen löschen
+                    {trK("Person und Beteiligungen löschen")}
                   </Button>
                   <Button type="button" variant="ghost" onClick={() => setConfirmDel(null)}>
-                    Abbrechen
+                    {trK("Abbrechen")}
                   </Button>
                 </div>
               </div>
@@ -270,23 +270,23 @@ export function ParticipantsSheet({ open, onClose, snapshot }: { open: boolean; 
             {isOwner && (
               <div className="border-t border-[var(--line)] pt-3">
                 {confirmOff ? (
-                  <div role="alertdialog" aria-label="Beteiligte ausschalten" className="flex flex-col gap-2 text-sm">
+                  <div role="alertdialog" aria-label={trK("Beteiligte ausschalten")} className="flex flex-col gap-2 text-sm">
                     <p>
-                      Beim Ausschalten werden {confirmOff.people === 1 ? '1 Beteiligte*r' : `${confirmOff.people} Beteiligte`} und{' '}
-                      {confirmOff.participations === 1 ? '1 Beteiligung' : `${confirmOff.participations} Beteiligungen`} an Karten gelöscht.
+                      {trK("Beim Ausschalten werden")} {confirmOff.people === 1 ? trK("1 Beteiligte*r") : trK("{0} Beteiligte", confirmOff.people)} {trK("und")}{' '}
+                      {confirmOff.participations === 1 ? trK("1 Beteiligung") : trK("{0} Beteiligungen", confirmOff.participations)} {trK("an Karten gelöscht.")}
                     </p>
                     <div className="flex gap-2">
                       <Button type="button" variant="danger" disabled={busy} onClick={() => void toggle(false, true)}>
-                        Ausschalten und löschen
+                        {trK("Ausschalten und löschen")}
                       </Button>
                       <Button type="button" variant="ghost" onClick={() => setConfirmOff(null)}>
-                        Abbrechen
+                        {trK("Abbrechen")}
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <Button type="button" variant="ghost" disabled={busy} onClick={() => void toggle(false)}>
-                    Für dieses Board ausschalten
+                    {trK("Für dieses Board ausschalten")}
                   </Button>
                 )}
               </div>
@@ -323,7 +323,7 @@ export function CardParticipants({ id, cardId, snapshot, canEdit }: { id?: strin
     try {
       let participantId = draft.participantId === NEW ? null : draft.participantId;
       if (draft.participantId === NEW) {
-        if (!draft.newName.trim()) return void toast.error('Bitte einen Namen oder eine Bezeichnung angeben.');
+        if (!draft.newName.trim()) return void toast.error(trK("Bitte einen Namen oder eine Bezeichnung angeben."));
         const p = await api.post<BoardParticipant>(`/api/boards/${boardId}/participants`, { name: draft.newName, organization: draft.newOrg || null });
         patch((s) => ({ participants: upsert(s.participants, p) }));
         participantId = p.id;
@@ -338,7 +338,7 @@ export function CardParticipants({ id, cardId, snapshot, canEdit }: { id?: strin
       if (e instanceof ApiError && e.status === 409) {
         const cur = (e.data as { details?: { current?: CardParticipation } } | undefined)?.details?.current;
         if (cur) patch((s) => ({ participations: upsert(s.participations, cur) }));
-        toast.error('Jemand hat diese Beteiligung inzwischen geändert. Bitte erneut prüfen.');
+        toast.error(trK("Jemand hat diese Beteiligung inzwischen geändert. Bitte erneut prüfen."));
         setDraft(null);
       } else toast.error((e as Error).message);
     } finally {
@@ -350,7 +350,7 @@ export function CardParticipants({ id, cardId, snapshot, canEdit }: { id?: strin
     try {
       await api.del(`/api/participations/${p.id}`);
       patch((s) => ({ participations: (s.participations ?? []).filter((x) => x.id !== p.id) }));
-      toast.info('Beteiligung entfernt – die Person bleibt im Board.');
+      toast.info(trK("Beteiligung entfernt – die Person bleibt im Board."));
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -365,16 +365,16 @@ export function CardParticipants({ id, cardId, snapshot, canEdit }: { id?: strin
   return (
     <Section
       id={id}
-      title="Beteiligte"
+      title={trK("Beteiligte")}
       aside={
         canEdit && !draft ? (
           <SectionAction onClick={() => edit(null)}>
-            <Plus size={15} aria-hidden /> Beteiligung …
+            <Plus size={15} aria-hidden /> {trK("Beteiligung …")}
           </SectionAction>
         ) : undefined
       }
     >
-      {!items.length && !draft && <p className="text-sm text-[var(--ink-soft)]">Niemand ohne Konto beteiligt. Zuständig bleiben die Mitglieder unter „Zuständig“.</p>}
+      {!items.length && !draft && <p className="text-sm text-[var(--ink-soft)]">{trK("Niemand ohne Konto beteiligt. Zuständig bleiben die Mitglieder unter „Zuständig“.")}</p>}
       {!!items.length && (
         <ul className="flex flex-col gap-1.5">
           {items.map((p) => {
@@ -383,19 +383,19 @@ export function CardParticipants({ id, cardId, snapshot, canEdit }: { id?: strin
               <li key={p.id} className="flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-2.5 py-1 text-sm">
                 <span className="shrink-0 rounded bg-black/5 px-1.5 py-0.5 text-xs font-medium dark:bg-white/10">{p.role}</span>
                 <span className="min-w-0 flex-1">
-                  {person ? <span className="block truncate">{participantLabel(person)}</span> : <span className="block truncate text-[var(--ink-soft)] italic">Offen</span>}
+                  {person ? <span className="block truncate">{participantLabel(person)}</span> : <span className="block truncate text-[var(--ink-soft)] italic">{trK("Offen")}</span>}
                   {p.contribution && <span className="block truncate text-xs text-[var(--ink-soft)]">{p.contribution}</span>}
                 </span>
                 {canEdit && !person && (
                   <Button type="button" variant="ghost" onClick={() => edit(p, true)}>
-                    Person zuordnen
+                    {trK("Person zuordnen")}
                   </Button>
                 )}
                 {canEdit && (
                   <>
                     <button
                       type="button"
-                      aria-label={`Beteiligung „${p.role}“ bearbeiten`}
+                      aria-label={trK("Beteiligung „{0}“ bearbeiten", p.role)}
                       className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10"
                       onClick={() => edit(p)}
                     >
@@ -403,7 +403,7 @@ export function CardParticipants({ id, cardId, snapshot, canEdit }: { id?: strin
                     </button>
                     <button
                       type="button"
-                      aria-label={`Beteiligung „${p.role}“ entfernen`}
+                      aria-label={trK("Beteiligung „{0}“ entfernen", p.role)}
                       className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-[var(--ink-soft)] hover:text-rose-600"
                       onClick={() => void remove(p)}
                     >
@@ -427,14 +427,14 @@ export function CardParticipants({ id, cardId, snapshot, canEdit }: { id?: strin
           ref={escRef}
         >
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Rolle</span>
+            <span className="font-medium">{trK("Rolle")}</span>
             <input
               autoFocus
               list={listId}
               className={inputCls}
               value={draft.role}
               maxLength={PARTICIPATION_ROLE_MAX}
-              placeholder="z. B. liefert, prüft, Ansprechperson"
+              placeholder={trK("z. B. liefert, prüft, Ansprechperson")}
               onChange={(e) => setDraft({ ...draft, role: e.target.value })}
             />
             <datalist id={listId}>
@@ -446,23 +446,23 @@ export function CardParticipants({ id, cardId, snapshot, canEdit }: { id?: strin
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">Person</span>
             <select className={inputCls} value={draft.participantId ?? ''} onChange={(e) => setDraft({ ...draft, participantId: e.target.value || null })}>
-              <option value="">Offen (noch niemand)</option>
+              <option value="">{trK("Offen (noch niemand)")}</option>
               {people.map((p) => (
                 <option key={p.id} value={p.id}>
                   {participantLabel(p)}
                 </option>
               ))}
-              <option value={NEW}>Neue Person …</option>
+              <option value={NEW}>{trK("Neue Person …")}</option>
             </select>
           </label>
           {draft.participantId === NEW && (
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
-                aria-label="Name oder Bezeichnung"
+                aria-label={trK("Name oder Bezeichnung")}
                 className={inputCls}
                 value={draft.newName}
                 maxLength={PARTICIPANT_NAME_MAX}
-                placeholder="Name oder Bezeichnung"
+                placeholder={trK("Name oder Bezeichnung")}
                 onChange={(e) => setDraft({ ...draft, newName: e.target.value })}
               />
               <input
@@ -476,25 +476,25 @@ export function CardParticipants({ id, cardId, snapshot, canEdit }: { id?: strin
             </div>
           )}
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Beitrag (optional)</span>
+            <span className="font-medium">{trK("Beitrag (optional)")}</span>
             <input
               className={inputCls}
               value={draft.contribution}
               maxLength={PARTICIPATION_CONTRIBUTION_MAX}
-              placeholder="z. B. Druckdaten bis Freitag"
+              placeholder={trK("z. B. Druckdaten bis Freitag")}
               onChange={(e) => setDraft({ ...draft, contribution: e.target.value })}
             />
           </label>
-          <p className="text-xs text-[var(--ink-soft)]">{PARTICIPANTS_VISIBILITY} Keine Kontaktdaten eintragen.</p>
+          <p className="text-xs text-[var(--ink-soft)]">{PARTICIPANTS_VISIBILITY} {trK("Keine Kontaktdaten eintragen.")}</p>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy || !draft.role.trim()}>
-              Speichern
+              {trK("Speichern")}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
-              Abbrechen
+              {trK("Abbrechen")}
             </Button>
             <Button type="button" variant="ghost" className={cx('ml-auto')} onClick={() => openParticipants(boardId)}>
-              Beteiligte verwalten …
+              {trK("Beteiligte verwalten …")}
             </Button>
           </div>
         </form>

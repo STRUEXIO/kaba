@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Dateibibliothek eines Boards (0.54): Ordner und dauerhaft abgelegte Dateien, unabhängig von Karten.
  * Kartenanhänge aus der Bibliothek teilen die Binärdatei; der Bibliothekseintrag kann umbenannt,
@@ -18,9 +19,9 @@ export const LIBRARY_BULK_MAX = 200;
  */
 export type LibraryPublishMode = 'none' | 'all' | 'boards';
 export const LIBRARY_PUBLISH_TEXT: Record<LibraryPublishMode, string> = {
-  none: 'Nur im Team',
-  all: 'Alle Boards des Teams',
-  boards: 'Ausgewählte Boards',
+  none: trK("Nur im Team"),
+  all: trK("Alle Boards des Teams"),
+  boards: trK("Ausgewählte Boards"),
 };
 /** Wer die Team-Bibliothek ändern darf */
 export type LibraryTeamEdit = 'admins' | 'members';

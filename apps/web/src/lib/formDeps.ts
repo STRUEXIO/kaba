@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { ApiError } from './api';
 
 /**
@@ -11,7 +12,7 @@ export async function withFormConfirm<T>(run: (query: string) => Promise<T>): Pr
   } catch (e) {
     const deps = e instanceof ApiError && e.status === 409 ? (e.data as { details?: { formDeps?: { id: string; title: string }[] } } | undefined)?.details?.formDeps : undefined;
     if (!deps?.length) throw e;
-    if (!window.confirm(`${e instanceof Error ? e.message : ''}\n\nTrotzdem fortfahren?`)) return undefined;
+    if (!window.confirm(trK("{0}\n\nTrotzdem fortfahren?", e instanceof Error ? e.message : ''))) return undefined;
     return run('?formulare=bestaetigt');
   }
 }

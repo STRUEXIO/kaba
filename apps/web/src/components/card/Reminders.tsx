@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useMemo, useState } from 'react';
 import { BellPlus, BellRing, History, MoreHorizontal, Pause, Pencil, Play, Plus, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import {
@@ -57,7 +58,7 @@ function stageLine(rule: Pick<ReminderRule, 'trigger' | 'scope'>, s: ReminderSta
     groups: Object.fromEntries([...(targets?.named ?? []), ...(targets?.groups ?? [])].map((g) => [g.id, g.name])),
   };
   const rep = s.repeat
-    ? ` · wiederholt ${s.repeat.kind === 'interval' ? `alle ${s.repeat.minutes / 60} Std.` : 'an Werktagen'}, höchstens ${s.repeat.maxCount}×`
+    ? (" " + trK("· wiederholt {0}, höchstens {1}×", s.repeat.kind === 'interval' ? trK("alle {0} Std.", s.repeat.minutes / 60) : trK("an Werktagen"), s.repeat.maxCount))
     : '';
   return `${offsetText(rule.trigger, s.offset, col)} · ${recipientsText(s.recipients, names, rule.scope === 'personal')}${rep}`;
 }
@@ -74,24 +75,24 @@ export function CardReminders({ ctx, cardTitle }: { ctx: Ctx & { cardId: string 
   return (
     <Section
       id="kd-erinnerungen"
-      title="Erinnerungen & Übergaben"
+      title={trK("Erinnerungen & Übergaben")}
       icon={<BellRing size={16} />}
       aside={
         <>
-          <SectionAction onClick={() => setSnoozing(true)} label="Mich erinnern">
-            <BellPlus size={15} aria-hidden /> <span className="max-sm:sr-only">Mich erinnern</span>
+          <SectionAction onClick={() => setSnoozing(true)} label={trK("Mich erinnern")}>
+            <BellPlus size={15} aria-hidden /> <span className="max-sm:sr-only">{trK("Mich erinnern")}</span>
           </SectionAction>
-          <SectionAction onClick={() => setEdit({ rule: newDraft(ctx.canEditCard ? 'card' : 'personal') })} label="Regel hinzufügen">
-            <Plus size={15} aria-hidden /> <span className="max-sm:sr-only">Regel</span>
+          <SectionAction onClick={() => setEdit({ rule: newDraft(ctx.canEditCard ? 'card' : 'personal') })} label={trK("Regel hinzufügen")}>
+            <Plus size={15} aria-hidden /> <span className="max-sm:sr-only">{trK("Regel")}</span>
           </SectionAction>
         </>
       }
     >
-      {!rules && <p className="text-sm text-[var(--ink-soft)]">Lade …</p>}
+      {!rules && <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>}
       {rules && list.length === 0 && (
-        <p className="text-sm text-[var(--ink-soft)]">Keine Erinnerungen. Mit „Mich erinnern“ legst du eine persönliche Wiedervorlage an.</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Keine Erinnerungen. Mit „Mich erinnern“ legst du eine persönliche Wiedervorlage an.")}</p>
       )}
-      <ul className="flex flex-col divide-y divide-[var(--line)]" aria-label="Erinnerungsregeln">
+      <ul className="flex flex-col divide-y divide-[var(--line)]" aria-label={trK("Erinnerungsregeln")}>
         {list.map((r) => (
           <RuleRow
             key={r.id}
@@ -116,22 +117,21 @@ export function BoardReminders({ ctx, open, onClose }: { ctx: Ctx; open: boolean
   const { data: targets } = useReminderTargets(ctx.boardId, open);
   const [edit, setEdit] = useState<{ rule: Draft; id?: string } | null>(null);
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Erinnerungen: Boardstandards" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Erinnerungen: Boardstandards")} side="center">
       <div className="flex flex-col gap-3 p-4">
         <p className="text-sm text-[var(--ink-soft)]">
-          Boardstandards gelten für alle Karten dieses Boards. Auf einer Karte lassen sie sich anpassen oder pausieren; persönliche Erinnerungen bleiben davon
-          unabhängig.
+          {trK("Boardstandards gelten für alle Karten dieses Boards. Auf einer Karte lassen sie sich anpassen oder pausieren; persönliche Erinnerungen bleiben davon unabhängig.")}
         </p>
         {ctx.isOwner && (
           <Button className="self-start" onClick={() => setEdit({ rule: newDraft('board') })}>
-            <Plus size={16} aria-hidden /> Boardstandard hinzufügen
+            <Plus size={16} aria-hidden /> {trK("Boardstandard hinzufügen")}
           </Button>
         )}
-        <ul className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]" aria-label="Boardstandards">
+        <ul className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]" aria-label={trK("Boardstandards")}>
           {(rules ?? []).map((r) => (
             <RuleRow key={r.id} rule={r} ctx={ctx} targets={targets} onEdit={() => setEdit({ rule: draftOf(r), id: r.id })} />
           ))}
-          {rules?.length === 0 && <li className="p-3 text-sm text-[var(--ink-soft)]">Keine Boardstandards.</li>}
+          {rules?.length === 0 && <li className="p-3 text-sm text-[var(--ink-soft)]">{trK("Keine Boardstandards.")}</li>}
         </ul>
       </div>
       {edit && <ReminderEditor ctx={ctx} initial={edit.rule} ruleId={edit.id} onClose={() => setEdit(null)} targets={targets} />}
@@ -183,7 +183,7 @@ function RuleRow({
           overridesRuleId: rule.id,
           enabled: false,
         }),
-      'Boardstandard für diese Karte pausiert.',
+      trK("Boardstandard für diese Karte pausiert."),
     );
   return (
     <li className={cx('flex flex-col gap-1 py-2.5', replaced && 'opacity-60')}>
@@ -191,15 +191,15 @@ function RuleRow({
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
             <span className="rounded bg-black/5 px-1.5 py-px text-[11px] font-medium text-[var(--ink-soft)] dark:bg-white/10">
-              {rule.overridesRuleId ? 'Angepasster Boardstandard' : SCOPE_LABEL[rule.scope]}
+              {rule.overridesRuleId ? trK("Angepasster Boardstandard") : SCOPE_LABEL[rule.scope]}
             </span>
             <span className="break-words">
-              {rule.name ?? (rule.trigger.type === 'ready' ? 'Wenn Aufgabe startbereit' : offsetText(rule.trigger, rule.stages[0]!.offset))}
+              {rule.name ?? (rule.trigger.type === 'ready' ? trK("Wenn Aufgabe startbereit") : offsetText(rule.trigger, rule.stages[0]!.offset))}
             </span>
-            {!rule.enabled && <span className="text-xs font-normal text-amber-700 dark:text-amber-300">pausiert</span>}
+            {!rule.enabled && <span className="text-xs font-normal text-amber-700 dark:text-amber-300">{trK("pausiert")}</span>}
             {hasDeletedGroup(rule, targets) && (
-              <span className="text-xs font-normal text-amber-700 dark:text-amber-300" title="Andere gültige Empfänger bleiben aktiv.">
-                Empfängergruppe gelöscht
+              <span className="text-xs font-normal text-amber-700 dark:text-amber-300" title={trK("Andere gültige Empfänger bleiben aktiv.")}>
+                {trK("Empfängergruppe gelöscht")}
               </span>
             )}
           </p>
@@ -211,56 +211,56 @@ function RuleRow({
               </li>
             ))}
             <li>
-              App{rule.channels.email ? ' + E-Mail' : ''}
-              {rule.channels.push ? ' + Push' : ''} (nach deinen Einstellungen){rule.onlyOpen ? ' · nur wenn noch offen' : ''}
+              {trK("App")}{rule.channels.email ? (" " + trK("+ E-Mail")) : ''}
+              {rule.channels.push ? ' + Push' : ''} {trK("(nach deinen Einstellungen)")}{rule.onlyOpen ? (" " + trK("· nur wenn noch offen")) : ''}
             </li>
           </ul>
           {ctx.cardId && (
             <p className="mt-0.5 text-xs font-medium">
-              {replaced ? 'Für diese Karte angepasst – siehe unten' : rule.next ? `Nächste: ${formatWhen(rule.next)}` : (rule.state ?? '')}
+              {replaced ? trK("Für diese Karte angepasst – siehe unten") : rule.next ? trK("Nächste: {0}", formatWhen(rule.next)) : (rule.state ?? '')}
             </p>
           )}
         </div>
         <DropdownMenu>
           <DropdownTrigger asChild>
-            <IconButton label={`Aktionen für Regel ${rule.name ?? ''}`.trim()}>
+            <IconButton label={trK("Aktionen für Regel {0}", rule.name ?? '').trim()}>
               <MoreHorizontal size={18} />
             </IconButton>
           </DropdownTrigger>
           <DropdownContent>
             {own && (
               <DropdownItem icon={<Pencil size={16} />} onSelect={onEdit}>
-                Bearbeiten
+                {trK("Bearbeiten")}
               </DropdownItem>
             )}
             {own && (
               <DropdownItem
                 icon={rule.enabled ? <Pause size={16} /> : <Play size={16} />}
                 onSelect={() =>
-                  void run(() => api.patch(`/api/reminders/${rule.id}`, { enabled: !rule.enabled }), rule.enabled ? 'Regel pausiert.' : 'Regel läuft wieder.')
+                  void run(() => api.patch(`/api/reminders/${rule.id}`, { enabled: !rule.enabled }), rule.enabled ? trK("Regel pausiert.") : trK("Regel läuft wieder."))
                 }
               >
-                {rule.enabled ? 'Pausieren' : 'Fortsetzen'}
+                {rule.enabled ? trK("Pausieren") : trK("Fortsetzen")}
               </DropdownItem>
             )}
             {rule.scope === 'board' && ctx.cardId && ctx.canEditCard && !replaced && onCustomize && (
               <>
                 <DropdownItem icon={<SlidersHorizontal size={16} />} onSelect={onCustomize}>
-                  Für diese Karte anpassen
+                  {trK("Für diese Karte anpassen")}
                 </DropdownItem>
                 <DropdownItem icon={<Pause size={16} />} onSelect={() => void pauseHere()}>
-                  Für diese Karte pausieren
+                  {trK("Für diese Karte pausieren")}
                 </DropdownItem>
               </>
             )}
             {rule.overridesRuleId && own && (
-              <DropdownItem icon={<RotateCcw size={16} />} onSelect={() => void run(() => api.del(`/api/reminders/${rule.id}`), 'Boardstandard gilt wieder.')}>
-                Auf Boardstandard zurücksetzen
+              <DropdownItem icon={<RotateCcw size={16} />} onSelect={() => void run(() => api.del(`/api/reminders/${rule.id}`), trK("Boardstandard gilt wieder."))}>
+                {trK("Auf Boardstandard zurücksetzen")}
               </DropdownItem>
             )}
             {ctx.cardId && (
               <DropdownItem icon={<History size={16} />} onSelect={() => setHistory((h) => !h)}>
-                {history ? 'Verlauf ausblenden' : 'Verlauf anzeigen'}
+                {history ? trK("Verlauf ausblenden") : trK("Verlauf anzeigen")}
               </DropdownItem>
             )}
             {own && !rule.overridesRuleId && (
@@ -268,11 +268,11 @@ function RuleRow({
                 danger
                 icon={<Trash2 size={16} />}
                 onSelect={() => {
-                  if (!window.confirm(rule.scope === 'board' ? 'Boardstandard für alle Karten entfernen?' : 'Regel entfernen?')) return;
+                  if (!window.confirm(rule.scope === 'board' ? trK("Boardstandard für alle Karten entfernen?") : trK("Regel entfernen?"))) return;
                   void run(() => api.del(`/api/reminders/${rule.id}`));
                 }}
               >
-                Entfernen
+                {trK("Entfernen")}
               </DropdownItem>
             )}
           </DropdownContent>
@@ -285,14 +285,14 @@ function RuleRow({
 
 function RunHistory({ ruleId, cardId }: { ruleId: string; cardId: string }) {
   const { data } = useReminderRuns(ruleId, cardId, true);
-  if (!data) return <p className="text-xs text-[var(--ink-soft)]">Lade …</p>;
-  if (!data.length) return <p className="text-xs text-[var(--ink-soft)]">Noch keine Ausführungen geplant.</p>;
+  if (!data) return <p className="text-xs text-[var(--ink-soft)]">{trK("Lade …")}</p>;
+  if (!data.length) return <p className="text-xs text-[var(--ink-soft)]">{trK("Noch keine Ausführungen geplant.")}</p>;
   return (
-    <ul aria-label="Verlauf der Regel" className="ml-1 border-l-2 border-[var(--line)] pl-3 text-xs">
+    <ul aria-label={trK("Verlauf der Regel")} className="ml-1 border-l-2 border-[var(--line)] pl-3 text-xs">
       {data.map((r) => (
         <li key={r.id} className="py-0.5">
-          <span className="font-medium">{formatWhen(r.dueAt)}</span> · Stufe {r.stage + 1}
-          {r.occurrence ? ` (Wiederholung ${r.occurrence})` : ''} ·{' '}
+          <span className="font-medium">{formatWhen(r.dueAt)}</span> {trK("· Stufe")} {r.stage + 1}
+          {r.occurrence ? (" " + trK("(Wiederholung {0})", r.occurrence)) : ''} ·{' '}
           <span className={r.status === 'failed' ? 'text-rose-600' : ''}>{REMINDER_STATUS_LABEL[r.status]}</span>
           {r.result ? ` – ${r.result}` : ''}
         </li>
@@ -308,16 +308,16 @@ function SnoozeDialog({ open, onClose, cardId, cardTitle }: { open: boolean; onC
   const go = async (at: Date) => {
     try {
       await snooze(cardId, at);
-      toast.info(`Du wirst ${formatWhen(at.toISOString())} an „${cardTitle}“ erinnert.`);
+      toast.info(trK("Du wirst {0} an „{1}“ erinnert.", formatWhen(at.toISOString()), cardTitle));
       onClose();
     } catch (err) {
       toast.error((err as Error).message);
     }
   };
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Mich erinnern" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Mich erinnern")} side="center">
       <div className="flex flex-col gap-3 p-4">
-        <p className="text-sm text-[var(--ink-soft)]">Nur für dich – Frist und Erinnerungen anderer bleiben unverändert.</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Nur für dich – Frist und Erinnerungen anderer bleiben unverändert.")}</p>
         {snoozeChoices().map((c) => (
           <Button key={c.label} onClick={() => void go(c.at)} className="justify-start">
             {c.label}
@@ -331,11 +331,11 @@ function SnoozeDialog({ open, onClose, cardId, cardTitle }: { open: boolean; onC
           }}
         >
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
-            Anderer Zeitpunkt
+            {trK("Anderer Zeitpunkt")}
             <input type="datetime-local" className={field} value={custom} onChange={(e) => setCustom(e.target.value)} />
           </label>
           <Button type="submit" variant="primary" disabled={!custom}>
-            Erinnern
+            {trK("Erinnern")}
           </Button>
         </form>
       </div>
@@ -383,12 +383,12 @@ function draftOf(r: ReminderRule): Draft {
 }
 
 const TRIGGERS: [ReminderTrigger['type'], string][] = [
-  ['due', 'Fälligkeit'],
+  ['due', trK("Fälligkeit")],
   ['start', 'Start'],
-  ['fixed', 'Fester Termin'],
-  ['column', 'Wechsel in eine Spalte'],
-  ['event', 'Aufgabenereignis'],
-  ['ready', 'Aufgabe wird startbereit (Übergabe)'],
+  ['fixed', trK("Fester Termin")],
+  ['column', trK("Wechsel in eine Spalte")],
+  ['event', trK("Aufgabenereignis")],
+  ['ready', trK("Aufgabe wird startbereit (Übergabe)")],
 ];
 
 function ReminderEditor({
@@ -446,14 +446,14 @@ function ReminderEditor({
   };
 
   const scopeOptions: [ReminderScope, string][] = ctx.cardId
-    ? [...(ctx.canEditCard ? ([['card', 'Für diese Karte (alle Empfänger)']] as [ReminderScope, string][]) : []), ['personal', 'Nur für mich']]
-    : [['board', 'Boardstandard']];
+    ? [...(ctx.canEditCard ? ([['card', trK("Für diese Karte (alle Empfänger)")]] as [ReminderScope, string][]) : []), ['personal', trK("Nur für mich")]]
+    : [['board', trK("Boardstandard")]];
 
   return (
     <Sheet
       open
       onOpenChange={(o) => !o && onClose()}
-      title={ruleId ? 'Regel bearbeiten' : d.overridesRuleId ? 'Boardstandard anpassen' : 'Neue Regel'}
+      title={ruleId ? trK("Regel bearbeiten") : d.overridesRuleId ? trK("Boardstandard anpassen") : trK("Neue Regel")}
       side="center"
     >
       <form
@@ -467,7 +467,7 @@ function ReminderEditor({
               await api.patch(`/api/reminders/${ruleId}`, patch);
             } else if (ctx.cardId) await api.post(`/api/cards/${ctx.cardId}/reminders`, body);
             else await api.post(`/api/boards/${ctx.boardId}/reminders`, body);
-            toast.info('Regel gespeichert.');
+            toast.info(trK("Regel gespeichert."));
             refreshReminders();
             onClose();
           } catch (err) {
@@ -478,7 +478,7 @@ function ReminderEditor({
         }}
       >
         {!ruleId && !d.overridesRuleId && (
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Vorlagen">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={trK("Vorlagen")}>
             {REMINDER_TEMPLATES.filter((t) => !personal || t.key === 'before-due' || t.key === 'overdue').map((t) => (
               <button
                 key={t.key}
@@ -500,7 +500,7 @@ function ReminderEditor({
         )}
         {!ruleId && !d.overridesRuleId && scopeOptions.length > 1 && (
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Gilt für
+            {trK("Gilt für")}
             <select
               className={field}
               value={d.scope}
@@ -526,8 +526,8 @@ function ReminderEditor({
         )}
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-semibold">1 · Auslöser</legend>
-          <select aria-label="Auslöser" className={field} value={d.trigger.type} onChange={(e) => setTrigger(e.target.value as ReminderTrigger['type'])}>
+          <legend className="mb-1 text-sm font-semibold">{trK("1 · Auslöser")}</legend>
+          <select aria-label={trK("Auslöser")} className={field} value={d.trigger.type} onChange={(e) => setTrigger(e.target.value as ReminderTrigger['type'])}>
             {TRIGGERS.filter(([t]) => !personal || ['due', 'start', 'fixed'].includes(t)).map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
@@ -537,7 +537,7 @@ function ReminderEditor({
           {d.trigger.type === 'fixed' && (
             <div className="flex flex-wrap gap-2">
               <label className="flex flex-col gap-1 text-sm">
-                Datum
+                {trK("Datum")}
                 <input
                   type="date"
                   className={field}
@@ -546,7 +546,7 @@ function ReminderEditor({
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm">
-                Uhrzeit
+                {trK("Uhrzeit")}
                 <input
                   type="time"
                   className={field}
@@ -558,7 +558,7 @@ function ReminderEditor({
           )}
           {d.trigger.type === 'column' && (
             <label className="flex flex-col gap-1 text-sm">
-              Spalte
+              {trK("Spalte")}
               <select
                 className={field}
                 value={d.trigger.columnId}
@@ -574,7 +574,7 @@ function ReminderEditor({
           )}
           {d.trigger.type === 'event' && (
             <label className="flex flex-col gap-1 text-sm">
-              Ereignis
+              {trK("Ereignis")}
               <select
                 className={field}
                 value={d.trigger.event}
@@ -590,13 +590,13 @@ function ReminderEditor({
           )}
           {d.trigger.type === 'ready' && (
             <p className="text-xs text-[var(--ink-soft)]">
-              Sobald alle Vorgänger erledigt sind, die Aufgabe offen und nicht blockiert ist und ihr Start erreicht ist. Gilt nur für Karten mit Vorgängern.
+              {trK("Sobald alle Vorgänger erledigt sind, die Aufgabe offen und nicht blockiert ist und ihr Start erreicht ist. Gilt nur für Karten mit Vorgängern.")}
             </p>
           )}
         </fieldset>
 
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 text-sm font-semibold">2 · Zeitpunkte und 3 · Empfänger</legend>
+          <legend className="mb-1 text-sm font-semibold">{trK("2 · Zeitpunkte und 3 · Empfänger")}</legend>
           {d.stages.map((s, i) => (
             <StageEditor
               key={i}
@@ -618,15 +618,15 @@ function ReminderEditor({
               className="self-start"
               onClick={() => setD((x) => ({ ...x, stages: [...x.stages, { ...x.stages[x.stages.length - 1]!, text: null, repeat: null }] }))}
             >
-              <Plus size={16} aria-hidden /> Weitere Stufe
+              <Plus size={16} aria-hidden /> {trK("Weitere Stufe")}
             </Button>
           )}
         </fieldset>
 
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-semibold">4 · Kanäle</legend>
+          <legend className="mb-1 text-sm font-semibold">{trK("4 · Kanäle")}</legend>
           <p className="text-xs text-[var(--ink-soft)]">
-            In der App immer. Zusätzlich – soweit die Empfänger das in ihren Einstellungen erlauben; Ruhezeiten gelten:
+            {trK("In der App immer. Zusätzlich – soweit die Empfänger das in ihren Einstellungen erlauben; Ruhezeiten gelten:")}
           </p>
           <label className="flex min-h-11 items-center gap-3 text-sm">
             <input
@@ -635,7 +635,7 @@ function ReminderEditor({
               checked={d.channels.email}
               onChange={(e) => setD((x) => ({ ...x, channels: { ...x.channels, email: e.target.checked } }))}
             />
-            E-Mail
+            {trK("E-Mail")}
           </label>
           <label className="flex min-h-11 items-center gap-3 text-sm">
             <input
@@ -649,7 +649,7 @@ function ReminderEditor({
         </fieldset>
 
         <button type="button" aria-expanded={advanced} onClick={() => setAdvanced((a) => !a)} className="min-h-11 self-start text-sm font-medium text-accent-fg">
-          {advanced ? 'Weniger Optionen' : 'Erweitert: Bedingungen, Wiederholung, Name'}
+          {advanced ? trK("Weniger Optionen") : trK("Erweitert: Bedingungen, Wiederholung, Name")}
         </button>
         {advanced && (
           <div className="flex flex-col gap-2 rounded-xl border border-[var(--line)] p-3">
@@ -660,7 +660,7 @@ function ReminderEditor({
                 maxLength={80}
                 value={d.name ?? ''}
                 onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))}
-                placeholder="z. B. Frist absichern"
+                placeholder={trK("z. B. Frist absichern")}
               />
             </label>
             <label className="flex min-h-11 items-center gap-3 text-sm">
@@ -670,7 +670,7 @@ function ReminderEditor({
                 checked={d.onlyOpen}
                 onChange={(e) => setD((x) => ({ ...x, onlyOpen: e.target.checked }))}
               />
-              Nur solange die Aufgabe offen ist
+              {trK("Nur solange die Aufgabe offen ist")}
             </label>
             {(d.trigger.type === 'column' || d.trigger.type === 'event') && (
               <label className="flex min-h-11 items-center gap-3 text-sm">
@@ -680,7 +680,7 @@ function ReminderEditor({
                   checked={d.includeActor}
                   onChange={(e) => setD((x) => ({ ...x, includeActor: e.target.checked }))}
                 />
-                Auslösende Person mitbenachrichtigen
+                {trK("Auslösende Person mitbenachrichtigen")}
               </label>
             )}
           </div>
@@ -692,14 +692,14 @@ function ReminderEditor({
           </p>
         )}
         <p className="text-xs text-[var(--ink-soft)]">
-          Die Vorschau sendet nichts. Geplante Zeitpunkte gelten für die Meldung in der App; E-Mail und Push können etwas später ankommen.
+          {trK("Die Vorschau sendet nichts. Geplante Zeitpunkte gelten für die Meldung in der App; E-Mail und Push können etwas später ankommen.")}
         </p>
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !valid}>
-            Speichern
+            {trK("Speichern")}
           </Button>
         </div>
       </form>
@@ -771,9 +771,9 @@ function StageEditor({
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-[var(--line)] p-3">
       <div className="flex items-center gap-2">
-        <span className="flex-1 text-sm font-medium">{total > 1 ? `Stufe ${index + 1}` : 'Zeitpunkt'}</span>
+        <span className="flex-1 text-sm font-medium">{total > 1 ? trK("Stufe {0}", index + 1) : trK("Zeitpunkt")}</span>
         {total > 1 && (
-          <IconButton label={`Stufe ${index + 1} entfernen`} type="button" onClick={onRemove}>
+          <IconButton label={trK("Stufe {0} entfernen", index + 1)} type="button" onClick={onRemove}>
             <X size={16} />
           </IconButton>
         )}
@@ -781,22 +781,22 @@ function StageEditor({
       {trigger.type !== 'fixed' && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex min-w-0 flex-1 basis-48 flex-col gap-1 text-sm">
-            Wann
+            {trK("Wann")}
             <select className={field} value={kind} onChange={(e) => setKind(e.target.value as OffsetKind)}>
-              <option value="at">{isEvent ? 'Sofort' : trigger.type === 'due' ? 'Bei Fälligkeit' : 'Zum Start'}</option>
-              {timed && <option value="before">Dauer davor</option>}
-              <option value="after">{isEvent ? 'Nach einer Dauer' : 'Dauer danach'}</option>
-              {timed && <option value="same-day">Am selben Tag um …</option>}
-              {timed && <option value="day-before">Kalendertage davor um …</option>}
-              {timed && <option value="day-after">Kalendertage danach um …</option>}
-              {timed && <option value="wd-before">Arbeitstage davor um …</option>}
-              {timed && <option value="wd-after">Arbeitstage danach um …</option>}
+              <option value="at">{isEvent ? trK("Sofort") : trigger.type === 'due' ? trK("Bei Fälligkeit") : trK("Zum Start")}</option>
+              {timed && <option value="before">{trK("Dauer davor")}</option>}
+              <option value="after">{isEvent ? trK("Nach einer Dauer") : trK("Dauer danach")}</option>
+              {timed && <option value="same-day">{trK("Am selben Tag um …")}</option>}
+              {timed && <option value="day-before">{trK("Kalendertage davor um …")}</option>}
+              {timed && <option value="day-after">{trK("Kalendertage danach um …")}</option>}
+              {timed && <option value="wd-before">{trK("Arbeitstage davor um …")}</option>}
+              {timed && <option value="wd-after">{trK("Arbeitstage danach um …")}</option>}
             </select>
           </label>
           {(kind === 'before' || kind === 'after') && (
             <>
               <label className="flex w-24 flex-col gap-1 text-sm">
-                Anzahl
+                {trK("Anzahl")}
                 <input
                   type="number"
                   min={1}
@@ -812,7 +812,7 @@ function StageEditor({
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm">
-                Einheit
+                {trK("Einheit")}
                 <select
                   className={field}
                   value={unit}
@@ -823,9 +823,9 @@ function StageEditor({
                     })
                   }
                 >
-                  <option value={1}>Minuten</option>
-                  <option value={60}>Stunden</option>
-                  <option value={1440}>Tage (je 24 Std.)</option>
+                  <option value={1}>{trK("Minuten")}</option>
+                  <option value={60}>{trK("Stunden")}</option>
+                  <option value={1440}>{trK("Tage (je 24 Std.)")}</option>
                 </select>
               </label>
             </>
@@ -834,7 +834,7 @@ function StageEditor({
             <>
               {kind !== 'same-day' && (
                 <label className="flex w-24 flex-col gap-1 text-sm">
-                  Tage
+                  {trK("Tage")}
                   <input
                     type="number"
                     min={1}
@@ -853,7 +853,7 @@ function StageEditor({
                 </label>
               )}
               <label className="flex flex-col gap-1 text-sm">
-                Uhrzeit
+                {trK("Uhrzeit")}
                 <input
                   type="time"
                   className={field}
@@ -879,15 +879,15 @@ function StageEditor({
         </div>
       )}
       {personal ? (
-        <p className="text-sm text-[var(--ink-soft)]">Empfänger: nur du.</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Empfänger: nur du.")}</p>
       ) : (
         <fieldset className="flex flex-col gap-0.5">
-          <legend className="mb-1 text-sm">Empfänger</legend>
+          <legend className="mb-1 text-sm">{trK("Empfänger")}</legend>
           {(
             [
-              ['assignees', 'Alle Zuständigen (zum Zeitpunkt der Meldung)'],
-              ['owner', 'Hauptverantwortliche'],
-              ['watchers', 'Beobachtende'],
+              ['assignees', trK("Alle Zuständigen (zum Zeitpunkt der Meldung)")],
+              ['owner', trK("Hauptverantwortliche")],
+              ['watchers', trK("Beobachtende")],
             ] as const
           ).map(([k, l]) => (
             <label key={k} className="flex min-h-10 items-center gap-3 text-sm">
@@ -897,7 +897,7 @@ function StageEditor({
           ))}
           {!!targets?.groups.length && (
             <details className="mt-1" open={r.groups.length > 0}>
-              <summary className="min-h-10 cursor-pointer py-2 text-sm font-medium">Gruppen{r.groups.length ? ` (${r.groups.length})` : ''}</summary>
+              <summary className="min-h-10 cursor-pointer py-2 text-sm font-medium">{trK("Gruppen")}{r.groups.length ? ` (${r.groups.length})` : ''}</summary>
               {targets.groups.map((g) => (
                 <label key={g.id} className="flex min-h-10 items-center gap-3 pl-2 text-sm">
                   <input
@@ -909,11 +909,11 @@ function StageEditor({
                   {g.name}
                 </label>
               ))}
-              <p className="pl-2 text-xs text-[var(--ink-soft)]">An die jeweils aktuellen Mitglieder mit Zugriff auf dieses Board.</p>
+              <p className="pl-2 text-xs text-[var(--ink-soft)]">{trK("An die jeweils aktuellen Mitglieder mit Zugriff auf dieses Board.")}</p>
             </details>
           )}
           <details className="mt-1" open={r.users.length > 0}>
-            <summary className="min-h-10 cursor-pointer py-2 text-sm font-medium">Bestimmte Personen{r.users.length ? ` (${r.users.length})` : ''}</summary>
+            <summary className="min-h-10 cursor-pointer py-2 text-sm font-medium">{trK("Bestimmte Personen")}{r.users.length ? ` (${r.users.length})` : ''}</summary>
             <div className="max-h-48 overflow-y-auto">
               {(targets?.users ?? []).map((u) => (
                 <label key={u.id} className="flex min-h-10 items-center gap-3 pl-2 text-sm">
@@ -933,18 +933,18 @@ function StageEditor({
       {advanced && (
         <>
           <label className="flex flex-col gap-1 text-sm">
-            Eigener Text (optional)
+            {trK("Eigener Text (optional)")}
             <input
               className={field}
               maxLength={300}
               value={stage.text ?? ''}
               onChange={(e) => onChange({ ...stage, text: e.target.value || null })}
-              placeholder="z. B. Bitte heute noch prüfen"
+              placeholder={trK("z. B. Bitte heute noch prüfen")}
             />
           </label>
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-1 text-sm">
-              Wiederholen
+              {trK("Wiederholen")}
               <select
                 className={field}
                 value={stage.repeat?.kind ?? 'none'}
@@ -960,14 +960,14 @@ function StageEditor({
                   })
                 }
               >
-                <option value="none">Nicht wiederholen</option>
-                <option value="interval">In festen Abständen</option>
-                <option value="weekdays">Montag bis Freitag um …</option>
+                <option value="none">{trK("Nicht wiederholen")}</option>
+                <option value="interval">{trK("In festen Abständen")}</option>
+                <option value="weekdays">{trK("Montag bis Freitag um …")}</option>
               </select>
             </label>
             {stage.repeat?.kind === 'interval' && (
               <label className="flex w-28 flex-col gap-1 text-sm">
-                alle … Std.
+                {trK("alle … Std.")}
                 <input
                   type="number"
                   min={1}
@@ -980,7 +980,7 @@ function StageEditor({
             )}
             {stage.repeat?.kind === 'weekdays' && (
               <label className="flex flex-col gap-1 text-sm">
-                Uhrzeit
+                {trK("Uhrzeit")}
                 <input
                   type="time"
                   className={field}
@@ -991,7 +991,7 @@ function StageEditor({
             )}
             {stage.repeat && (
               <label className="flex w-28 flex-col gap-1 text-sm">
-                höchstens
+                {trK("höchstens")}
                 <input
                   type="number"
                   min={1}
@@ -1004,7 +1004,7 @@ function StageEditor({
             )}
           </div>
           {stage.repeat && (
-            <p className="text-xs text-[var(--ink-soft)]">Endet spätestens nach dieser Anzahl – oder sobald die Bedingung nicht mehr zutrifft.</p>
+            <p className="text-xs text-[var(--ink-soft)]">{trK("Endet spätestens nach dieser Anzahl – oder sobald die Bedingung nicht mehr zutrifft.")}</p>
           )}
         </>
       )}
@@ -1013,12 +1013,12 @@ function StageEditor({
           {preview.at ? (
             <p>
               <span className="font-medium">{formatWhen(preview.at)}</span>
-              {preview.past ? ' – Zeitpunkt bereits vergangen, wird nicht nachträglich gesendet' : ''}
+              {preview.past ? (" " + trK("– Zeitpunkt bereits vergangen, wird nicht nachträglich gesendet")) : ''}
             </p>
           ) : (
-            isEvent && <p>Beim nächsten passenden Ereignis</p>
+            isEvent && <p>{trK("Beim nächsten passenden Ereignis")}</p>
           )}
-          <p>{preview.recipients.length ? `Derzeit an: ${preview.recipients.map((x) => x.name).join(', ')}` : ''}</p>
+          <p>{preview.recipients.length ? trK("Derzeit an: {0}", preview.recipients.map((x) => x.name).join(', ')) : ''}</p>
           {preview.problems.map((p) => (
             <p key={p} className="text-amber-700 dark:text-amber-300">
               {p}

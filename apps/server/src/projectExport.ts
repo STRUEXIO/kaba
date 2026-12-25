@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Project export for the move to Werft (`kaba-project-export`, schema 1; contract in Werft
  * docs/product/kaba-import-vertrag.md). One board → one ZIP: manifest.json, board.json, files/<sha256>.
@@ -74,7 +75,7 @@ async function sha256File(path: string): Promise<string> {
 
 export async function buildProjectExport(boardId: string, appVersion: string): Promise<{ title: string; entries: ZipEntry[]; manifest: ExportManifest }> {
   const [b] = await db.select().from(schema.board).where(eq(schema.board.id, boardId));
-  if (!b) throw new Error('board not found');
+  if (!b) throw new Error(trK("board not found"));
   const columns = await db.select().from(schema.column).where(eq(schema.column.boardId, boardId)).orderBy(asc(schema.column.position));
   const stages = flowStages(columns);
   const labels = await db.select().from(schema.label).where(eq(schema.label.boardId, boardId)).orderBy(asc(schema.label.name));

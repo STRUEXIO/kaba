@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import type { Fetch } from './types';
 
 export class ApiError extends Error {
@@ -37,7 +38,7 @@ export function createApiClient(opts: {
 }): ApiClient {
   const base = opts.baseUrl.replace(/\/+$/, '');
   const url = (path: string) => {
-    if (!path.startsWith('/') || path.startsWith('//')) throw new Error(`Nur Pfade dieser Instanz erlaubt: ${path}`);
+    if (!path.startsWith('/') || path.startsWith('//')) throw new Error(trK("Nur Pfade dieser Instanz erlaubt: {0}", path));
     return `${base}${path}`;
   };
   const authHeaders = async (): Promise<Record<string, string>> => {
@@ -51,10 +52,10 @@ export function createApiClient(opts: {
     try {
       res = await opts.fetch(url(path), { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, redirect: 'manual' });
     } catch {
-      throw new ApiError(0, 'Keine Verbindung zum Server');
+      throw new ApiError(0, trK("Keine Verbindung zum Server"));
     }
     // Weitergeleitet auf einen anderen Ursprung: Antwort nicht verwenden
-    if (res.url && !res.url.startsWith(`${base}/`)) throw new ApiError(0, 'Der Server hat auf eine andere Adresse umgeleitet.');
+    if (res.url && !res.url.startsWith(`${base}/`)) throw new ApiError(0, trK("Der Server hat auf eine andere Adresse umgeleitet."));
     if (res.status === 401) opts.onUnauthorized?.(opts.connectionId);
     if (res.status === 204) return undefined as T;
     const text = await res.text();
@@ -65,7 +66,7 @@ export function createApiClient(opts: {
       data = text;
     }
     if (!res.ok) {
-      const msg = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : `Fehler ${res.status}`;
+      const msg = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : trK("Fehler {0}", res.status);
       throw new ApiError(res.status, msg, data);
     }
     return data as T;

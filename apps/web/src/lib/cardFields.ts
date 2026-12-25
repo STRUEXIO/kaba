@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 /*
  * 0.68: Wert eines eigenen Felds an einer Karte setzen – sofort anzeigen, ohne Verbindung über die Outbox mit
  * Prüfung des gesehenen Werts (0.46). Gemeinsam für Kartendetails und Kalender.
@@ -22,7 +23,7 @@ export async function saveCardField(qc: QueryClient, boardId: string, card: Pick
       card.id,
       async () => (res = await api.put<CardDetail>(`/api/cards/${card.id}/fields`, { fieldId: field.id, value, opId: newOpId() })),
       { kind: 'field', boardId, cardId: card.id, fieldId: field.id, value, expected },
-      `„${field.name}“ geändert`,
+      trK("„{0}“ geändert", field.name),
     );
     if (!queued && res) upsertCards(qc, boardId, [res]);
   } catch (err) {

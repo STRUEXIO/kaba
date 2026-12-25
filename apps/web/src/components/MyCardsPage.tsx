@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Clock, Repeat } from 'lucide-react';
@@ -8,11 +9,11 @@ import { cx } from './ui/ui';
 
 type Bucket = 'overdue' | 'today' | 'week' | 'later' | 'none';
 const BUCKETS: [Bucket, string][] = [
-  ['overdue', 'Überfällig'],
-  ['today', 'Heute'],
-  ['week', 'Nächste 7 Tage'],
-  ['later', 'Später'],
-  ['none', 'Ohne Frist'],
+  ['overdue', trK("Überfällig")],
+  ['today', trK("Heute")],
+  ['week', trK("Nächste 7 Tage")],
+  ['later', trK("Später")],
+  ['none', trK("Ohne Frist")],
 ];
 
 function bucketOf(c: MyCard): Bucket {
@@ -38,11 +39,11 @@ export function MyCardsList() {
     return m;
   }, [data]);
 
-  if (isLoading) return <p className="text-sm text-[var(--ink-soft)]">Lade …</p>;
+  if (isLoading) return <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>;
   if (!data?.some((c) => !c.completedAt))
     return (
       <div className="rounded-2xl border-2 border-dashed border-[var(--line)] p-8 text-center text-sm text-[var(--ink-soft)]">
-        Dir ist gerade keine offene Karte zugewiesen.
+        {trK("Dir ist gerade keine offene Karte zugewiesen.")}
       </div>
     );
 
@@ -68,10 +69,10 @@ export function MyCardsList() {
                     <span className="block truncate text-[15px] sm:text-sm">{c.title}</span>
                     <span className="text-xs text-[var(--ink-soft)]">
                       {c.boardTitle} · {c.columnTitle}
-                      {c.blocked && <span className="ml-1 rounded bg-rose-600 px-1 text-white">Blockiert</span>}
+                      {c.blocked && <span className="ml-1 rounded bg-rose-600 px-1 text-white">{trK("Blockiert")}</span>}
                     </span>
                   </span>
-                  {c.recurrence && <Repeat size={14} className="shrink-0 text-[var(--ink-soft)]" aria-label="Wiederkehrend" />}
+                  {c.recurrence && <Repeat size={14} className="shrink-0 text-[var(--ink-soft)]" aria-label={trK("Wiederkehrend")} />}
                   {c.dueAt && (
                     <span className={cx('inline-flex shrink-0 items-center gap-1 rounded px-1.5 text-xs', b === 'overdue' ? 'bg-rose-600 text-white' : b === 'today' ? 'bg-amber-400 text-amber-950' : 'text-[var(--ink-soft)]')}>
                       <Clock size={12} /> {formatDue(c.dueAt, c.dueHasTime)}

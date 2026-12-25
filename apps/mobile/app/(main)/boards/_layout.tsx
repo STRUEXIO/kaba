@@ -1,3 +1,4 @@
+import { trK } from '../../../src/locale';
 import { router, Stack } from 'expo-router';
 import { Pressable, Text } from 'react-native';
 import { displayName } from '../../../src/core/connections';
@@ -15,8 +16,8 @@ export default function BoardsStack() {
           title: displayName(connection),
           headerLargeTitle: true,
           headerRight: () => (
-            <Pressable accessibilityRole="button" accessibilityLabel="Verbindung wechseln" hitSlop={12} onPress={() => router.push('/verbindungen')}>
-              <Text style={{ color: t.accentText, fontSize: 17 }}>Wechseln</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={trK("Verbindung wechseln")} hitSlop={12} onPress={() => router.push('/verbindungen')}>
+              <Text style={{ color: t.accentText, fontSize: 17 }}>{trK("Wechseln")}</Text>
             </Pressable>
           ),
         }}

@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { DATE_RANGE_TEXT, plausibleDate } from './dates.js';
 import { canPrefill, PREFILL_KEY, PREFILL_RESERVED } from './formPrefill.js';
 /*
@@ -34,23 +35,23 @@ export const FORM_QUESTION_TYPES = [
 export type FormQuestionType = (typeof FORM_QUESTION_TYPES)[number];
 
 export const FORM_QUESTION_LABELS: Record<FormQuestionType, string> = {
-  text: 'Kurzer Text',
-  longtext: 'Langer Text',
-  email: 'E-Mail-Adresse',
-  phone: 'Telefon',
+  text: trK("Kurzer Text"),
+  longtext: trK("Langer Text"),
+  email: trK("E-Mail-Adresse"),
+  phone: trK("Telefon"),
   url: 'Internetadresse',
-  number: 'Zahl',
-  currency: 'Betrag (€)',
-  choice: 'Einfachauswahl',
-  multichoice: 'Mehrfachauswahl',
+  number: trK("Zahl"),
+  currency: trK("Betrag (€)"),
+  choice: trK("Einfachauswahl"),
+  multichoice: trK("Mehrfachauswahl"),
   yesno: 'Ja/Nein',
-  confirm: 'Bestätigung',
-  date: 'Datum',
-  datetime: 'Datum mit Uhrzeit',
-  file: 'Dateien / Bilder',
-  rating: 'Bewertung 1–5',
-  calc: 'Berechneter Wert',
-  info: 'Überschrift / Hinweis',
+  confirm: trK("Bestätigung"),
+  date: trK("Datum"),
+  datetime: trK("Datum mit Uhrzeit"),
+  file: trK("Dateien / Bilder"),
+  rating: trK("Bewertung 1–5"),
+  calc: trK("Berechneter Wert"),
+  info: trK("Überschrift / Hinweis"),
 };
 
 export const FORM_OPS = ['eq', 'neq', 'in', 'contains', 'containsAny', 'containsAll', 'startsWith', 'gt', 'gte', 'lt', 'lte', 'between', 'answered', 'unanswered'] as const;
@@ -476,13 +477,13 @@ export function parseFormula(src: string, resolve: (label: string) => string | n
     while (i < s.length && /\s/.test(s[i]!)) i++;
   };
   const ref = (): string => {
-    if (s[i] !== '[') throw new FormulaError('Verweis in eckigen Klammern erwartet, z. B. [Menge].');
+    if (s[i] !== '[') throw new FormulaError(trK("Verweis in eckigen Klammern erwartet, z. B. [Menge]."));
     const end = s.indexOf(']', i);
-    if (end < 0) throw new FormulaError('Schließende Klammer ] fehlt.');
+    if (end < 0) throw new FormulaError(trK("Schließende Klammer ] fehlt."));
     const label = s.slice(i + 1, end).trim();
     i = end + 1;
     const id = resolve(label);
-    if (!id) throw new FormulaError(`Keine Frage „${label}“ gefunden.`);
+    if (!id) throw new FormulaError(trK("Keine Frage „{0}“ gefunden.", label));
     return id;
   };
   const primary = (): FormExpr => {
@@ -491,7 +492,7 @@ export function parseFormula(src: string, resolve: (label: string) => string | n
       i++;
       const e = expr();
       ws();
-      if (s[i] !== ')') throw new FormulaError('Schließende Klammer ) fehlt.');
+      if (s[i] !== ')') throw new FormulaError(trK("Schließende Klammer ) fehlt."));
       i++;
       return e;
     }
@@ -501,7 +502,7 @@ export function parseFormula(src: string, resolve: (label: string) => string | n
       i += m[0].length;
       const q = ref();
       ws();
-      if (s[i] !== ')') throw new FormulaError('Schließende Klammer ) nach SUMME fehlt.');
+      if (s[i] !== ')') throw new FormulaError(trK("Schließende Klammer ) nach SUMME fehlt."));
       i++;
       return { k: 'sum', q };
     }
@@ -510,7 +511,7 @@ export function parseFormula(src: string, resolve: (label: string) => string | n
       i += n[0].length;
       return { k: 'num', v: Number(n[0].replace(',', '.')) };
     }
-    throw new FormulaError(i >= s.length ? 'Die Formel ist unvollständig.' : `Unerwartetes Zeichen „${s[i]}“.`);
+    throw new FormulaError(i >= s.length ? trK("Die Formel ist unvollständig.") : trK("Unerwartetes Zeichen „{0}“.", s[i]));
   };
   const term = (): FormExpr => {
     let a = primary();
@@ -536,7 +537,7 @@ export function parseFormula(src: string, resolve: (label: string) => string | n
   };
   const e = expr();
   ws();
-  if (i < s.length) throw new FormulaError(`Unerwartetes Zeichen „${s[i]}“.`);
+  if (i < s.length) throw new FormulaError(trK("Unerwartetes Zeichen „{0}“.", s[i]));
   return e;
 }
 
@@ -710,7 +711,7 @@ export interface FormIssue {
 export function validateForm(
   def: Pick<FormDefinition, 'pages'>,
   ev: FormEvaluation,
-  opts: { pageId?: string; uploads?: FormUploadInfo[] } = {},
+  opts: { pageId?: string; uploads?: FormUploadInfo[]; savedExample?: boolean } = {},
 ): FormIssue[] {
   const issues: FormIssue[] = [];
   const uploads = new Map((opts.uploads ?? []).map((u) => [u.id, u]));
@@ -719,19 +720,21 @@ export function validateForm(
     const req = ev.required.has(key);
     const add = (message: string) => issues.push({ key, message });
     if (q.type === 'confirm') {
-      if (req && v !== true) add('Bitte bestätigen.');
+      if (req && v !== true) add(trK("Bitte bestätigen."));
       return;
     }
     if (q.type === 'file') {
+      // Saved examples contain answers only. Live submissions still require verified uploads.
+      if (opts.savedExample) return;
       const ids = Array.isArray(v) ? (v as string[]) : [];
       const ready = ids.filter((id) => uploads.get(id)?.status === 'ready');
-      if (req && !ready.length) return add(ids.length ? 'Die Datei wird noch geprüft.' : 'Bitte eine Datei hochladen.');
-      if (ids.length > (q.maxFiles ?? 5)) add(`Höchstens ${q.maxFiles ?? 5} Dateien.`);
-      if (ids.some((id) => uploads.get(id)?.status === 'failed')) add('Eine Datei wurde abgelehnt. Bitte entferne sie.');
+      if (req && !ready.length) return add(ids.length ? trK("Die Datei wird noch geprüft.") : trK("Bitte eine Datei hochladen."));
+      if (ids.length > (q.maxFiles ?? 5)) add(trK("Höchstens {0} Dateien.", q.maxFiles ?? 5));
+      if (ids.some((id) => uploads.get(id)?.status === 'failed')) add(trK("Eine Datei wurde abgelehnt. Bitte entferne sie."));
       return;
     }
     if (isEmpty(v)) {
-      if (req) add(q.type === 'choice' || q.type === 'multichoice' || q.type === 'yesno' || q.type === 'rating' ? 'Bitte auswählen.' : 'Bitte ausfüllen.');
+      if (req) add(q.type === 'choice' || q.type === 'multichoice' || q.type === 'yesno' || q.type === 'rating' ? trK("Bitte auswählen.") : trK("Bitte ausfüllen."));
       return;
     }
     switch (q.type) {
@@ -739,54 +742,54 @@ export function validateForm(
       case 'longtext': {
         const s = String(v);
         const max = q.maxLength ?? (q.type === 'text' ? 300 : 5000);
-        if (s.length > max) add(`Höchstens ${max} Zeichen.`);
-        if (q.minLength && s.trim().length < q.minLength) add(`Mindestens ${q.minLength} Zeichen.`);
+        if (s.length > max) add(trK("Höchstens {0} Zeichen.", max));
+        if (q.minLength && s.trim().length < q.minLength) add(trK("Mindestens {0} Zeichen.", q.minLength));
         break;
       }
       case 'email':
-        if (!EMAIL.test(String(v).trim())) add('Bitte eine gültige E-Mail-Adresse angeben.');
+        if (!EMAIL.test(String(v).trim())) add(trK("Bitte eine gültige E-Mail-Adresse angeben."));
         break;
       case 'phone':
-        if (!PHONE.test(String(v).trim())) add('Bitte eine gültige Telefonnummer angeben.');
+        if (!PHONE.test(String(v).trim())) add(trK("Bitte eine gültige Telefonnummer angeben."));
         break;
       case 'url':
-        if (!URL_RE.test(String(v).trim())) add('Bitte eine Adresse mit http:// oder https:// angeben.');
+        if (!URL_RE.test(String(v).trim())) add(trK("Bitte eine Adresse mit http:// oder https:// angeben."));
         break;
       case 'number':
       case 'currency': {
         const n = asNumber(v);
         if (n === null) {
-          add('Bitte eine Zahl angeben.');
+          add(trK("Bitte eine Zahl angeben."));
           break;
         }
         const dec = q.type === 'currency' ? 2 : (q.decimals ?? 0);
-        if (roundDecimal(n, dec) !== n) add(dec === 0 ? 'Bitte eine ganze Zahl angeben.' : `Höchstens ${dec} Nachkommastellen.`);
-        if (q.min !== undefined && n < q.min) add(`Mindestens ${fmtNum(q.min)}${q.unit ? ' ' + q.unit : ''}.`);
-        if (q.max !== undefined && n > q.max) add(`Höchstens ${fmtNum(q.max)}${q.unit ? ' ' + q.unit : ''}.`);
+        if (roundDecimal(n, dec) !== n) add(dec === 0 ? trK("Bitte eine ganze Zahl angeben.") : trK("Höchstens {0} Nachkommastellen.", dec));
+        if (q.min !== undefined && n < q.min) add(trK("Mindestens {0}{1}.", fmtNum(q.min), q.unit ? ' ' + q.unit : ''));
+        if (q.max !== undefined && n > q.max) add(trK("Höchstens {0}{1}.", fmtNum(q.max), q.unit ? ' ' + q.unit : ''));
         break;
       }
       case 'rating': {
         const n = asNumber(v);
-        if (n === null || !Number.isInteger(n) || n < 1 || n > 5) add('Bitte eine Bewertung von 1 bis 5 wählen.');
+        if (n === null || !Number.isInteger(n) || n < 1 || n > 5) add(trK("Bitte eine Bewertung von 1 bis 5 wählen."));
         break;
       }
       case 'choice':
-        if (typeof v !== 'string' || !(ev.options[key] ?? []).includes(v)) add('Bitte eine der angebotenen Antworten wählen.');
+        if (typeof v !== 'string' || !(ev.options[key] ?? []).includes(v)) add(trK("Bitte eine der angebotenen Antworten wählen."));
         break;
       case 'multichoice': {
         const n = Array.isArray(v) ? v.length : 0;
-        if (q.minSelect && n < q.minSelect) add(`Bitte mindestens ${q.minSelect} auswählen.`);
-        if (q.maxSelect && n > q.maxSelect) add(`Bitte höchstens ${q.maxSelect} auswählen.`);
+        if (q.minSelect && n < q.minSelect) add(trK("Bitte mindestens {0} auswählen.", q.minSelect));
+        if (q.maxSelect && n > q.maxSelect) add(trK("Bitte höchstens {0} auswählen.", q.maxSelect));
         break;
       }
       case 'yesno':
-        if (typeof v !== 'boolean') add('Bitte Ja oder Nein wählen.');
+        if (typeof v !== 'boolean') add(trK("Bitte Ja oder Nein wählen."));
         break;
       case 'date':
       case 'datetime': {
         const ok = q.type === 'date' ? typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && dateKey(v) !== null : dateKey(v) !== null;
         if (!ok) {
-          add('Bitte ein gültiges Datum angeben.');
+          add(trK("Bitte ein gültiges Datum angeben."));
           break;
         }
         if (typeof v === 'string' && !plausibleDate(v)) {
@@ -797,7 +800,7 @@ export function validateForm(
           const other = row && q.notBefore in row ? row[q.notBefore] : ev.active[q.notBefore];
           const a = dateKey(v);
           const b = dateKey(other);
-          if (a !== null && b !== null && a < b) add('Das Datum darf nicht vor dem Beginn liegen.');
+          if (a !== null && b !== null && a < b) add(trK("Das Datum darf nicht vor dem Beginn liegen."));
         }
         break;
       }
@@ -817,8 +820,8 @@ export function validateForm(
       }
       if (!ev.visible.has(item.id)) continue;
       const rows = rowsOf(ev.active[item.id]);
-      if (rows.length < item.repeat.min) issues.push({ key: item.id, message: `Bitte mindestens ${item.repeat.min} ${item.repeat.min === 1 ? 'Eintrag' : 'Einträge'} angeben.` });
-      if (rows.length > item.repeat.max) issues.push({ key: item.id, message: `Höchstens ${item.repeat.max} Einträge.` });
+      if (rows.length < item.repeat.min) issues.push({ key: item.id, message: trK("Bitte mindestens {0} {1} angeben.", item.repeat.min, item.repeat.min === 1 ? trK("Eintrag") : trK("Einträge")) });
+      if (rows.length > item.repeat.max) issues.push({ key: item.id, message: trK("Höchstens {0} Einträge.", item.repeat.max) });
       for (const r of rows) for (const q of item.items) check(q, rowKey(item.id, r._id, q.id), r[q.id], r);
     }
   }
@@ -833,7 +836,7 @@ export class FormInputError extends Error {}
 
 /** Typen prüfen und angleichen; wirft bei unbekannten Fragen oder Zeilen-IDs */
 export function normalizeAnswers(def: Pick<FormDefinition, 'pages'>, raw: unknown): FormAnswers {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new FormInputError('Antworten fehlen.');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new FormInputError(trK("Antworten fehlen."));
   const flat = flattenQuestions(def);
   const byId = new Map(flat.map((f) => [f.q.id, f]));
   const sections = new Map<string, FormSection>();
@@ -850,20 +853,20 @@ export function normalizeAnswers(def: Pick<FormDefinition, 'pages'>, raw: unknow
       case 'date':
       case 'datetime':
       case 'choice':
-        if (typeof v !== 'string') throw new FormInputError(`Ungültiger Wert für „${q.label}“.`);
+        if (typeof v !== 'string') throw new FormInputError(trK("Ungültiger Wert für „{0}“.", q.label));
         return v.slice(0, 20_000);
       case 'number':
       case 'currency':
       case 'rating':
         if (typeof v === 'number' && Number.isFinite(v)) return v;
-        throw new FormInputError(`Ungültige Zahl für „${q.label}“.`);
+        throw new FormInputError(trK("Ungültige Zahl für „{0}“.", q.label));
       case 'yesno':
       case 'confirm':
-        if (typeof v !== 'boolean') throw new FormInputError(`Ungültiger Wert für „${q.label}“.`);
+        if (typeof v !== 'boolean') throw new FormInputError(trK("Ungültiger Wert für „{0}“.", q.label));
         return v;
       case 'multichoice':
       case 'file':
-        if (!Array.isArray(v) || v.some((x) => typeof x !== 'string') || v.length > 100) throw new FormInputError(`Ungültiger Wert für „${q.label}“.`);
+        if (!Array.isArray(v) || v.some((x) => typeof x !== 'string') || v.length > 100) throw new FormInputError(trK("Ungültiger Wert für „{0}“.", q.label));
         return [...new Set(v as string[])];
       default:
         return null; // Berechnungen und Hinweise werden neu ermittelt
@@ -872,17 +875,17 @@ export function normalizeAnswers(def: Pick<FormDefinition, 'pages'>, raw: unknow
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     const sec = sections.get(k);
     if (sec) {
-      if (!Array.isArray(v) || v.length > Math.min(sec.repeat!.max, FORM_LIMITS.rows)) throw new FormInputError(`Ungültige Einträge in „${sec.title}“.`);
+      if (!Array.isArray(v) || v.length > Math.min(sec.repeat!.max, FORM_LIMITS.rows)) throw new FormInputError(trK("Ungültige Einträge in „{0}“.", sec.title));
       const seen = new Set<string>();
       out[k] = v.map((r) => {
-        if (!r || typeof r !== 'object' || typeof (r as { _id?: unknown })._id !== 'string') throw new FormInputError('Ungültige Zeile.');
+        if (!r || typeof r !== 'object' || typeof (r as { _id?: unknown })._id !== 'string') throw new FormInputError(trK("Ungültige Zeile."));
         const row: FormRowValue = { _id: (r as { _id: string })._id.slice(0, 64) };
-        if (seen.has(row._id)) throw new FormInputError('Doppelte Zeile.');
+        if (seen.has(row._id)) throw new FormInputError(trK("Doppelte Zeile."));
         seen.add(row._id);
         for (const [rk, rv] of Object.entries(r as Record<string, unknown>)) {
           if (rk === '_id') continue;
           const q = sec.items.find((x) => x.id === rk);
-          if (!q) throw new FormInputError('Unbekannte Frage in einer Zeile.');
+          if (!q) throw new FormInputError(trK("Unbekannte Frage in einer Zeile."));
           row[rk] = one(q, rv);
         }
         return row;
@@ -890,7 +893,7 @@ export function normalizeAnswers(def: Pick<FormDefinition, 'pages'>, raw: unknow
       continue;
     }
     const f = byId.get(k);
-    if (!f || (f.section?.repeat ?? null)) throw new FormInputError('Unbekannte Frage.');
+    if (!f || (f.section?.repeat ?? null)) throw new FormInputError(trK("Unbekannte Frage."));
     out[k] = one(f.q, v);
   }
   return out;
@@ -924,20 +927,20 @@ export function opsForType(t: FormQuestionType | 'section'): FormOp[] {
 }
 
 export const FORM_OP_LABELS: Record<FormOp, string> = {
-  eq: 'ist',
-  neq: 'ist nicht',
-  in: 'ist eine von',
-  contains: 'enthält',
-  containsAny: 'enthält mindestens eine von',
-  containsAll: 'enthält alle von',
-  startsWith: 'beginnt mit',
-  gt: 'ist größer als',
-  gte: 'ist mindestens',
-  lt: 'ist kleiner als',
-  lte: 'ist höchstens',
-  between: 'liegt zwischen',
-  answered: 'ist beantwortet',
-  unanswered: 'ist unbeantwortet',
+  eq: trK("ist"),
+  neq: trK("ist nicht"),
+  in: trK("ist eine von"),
+  contains: trK("enthält"),
+  containsAny: trK("enthält mindestens eine von"),
+  containsAll: trK("enthält alle von"),
+  startsWith: trK("beginnt mit"),
+  gt: trK("ist größer als"),
+  gte: trK("ist mindestens"),
+  lt: trK("ist kleiner als"),
+  lte: trK("ist höchstens"),
+  between: trK("liegt zwischen"),
+  answered: trK("ist beantwortet"),
+  unanswered: trK("ist unbeantwortet"),
 };
 
 /** Struktur, Verweise (nur auf frühere Fragen), Grenzen. Zuordnung prüft der Server gegen das Board. */
@@ -945,26 +948,26 @@ export function checkFormStructure(def: FormDefinition): FormDefIssue[] {
   const issues: FormDefIssue[] = [];
   const bad = (where: string, message: string, blocking = true) => issues.push({ where, message, blocking });
   const flat = flattenQuestions(def);
-  if (!def.pages.length) bad('form', 'Das Formular braucht mindestens eine Seite.');
-  if (def.pages.length > FORM_LIMITS.pages) bad('form', `Höchstens ${FORM_LIMITS.pages} Seiten.`);
-  if (flat.length > FORM_LIMITS.questions) bad('form', `Höchstens ${FORM_LIMITS.questions} Fragen.`);
+  if (!def.pages.length) bad('form', trK("Das Formular braucht mindestens eine Seite."));
+  if (def.pages.length > FORM_LIMITS.pages) bad('form', trK("Höchstens {0} Seiten.", FORM_LIMITS.pages));
+  if (flat.length > FORM_LIMITS.questions) bad('form', trK("Höchstens {0} Fragen.", FORM_LIMITS.questions));
   const ids = new Set<string>();
   const order = new Map<string, number>(); // Dokumentposition
   const sectionOf = new Map<string, FormSection | null>();
   const typeOf = new Map<string, FormQuestionType | 'section'>();
   let pos = 0;
   for (const p of def.pages) {
-    if (ids.has(p.id)) bad(p.id, 'Doppelte ID.');
+    if (ids.has(p.id)) bad(p.id, trK("Doppelte ID."));
     ids.add(p.id);
     for (const it of p.items) {
-      if (ids.has(it.id)) bad(it.id, 'Doppelte ID.');
+      if (ids.has(it.id)) bad(it.id, trK("Doppelte ID."));
       ids.add(it.id);
       if (it.kind === 'section') {
         order.set(it.id, pos);
         typeOf.set(it.id, 'section');
         sectionOf.set(it.id, null);
         for (const q of it.items) {
-          if (ids.has(q.id)) bad(q.id, 'Doppelte ID.');
+          if (ids.has(q.id)) bad(q.id, trK("Doppelte ID."));
           ids.add(q.id);
           order.set(q.id, ++pos);
           sectionOf.set(q.id, it);
@@ -989,99 +992,99 @@ export function checkFormStructure(def: FormDefinition): FormDefIssue[] {
     if (!c || !c.items.length) return;
     rules++;
     const atoms = conditionAtoms(c);
-    if (atoms.length > FORM_LIMITS.conditionsPerRule) bad(at, `${what}: höchstens ${FORM_LIMITS.conditionsPerRule} Bedingungen je Regel.`);
-    if (c.items.some((it) => !('q' in it) && it.items.some((x) => !('q' in x)))) bad(at, `${what}: höchstens zwei Ebenen.`);
+    if (atoms.length > FORM_LIMITS.conditionsPerRule) bad(at, trK("{0}: höchstens {1} Bedingungen je Regel.", what, FORM_LIMITS.conditionsPerRule));
+    if (c.items.some((it) => !('q' in it) && it.items.some((x) => !('q' in x)))) bad(at, trK("{0}: höchstens zwei Ebenen.", what));
     for (const a of atoms) {
       if (a.q === at) {
-        bad(at, `„${labelOf(at)}“ bezieht sich auf sich selbst.`);
+        bad(at, trK("„{0}“ bezieht sich auf sich selbst.", labelOf(at)));
         continue;
       }
       const t = typeOf.get(a.q);
       if (!t) {
-        bad(at, `${what}: Die Frage im Vergleich gibt es nicht mehr.`);
+        bad(at, trK("{0}: Die Frage im Vergleich gibt es nicht mehr.", what));
         continue;
       }
       const refSec = sectionOf.get(a.q);
       if (refSec?.repeat && refSec !== sec) {
-        bad(at, `${what}: „${labelOf(a.q)}“ liegt in einem wiederholbaren Abschnitt und kann hier nicht verglichen werden.`);
+        bad(at, trK("{0}: „{1}“ liegt in einem wiederholbaren Abschnitt und kann hier nicht verglichen werden.", what, labelOf(a.q)));
         continue;
       }
       const refPos = t === 'section' ? (order.get(`${a.q}#end`) ?? Infinity) : (order.get(a.q) ?? Infinity);
-      if (refPos >= atPos) bad(at, `${what}: „${labelOf(a.q)}“ steht nicht vor „${labelOf(at)}“. Bedingungen dürfen nur frühere Fragen verwenden.`);
-      if (!opsForType(t).includes(a.op)) bad(at, `${what}: Vergleich „${FORM_OP_LABELS[a.op]}“ passt nicht zu „${labelOf(a.q)}“.`);
+      if (refPos >= atPos) bad(at, trK("{0}: „{1}“ steht nicht vor „{2}“. Bedingungen dürfen nur frühere Fragen verwenden.", what, labelOf(a.q), labelOf(at)));
+      if (!opsForType(t).includes(a.op)) bad(at, trK("{0}: Vergleich „{1}“ passt nicht zu „{2}“.", what, FORM_OP_LABELS[a.op], labelOf(a.q)));
       if (t === 'choice' || t === 'multichoice') {
         const q = flat.find((f) => f.q.id === a.q)!.q;
         const vals = Array.isArray(a.value) ? a.value : a.value != null ? [a.value] : [];
-        if (vals.some((v) => !q.options?.some((o) => o.id === v))) bad(at, `${what}: Antwort im Vergleich gibt es bei „${q.label}“ nicht mehr.`);
+        if (vals.some((v) => !q.options?.some((o) => o.id === v))) bad(at, trK("{0}: Antwort im Vergleich gibt es bei „{1}“ nicht mehr.", what, q.label));
       }
-      if (!['answered', 'unanswered'].includes(a.op) && (a.value === undefined || a.value === null || a.value === '')) bad(at, `${what}: Vergleichswert fehlt.`);
+      if (!['answered', 'unanswered'].includes(a.op) && (a.value === undefined || a.value === null || a.value === '')) bad(at, trK("{0}: Vergleichswert fehlt.", what));
     }
   };
 
   for (const p of def.pages) {
     const pPos = order.get(p.items[0]?.id ?? '') ?? pos + 1;
-    if (!p.title.trim() && def.pages.length > 1) bad(p.id, 'Seite ohne Titel.', false);
-    checkCond(p.visibleIf, p.id, pPos - 0.5, null, `Seite „${p.title || 'ohne Titel'}“`);
-    if (!p.items.length) bad(p.id, `Seite „${p.title || 'ohne Titel'}“ ist leer.`, false);
+    if (!p.title.trim() && def.pages.length > 1) bad(p.id, trK("Seite ohne Titel."), false);
+    checkCond(p.visibleIf, p.id, pPos - 0.5, null, trK("Seite „{0}“", p.title || trK("ohne Titel")));
+    if (!p.items.length) bad(p.id, trK("Seite „{0}“ ist leer.", p.title || trK("ohne Titel")), false);
     for (const it of p.items) {
       if (it.kind === 'section') {
-        checkCond(it.visibleIf, it.id, order.get(it.id)!, null, `Abschnitt „${it.title}“`);
+        checkCond(it.visibleIf, it.id, order.get(it.id)!, null, trK("Abschnitt „{0}“", it.title));
         if (it.repeat && (it.repeat.min < 0 || it.repeat.max < 1 || it.repeat.min > it.repeat.max || it.repeat.max > FORM_LIMITS.rows))
-          bad(it.id, `Abschnitt „${it.title}“: Anzahl der Einträge zwischen 0 und ${FORM_LIMITS.rows}.`);
-        if (!it.items.length) bad(it.id, `Abschnitt „${it.title}“ ist leer.`);
+          bad(it.id, trK("Abschnitt „{0}“: Anzahl der Einträge zwischen 0 und {1}.", it.title, FORM_LIMITS.rows));
+        if (!it.items.length) bad(it.id, trK("Abschnitt „{0}“ ist leer.", it.title));
       }
       const qs = it.kind === 'section' ? it.items : [it];
       for (const q of qs) {
         const sec = it.kind === 'section' ? it : null;
         const qPos = order.get(q.id)!;
-        if (!q.label.trim()) bad(q.id, 'Frage ohne Beschriftung.');
+        if (!q.label.trim()) bad(q.id, trK("Frage ohne Beschriftung."));
         if (q.prefill !== undefined) {
-          if (!PREFILL_KEY.test(q.prefill)) bad(q.id, `„${q.label}“: Der Name zum Vorbelegen darf nur Kleinbuchstaben, Ziffern, - und _ enthalten.`);
-          else if (PREFILL_RESERVED.has(q.prefill)) bad(q.id, `„${q.label}“: Der Name „${q.prefill}“ ist vergeben. Bitte einen anderen wählen.`);
-          else if (prefillKeys.has(q.prefill)) bad(q.id, `„${q.label}“: Der Name „${q.prefill}“ zum Vorbelegen kommt doppelt vor.`);
-          else if (!canPrefill(q.type) || sec?.repeat) bad(q.id, `„${q.label}“ lässt sich nicht per Link vorbelegen.`);
+          if (!PREFILL_KEY.test(q.prefill)) bad(q.id, trK("„{0}“: Der Name zum Vorbelegen darf nur Kleinbuchstaben, Ziffern, - und _ enthalten.", q.label));
+          else if (PREFILL_RESERVED.has(q.prefill)) bad(q.id, trK("„{0}“: Der Name „{1}“ ist vergeben. Bitte einen anderen wählen.", q.label, q.prefill));
+          else if (prefillKeys.has(q.prefill)) bad(q.id, trK("„{0}“: Der Name „{1}“ zum Vorbelegen kommt doppelt vor.", q.label, q.prefill));
+          else if (!canPrefill(q.type) || sec?.repeat) bad(q.id, trK("„{0}“ lässt sich nicht per Link vorbelegen.", q.label));
           prefillKeys.add(q.prefill);
         }
-        checkCond(q.visibleIf, q.id, qPos, sec, `„${q.label}“ anzeigen`);
-        checkCond(q.requiredIf, q.id, qPos, sec, `„${q.label}“ Pflicht`);
+        checkCond(q.visibleIf, q.id, qPos, sec, trK("„{0}“ anzeigen", q.label));
+        checkCond(q.requiredIf, q.id, qPos, sec, trK("„{0}“ Pflicht", q.label));
         if (q.type === 'choice' || q.type === 'multichoice') {
           const opts = q.options ?? [];
-          if (opts.length < 1) bad(q.id, `„${q.label}“ braucht Antwortmöglichkeiten.`);
-          if (opts.length > FORM_LIMITS.options) bad(q.id, `„${q.label}“: höchstens ${FORM_LIMITS.options} Antworten.`);
-          if (new Set(opts.map((o) => o.id)).size !== opts.length) bad(q.id, `„${q.label}“: doppelte Antwort-ID.`);
-          if (opts.some((o) => !o.label.trim())) bad(q.id, `„${q.label}“: Antwort ohne Text.`);
-          for (const o of opts) checkCond(o.visibleIf, q.id, qPos, sec, `Antwort „${o.label}“`);
+          if (opts.length < 1) bad(q.id, trK("„{0}“ braucht Antwortmöglichkeiten.", q.label));
+          if (opts.length > FORM_LIMITS.options) bad(q.id, trK("„{0}“: höchstens {1} Antworten.", q.label, FORM_LIMITS.options));
+          if (new Set(opts.map((o) => o.id)).size !== opts.length) bad(q.id, trK("„{0}“: doppelte Antwort-ID.", q.label));
+          if (opts.some((o) => !o.label.trim())) bad(q.id, trK("„{0}“: Antwort ohne Text.", q.label));
+          for (const o of opts) checkCond(o.visibleIf, q.id, qPos, sec, trK("Antwort „{0}“", o.label));
         }
         if (q.type === 'calc') {
-          if (!q.formula) bad(q.id, `„${q.label}“ braucht eine Formel.`);
+          if (!q.formula) bad(q.id, trK("„{0}“ braucht eine Formel.", q.label));
           else {
             const { refs, sums } = exprRefs(q.formula);
             for (const r of refs) {
               const t = typeOf.get(r);
               const rs = sectionOf.get(r);
-              if (!t || !['number', 'currency', 'calc', 'rating'].includes(t)) bad(q.id, `Formel „${q.label}“: „${labelOf(r)}“ ist keine Zahl.`);
-              else if ((order.get(r) ?? Infinity) >= qPos) bad(q.id, `Formel „${q.label}“: „${labelOf(r)}“ steht nicht davor.`);
-              else if (rs?.repeat && rs !== sec) bad(q.id, `Formel „${q.label}“: Werte aus Einträgen nur über SUMME verwenden.`);
+              if (!t || !['number', 'currency', 'calc', 'rating'].includes(t)) bad(q.id, trK("Formel „{0}“: „{1}“ ist keine Zahl.", q.label, labelOf(r)));
+              else if ((order.get(r) ?? Infinity) >= qPos) bad(q.id, trK("Formel „{0}“: „{1}“ steht nicht davor.", q.label, labelOf(r)));
+              else if (rs?.repeat && rs !== sec) bad(q.id, trK("Formel „{0}“: Werte aus Einträgen nur über SUMME verwenden.", q.label));
             }
             for (const r of sums) {
               const rs = sectionOf.get(r);
               const t = typeOf.get(r);
-              if (!rs?.repeat || !t || !['number', 'currency', 'calc'].includes(t)) bad(q.id, `Formel „${q.label}“: SUMME geht nur über Zahlen in wiederholbaren Abschnitten.`);
-              else if ((order.get(`${rs.id}#end`) ?? Infinity) >= qPos || rs === sec) bad(q.id, `Formel „${q.label}“: SUMME erst nach dem Abschnitt „${rs.title}“ verwenden.`);
+              if (!rs?.repeat || !t || !['number', 'currency', 'calc'].includes(t)) bad(q.id, trK("Formel „{0}“: SUMME geht nur über Zahlen in wiederholbaren Abschnitten.", q.label));
+              else if ((order.get(`${rs.id}#end`) ?? Infinity) >= qPos || rs === sec) bad(q.id, trK("Formel „{0}“: SUMME erst nach dem Abschnitt „{1}“ verwenden.", q.label, rs.title));
             }
           }
         }
         if (q.notBefore) {
           const t = typeOf.get(q.notBefore);
-          if (!t || (t !== 'date' && t !== 'datetime') || (order.get(q.notBefore) ?? Infinity) >= qPos) bad(q.id, `„${q.label}“: Vergleichsdatum muss eine frühere Datumsfrage sein.`);
+          if (!t || (t !== 'date' && t !== 'datetime') || (order.get(q.notBefore) ?? Infinity) >= qPos) bad(q.id, trK("„{0}“: Vergleichsdatum muss eine frühere Datumsfrage sein.", q.label));
         }
-        if (q.min !== undefined && q.max !== undefined && q.min > q.max) bad(q.id, `„${q.label}“: Minimum größer als Maximum.`);
+        if (q.min !== undefined && q.max !== undefined && q.min > q.max) bad(q.id, trK("„{0}“: Minimum größer als Maximum.", q.label));
       }
     }
   }
-  for (const r of def.routes) checkCond(r.when, `route:${r.id}`, Infinity, null, `Zuordnungsregel „${r.name}“`);
-  if (def.routes.length > FORM_LIMITS.routes) bad('routes', `Höchstens ${FORM_LIMITS.routes} Zuordnungsregeln.`);
-  if (rules > FORM_LIMITS.rules) bad('form', `Höchstens ${FORM_LIMITS.rules} Regeln.`);
+  for (const r of def.routes) checkCond(r.when, `route:${r.id}`, Infinity, null, trK("Zuordnungsregel „{0}“", r.name));
+  if (def.routes.length > FORM_LIMITS.routes) bad('routes', trK("Höchstens {0} Zuordnungsregeln.", FORM_LIMITS.routes));
+  if (rules > FORM_LIMITS.rules) bad('form', trK("Höchstens {0} Regeln.", FORM_LIMITS.rules));
   // Pflicht-Fragen ohne Weg zum Abschluss gibt es nicht: Seiten werden nur übersprungen, nie gesprungen (R04)
   return issues;
 }
@@ -1106,16 +1109,16 @@ export function formatAnswer(q: FormQuestion, v: FormValue | undefined, uploads?
     case 'multichoice':
       return (v as string[]).map((id) => q.options?.find((o) => o.id === id)?.label ?? '').filter(Boolean).join(', ');
     case 'yesno':
-      return v ? 'Ja' : 'Nein';
+      return v ? trK("Ja") : trK("Nein");
     case 'confirm':
-      return v ? 'Bestätigt' : 'Nicht bestätigt';
+      return v ? trK("Bestätigt") : trK("Nicht bestätigt");
     case 'number':
     case 'calc':
       return `${(v as number).toLocaleString('de-DE', { minimumFractionDigits: q.type === 'calc' ? (q.decimals ?? 2) : 0, maximumFractionDigits: q.decimals ?? 10 })}${q.unit ? ' ' + q.unit : ''}`;
     case 'currency':
       return (v as number).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
     case 'rating':
-      return `${v} von 5`;
+      return trK("{0} von 5", v);
     case 'date': {
       const [y, m, d] = String(v).split('-');
       return `${d}.${m}.${y}`;
@@ -1127,7 +1130,7 @@ export function formatAnswer(q: FormQuestion, v: FormValue | undefined, uploads?
         : t.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin', timeZoneName: 'short' });
     }
     case 'file':
-      return (v as string[]).map((id) => uploads?.get(id)?.name ?? 'Datei').join(', ');
+      return (v as string[]).map((id) => uploads?.get(id)?.name ?? trK("Datei")).join(', ');
     default:
       return String(v);
   }
@@ -1190,7 +1193,7 @@ export function answersToHtml(def: Pick<FormDefinition, 'pages'>, ev: FormEvalua
           const cells = item.items
             .filter((q) => q.type !== 'info' && !isEmpty(r[q.id]))
             .map((q) => `${escapeHtml(q.label)}: ${escapeHtml(formatAnswer(q, r[q.id], uploads))}`);
-          return `<li><p>${escapeHtml(item.repeat!.itemLabel || 'Eintrag')} ${i + 1}: ${cells.join(' · ')}</p></li>`;
+          return `<li><p>${escapeHtml(item.repeat!.itemLabel || trK("Eintrag"))} ${i + 1}: ${cells.join(' · ')}</p></li>`;
         });
         parts.push(`<p><strong>${escapeHtml(item.title)}</strong></p><ul>${li.join('')}</ul>`);
         continue;
@@ -1282,8 +1285,8 @@ export function resolveFormCard(def: FormDefinition, ev: FormEvaluation, opts: {
   // Antworten
   const title = renderTitle(m.title, def, ev);
   origins.title = 'Formular';
-  if (!title) errors.push('Der Kartentitel wäre leer. Bitte die Fragen im Titel beantworten oder den Titel anpassen.');
-  if (title.length > 500) errors.push('Der Kartentitel wäre zu lang (über 500 Zeichen).');
+  if (!title) errors.push(trK("Der Kartentitel wäre leer. Bitte die Fragen im Titel beantworten oder den Titel anpassen."));
+  if (title.length > 500) errors.push(trK("Der Kartentitel wäre zu lang (über 500 Zeichen)."));
   let description: string | null = null;
   if (m.description.mode === 'summary') {
     const html = answersToHtml(def, ev, m.description.questionIds, uploadMap);
@@ -1323,7 +1326,7 @@ export function resolveFormCard(def: FormDefinition, ev: FormEvaluation, opts: {
   }
   if (startAt && dueAt && Date.parse(startAt.iso) > Date.parse(dueAt.iso)) {
     startAt = null;
-    errors.push('Der Beginn läge nach der Frist.');
+    errors.push(trK("Der Beginn läge nach der Frist."));
   }
   const files: string[] = [];
   let coverUpload: string | null = null;
@@ -1371,7 +1374,7 @@ export function resolveFormCard(def: FormDefinition, ev: FormEvaluation, opts: {
     }
     break;
   }
-  if (!columnId) errors.push('Es ist keine Zielspalte festgelegt.');
+  if (!columnId) errors.push(trK("Es ist keine Zielspalte festgelegt."));
   return { columnId, title, description, labelIds, priority, assigneeIds, startAt, dueAt, dueInDays, custom, checklist, files, coverUpload, routeId, routeName, origins, errors };
 }
 
@@ -1567,20 +1570,20 @@ export function describeFormCondition(def: Pick<FormDefinition, 'pages'>, c: For
   const atom = (a: FormAtom): string => {
     const q = flat.get(a.q);
     const sec = q ? null : findSection(def, a.q);
-    const name = q?.label ?? (sec ? `Anzahl der Einträge in „${sec.title}“` : '?');
+    const name = q?.label ?? (sec ? trK("Anzahl der Einträge in „{0}“", sec.title) : '?');
     if (a.op === 'answered' || a.op === 'unanswered') return `„${name}“ ${FORM_OP_LABELS[a.op]}`;
     const opText = formOpLabel(a.op, q?.type ?? (sec ? 'section' : undefined));
     const optLabel = (v: unknown) => q?.options?.find((o) => o.id === v)?.label ?? String(v);
     let val: string;
-    if (q?.type === 'yesno' || q?.type === 'confirm') val = a.value ? 'Ja' : 'Nein';
+    if (q?.type === 'yesno' || q?.type === 'confirm') val = a.value ? trK("Ja") : trK("Nein");
     else if (q && (q.type === 'choice' || q.type === 'multichoice')) val = (Array.isArray(a.value) ? a.value : [a.value]).map((v) => `„${optLabel(v)}“`).join(', ');
-    else if (a.op === 'between' && Array.isArray(a.value)) val = `${fmtVal(q, a.value[0])} und ${fmtVal(q, a.value[1])}`;
+    else if (a.op === 'between' && Array.isArray(a.value)) val = trK("{0} und {1}", fmtVal(q, a.value[0]), fmtVal(q, a.value[1]));
     else val = q?.type === 'text' || q?.type === 'longtext' ? `„${String(a.value ?? '')}“` : fmtVal(q, a.value);
     return `„${name}“ ${opText} ${val}`;
   };
   const group = (g: FormGroup, top: boolean): string => {
     const parts = g.items.map((it) => ('q' in it ? atom(it) : `(${group(it, false)})`));
-    const s = parts.join(g.mode === 'all' ? ' und ' : ' oder ');
+    const s = parts.join(g.mode === 'all' ? trK(" und ") : trK(" oder "));
     return top || parts.length < 2 ? s : s;
   };
   return group(c, true);
@@ -1596,9 +1599,9 @@ function fmtVal(q: FormQuestion | undefined, v: unknown): string {
 /** Vergleich passend zum Typ benennen (Datum: „liegt vor/nach“) */
 export function formOpLabel(op: FormOp, type: FormQuestionType | 'section' | undefined): string {
   if (type === 'date' || type === 'datetime') {
-    if (op === 'gt') return 'liegt nach';
-    if (op === 'lt') return 'liegt vor';
-    if (op === 'eq') return 'ist am';
+    if (op === 'gt') return trK("liegt nach");
+    if (op === 'lt') return trK("liegt vor");
+    if (op === 'eq') return trK("ist am");
   }
   return FORM_OP_LABELS[op];
 }

@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, Loader2, WifiOff } from 'lucide-react';
 import type { CardDetail } from '@kaba/shared';
@@ -59,7 +60,7 @@ export function CollabDescription({ card, onExit }: { card: CardDetail; onExit: 
   const cardRef = useRef(card);
   cardRef.current = card;
   useEffect(() => {
-    const s = new CollabSession(card.id, { name: me?.name ?? 'Ich', color: personColor(me?.id ?? card.id) }, { seed: seedDoc, read: docHtml });
+    const s = new CollabSession(card.id, { name: me?.name ?? trK("Ich"), color: personColor(me?.id ?? card.id) }, { seed: seedDoc, read: docHtml });
     setSession(s);
     return () => {
       // Ungespeichertes noch sichern lassen; scheitert das, wird es zum Entwurf (F06)
@@ -67,7 +68,7 @@ export function CollabDescription({ card, onExit }: { card: CardDetail; onExit: 
       s.closeGracefully((html) => {
         keepAsDraft(cardRef.current, html);
         collabCards.delete(id);
-        toast.info('Die letzten Änderungen an der Beschreibung konnten nicht gespeichert werden – sie liegen als Entwurf in der Karte.');
+        toast.info(trK("Die letzten Änderungen an der Beschreibung konnten nicht gespeichert werden – sie liegen als Entwurf in der Karte."));
       });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -96,7 +97,7 @@ export function CollabDescription({ card, onExit }: { card: CardDetail; onExit: 
       const html = docHtml(session.doc);
       keepAsDraft(card, html);
       const why = session.getSnapshot().error;
-      toast.error(`Beschreibung nicht gespeichert${why ? `: ${why}` : ' (keine Verbindung)'} Deine Fassung bleibt als Entwurf – mit „Speichern“ erneut versuchen.`);
+      toast.error(trK("Beschreibung nicht gespeichert{0} Deine Fassung bleibt als Entwurf – mit „Speichern“ erneut versuchen.", why ? `: ${why}` : (" " + trK("(keine Verbindung)"))));
     }
     collabCards.delete(card.id);
     onExit();
@@ -118,18 +119,18 @@ export function CollabDescription({ card, onExit }: { card: CardDetail; onExit: 
     snap.state === 'error'
       ? null
       : snap.state === 'offline'
-        ? { icon: <WifiOff size={13} aria-hidden />, text: snap.saved ? 'Offline' : 'Offline – wird beim Wiederverbinden zusammengeführt' }
+        ? { icon: <WifiOff size={13} aria-hidden />, text: snap.saved ? 'Offline' : trK("Offline – wird beim Wiederverbinden zusammengeführt") }
         : snap.saved
-          ? { icon: <Check size={13} aria-hidden />, text: 'Gespeichert' }
+          ? { icon: <Check size={13} aria-hidden />, text: trK("Gespeichert") }
           : snap.error
-            ? { icon: <AlertCircle size={13} aria-hidden />, text: 'Nicht gespeichert' }
-            : { icon: <Loader2 size={13} className="animate-spin" aria-hidden />, text: 'Speichert …' };
+            ? { icon: <AlertCircle size={13} aria-hidden />, text: trK("Nicht gespeichert") }
+            : { icon: <Loader2 size={13} className="animate-spin" aria-hidden />, text: trK("Speichert …") };
 
   return (
     <div className="flex flex-col gap-2" data-keep-escape ref={escZone}>
       {co.length > 0 && (
         <p className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-soft)]" aria-live="polite">
-          Schreibt gerade mit:
+          {trK("Schreibt gerade mit:")}
           {co.map((p) => (
             <span key={p.name} className="inline-flex items-center gap-1 rounded-full bg-black/[0.04] px-2 py-0.5 text-[var(--ink)] dark:bg-white/10">
               <span className="size-2 rounded-full" style={{ background: p.color }} aria-hidden />
@@ -140,26 +141,26 @@ export function CollabDescription({ card, onExit }: { card: CardDetail; onExit: 
       )}
       {snap.lost && (
         <div role="alert" className="flex flex-col gap-2 rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-          <p>Die Beschreibung wurde inzwischen an anderer Stelle ersetzt. Deine letzten Änderungen sind dadurch nicht übernommen worden.</p>
+          <p>{trK("Die Beschreibung wurde inzwischen an anderer Stelle ersetzt. Deine letzten Änderungen sind dadurch nicht übernommen worden.")}</p>
           <details className="text-xs">
-            <summary className="cursor-pointer font-medium">Deine Fassung ansehen</summary>
+            <summary className="cursor-pointer font-medium">{trK("Deine Fassung ansehen")}</summary>
             <div className="mt-1 rounded border border-amber-200 bg-white/60 p-1 dark:border-amber-900 dark:bg-black/20">
               <RichTextView value={snap.lost} />
             </div>
           </details>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="primary" onClick={() => void takeLost()}>
-              Meine Fassung übernehmen
+              {trK("Meine Fassung übernehmen")}
             </Button>
             <Button size="sm" onClick={() => session.dismissLost()}>
-              Verwerfen
+              {trK("Verwerfen")}
             </Button>
           </div>
         </div>
       )}
       {snap.state === 'error' ? (
         <div role="alert" className="flex flex-col gap-2 rounded-lg bg-rose-50 p-2.5 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
-          <p>{snap.error ?? 'Gemeinsames Bearbeiten ist gerade nicht möglich.'}</p>
+          <p>{snap.error ?? trK("Gemeinsames Bearbeiten ist gerade nicht möglich.")}</p>
           <div>
             <Button
               size="sm"
@@ -171,7 +172,7 @@ export function CollabDescription({ card, onExit }: { card: CardDetail; onExit: 
                 onExit();
               }}
             >
-              Ohne gemeinsames Bearbeiten weiter
+              {trK("Ohne gemeinsames Bearbeiten weiter")}
             </Button>
           </div>
         </div>
@@ -180,7 +181,7 @@ export function CollabDescription({ card, onExit }: { card: CardDetail; onExit: 
           <p className="min-w-0 flex-1">{snap.error}</p>
           {!snap.saved && snap.state === 'live' && (
             <Button size="sm" onClick={() => void session.flush()}>
-              Erneut speichern
+              {trK("Erneut speichern")}
             </Button>
           )}
         </div>
@@ -190,25 +191,25 @@ export function CollabDescription({ card, onExit }: { card: CardDetail; onExit: 
           key={snap.generation}
           session={session}
           generation={snap.generation}
-          user={{ name: me?.name ?? 'Ich', color: personColor(me?.id ?? card.id) }}
+          user={{ name: me?.name ?? trK("Ich"), color: personColor(me?.id ?? card.id) }}
           onDone={() => void done()}
           autoFocus
         />
       ) : snap.state !== 'error' ? (
         <p className="flex min-h-32 items-center justify-center gap-2 rounded-lg border border-[var(--line)] text-sm text-[var(--ink-soft)]">
-          <Loader2 size={15} className="animate-spin" aria-hidden /> {snap.state === 'offline' ? 'Warte auf Verbindung …' : 'Verbinde …'}
+          <Loader2 size={15} className="animate-spin" aria-hidden /> {snap.state === 'offline' ? trK("Warte auf Verbindung …") : trK("Verbinde …")}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="primary" onClick={() => void done()} disabled={busy}>
-          {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Fertig
+          {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {trK("Fertig")}
         </Button>
         {status && (
           <span role="status" className="inline-flex items-center gap-1 text-xs text-[var(--ink-soft)]">
             {status.icon} {status.text}
           </span>
         )}
-        <span className="ml-auto hidden text-xs text-[var(--ink-soft)] sm:inline">Wird laufend gespeichert · Strg/⌘ + Enter oder Escape: fertig</span>
+        <span className="ml-auto hidden text-xs text-[var(--ink-soft)] sm:inline">{trK("Wird laufend gespeichert · Strg/⌘ + Enter oder Escape: fertig")}</span>
       </div>
     </div>
   );

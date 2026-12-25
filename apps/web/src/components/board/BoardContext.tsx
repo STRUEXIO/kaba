@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 /*
  * 0.89 (K1): „Worum es geht“ – Boardbeschreibung (maßgeblicher Text), erwartetes Ergebnis und bis zu fünf wichtige
  * Bezüge (Karte, Bibliotheksdatei, sicherer Link). Eine Fassung, ein Bearbeitungsort: dieses Panel. Die Boardübersicht
@@ -52,7 +53,7 @@ export function ContextButton({ boardId, onOpen }: { boardId: string; onOpen: ()
   const { data } = useBoardContext(boardId);
   if (!hasContext(data)) return null;
   return (
-    <IconButton label="Worum es geht" onClick={onOpen} className="shrink-0">
+    <IconButton label={trK("Worum es geht")} onClick={onOpen} className="shrink-0">
       <Compass size={19} />
     </IconButton>
   );
@@ -67,27 +68,27 @@ export function ContextSheet({ open, edit, onClose, snapshot }: { open: boolean;
     if (open) setEditing(edit);
   }, [open, edit]);
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Worum es geht" side="right">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Worum es geht")} side="right">
       <div className="flex flex-col gap-4 p-4">
         {error && !data && (
           <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">
             {(error as Error).message}
           </p>
         )}
-        {!data && !error && <p className="text-sm text-[var(--ink-soft)]">Lädt …</p>}
+        {!data && !error && <p className="text-sm text-[var(--ink-soft)]">{trK("Lädt …")}</p>}
         {data &&
           (editing && data.canEdit ? (
             <ContextEditor ctx={data} snapshot={snapshot} onDone={() => setEditing(false)} />
           ) : (
             <>
               <ContextView ctx={data} snapshot={snapshot} onOpenCard={(id) => (onClose(), openCard(id))} />
-              {!hasContext(data) && <p className="text-sm text-[var(--ink-soft)]">Für dieses Board ist noch nichts eingetragen.</p>}
+              {!hasContext(data) && <p className="text-sm text-[var(--ink-soft)]">{trK("Für dieses Board ist noch nichts eingetragen.")}</p>}
               {data.canEdit && (
                 <Button className="self-start" onClick={() => setEditing(true)}>
-                  {hasContext(data) ? 'Bearbeiten' : 'Ziel und Bezüge eintragen'}
+                  {hasContext(data) ? trK("Bearbeiten") : trK("Ziel und Bezüge eintragen")}
                 </Button>
               )}
-              <p className="text-xs text-[var(--ink-soft)]">Alle mit Zugriff auf das Board sehen diese Angaben – auch Gäste (ohne Bibliotheksdateien).</p>
+              <p className="text-xs text-[var(--ink-soft)]">{trK("Alle mit Zugriff auf das Board sehen diese Angaben – auch Gäste (ohne Bibliotheksdateien).")}</p>
             </>
           ))}
       </div>
@@ -104,11 +105,11 @@ export function ContextSection({ snapshot, onEdit }: { snapshot: BoardSnapshot; 
       <header className="flex items-center gap-2">
         <Compass size={18} className="text-[var(--ink-soft)]" aria-hidden />
         <h2 id="ctx-title" className="flex-1 text-base font-semibold">
-          Worum es geht
+          {trK("Worum es geht")}
         </h2>
         {data.canEdit && (
           <Button size="sm" variant="ghost" onClick={onEdit}>
-            Bearbeiten
+            {trK("Bearbeiten")}
           </Button>
         )}
       </header>
@@ -127,13 +128,13 @@ function ContextView({ ctx, snapshot, onOpenCard, compact }: { ctx: BoardContext
       {ctx.description?.trim() && <p className="text-sm whitespace-pre-line">{ctx.description}</p>}
       {ctx.outcome && (
         <div>
-          <h3 className="text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">Erwartetes Ergebnis</h3>
+          <h3 className="text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">{trK("Erwartetes Ergebnis")}</h3>
           <p className="text-sm">{ctx.outcome}</p>
         </div>
       )}
       {refs.length > 0 && (
         <div>
-          <h3 className="text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">Wichtige Bezüge</h3>
+          <h3 className="text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">{trK("Wichtige Bezüge")}</h3>
           <ul className="mt-1 flex flex-col">
             {refs.map((r) => (
               <li key={r.id}>
@@ -145,7 +146,7 @@ function ContextView({ ctx, snapshot, onOpenCard, compact }: { ctx: BoardContext
       )}
       {unavailable > 0 && ctx.canEdit && (
         <p className="text-xs text-amber-800 dark:text-amber-300">
-          {unavailable === 1 ? 'Ein Bezug ist nicht mehr verfügbar' : `${unavailable} Bezüge sind nicht mehr verfügbar`} (gelöscht oder nicht mehr freigegeben) – unter „Bearbeiten“ entfernen.
+          {unavailable === 1 ? trK("Ein Bezug ist nicht mehr verfügbar") : trK("{0} Bezüge sind nicht mehr verfügbar", unavailable)} {trK("(gelöscht oder nicht mehr freigegeben) – unter „Bearbeiten“ entfernen.")}
         </p>
       )}
       {preview && <AttachmentPreview items={[libraryPreviewItem(preview)]} index={0} onIndex={() => undefined} onClose={() => setPreview(null)} />}
@@ -179,8 +180,8 @@ function RefRow({
         <span className="min-w-0 flex-1">
           <span className={cx('block text-sm font-medium break-words', archived && 'text-[var(--ink-soft)]')}>
             {title}
-            {done && <CheckCircle2 size={14} className="ml-1 inline text-emerald-600" aria-label="erledigt" />}
-            {archived && <span className="ml-1.5 rounded bg-black/5 px-1 text-xs font-normal dark:bg-white/10">archiviert</span>}
+            {done && <CheckCircle2 size={14} className="ml-1 inline text-emerald-600" aria-label={trK("erledigt")} />}
+            {archived && <span className="ml-1.5 rounded bg-black/5 px-1 text-xs font-normal dark:bg-white/10">{trK("archiviert")}</span>}
           </span>
           {purpose}
         </span>
@@ -194,7 +195,7 @@ function RefRow({
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium break-words">{r.file.name}</span>
           <span className="block text-xs text-[var(--ink-soft)]">
-            {r.team ? 'Team-Bibliothek' : 'Bibliothek'} · Fassung {r.file.version}
+            {r.team ? trK("Team-Bibliothek") : trK("Bibliothek")} {trK("· Fassung")} {r.file.version}
             {r.purpose ? ` · ${r.purpose}` : ''}
           </span>
         </span>
@@ -208,7 +209,7 @@ function RefRow({
         <span className="block truncate text-xs text-[var(--ink-soft)]">
           {new URL(r.url).host}
           {r.purpose ? ` · ${r.purpose}` : ''}
-          <span className="sr-only"> (öffnet in neuem Tab)</span>
+          <span className="sr-only"> {trK("(öffnet in neuem Tab)")}</span>
         </span>
       </span>
     </a>
@@ -246,7 +247,7 @@ function ContextEditor({ ctx, snapshot, onDone }: { ctx: BoardContextT; snapshot
         expectedVersion: base,
       });
       qc.setQueryData(contextKey(boardId), saved);
-      toast.info('„Worum es geht“ gespeichert.');
+      toast.info(trK("„Worum es geht“ gespeichert."));
       onDone();
     } catch (e) {
       const cur = (e as ApiError).status === 409 ? ((e as ApiError).data as { details?: { current?: BoardContextT } })?.details?.current : null;
@@ -266,7 +267,7 @@ function ContextEditor({ ctx, snapshot, onDone }: { ctx: BoardContextT; snapshot
     >
       {conflict && (
         <div role="alert" className="flex flex-col gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/50 dark:text-amber-100">
-          Jemand hat „Worum es geht“ inzwischen geändert. Deine Eingaben sind noch da.
+          {trK("Jemand hat „Worum es geht“ inzwischen geändert. Deine Eingaben sind noch da.")}
           <span className="flex flex-wrap gap-2">
             <Button
               type="button"
@@ -277,7 +278,7 @@ function ContextEditor({ ctx, snapshot, onDone }: { ctx: BoardContextT; snapshot
                 setConflict(null);
               }}
             >
-              Aktuellen Stand laden
+              {trK("Aktuellen Stand laden")}
             </Button>
             <Button
               type="button"
@@ -287,43 +288,43 @@ function ContextEditor({ ctx, snapshot, onDone }: { ctx: BoardContextT; snapshot
                 setConflict(null);
               }}
             >
-              Meine Fassung behalten
+              {trK("Meine Fassung behalten")}
             </Button>
           </span>
         </div>
       )}
       <label className="flex flex-col gap-1 text-sm" htmlFor="ctx-desc">
-        <span className="font-semibold">Beschreibung des Boards</span>
-        <textarea id="ctx-desc" rows={5} maxLength={5000} className={cx(inputCls, 'min-h-28 py-2')} value={d.description} onChange={(e) => set({ description: e.target.value })} placeholder="Wofür arbeiten wir hier? Wer ist beteiligt, was gilt?" />
+        <span className="font-semibold">{trK("Beschreibung des Boards")}</span>
+        <textarea id="ctx-desc" rows={5} maxLength={5000} className={cx(inputCls, 'min-h-28 py-2')} value={d.description} onChange={(e) => set({ description: e.target.value })} placeholder={trK("Wofür arbeiten wir hier? Wer ist beteiligt, was gilt?")} />
       </label>
       <label className="flex flex-col gap-1 text-sm" htmlFor="ctx-outcome">
-        <span className="font-semibold">Erwartetes Ergebnis (optional)</span>
-        <input id="ctx-outcome" className={inputCls} maxLength={CONTEXT_OUTCOME_MAX} value={d.outcome} onChange={(e) => set({ outcome: e.target.value })} placeholder="z. B. „Neue Website ist online“" />
+        <span className="font-semibold">{trK("Erwartetes Ergebnis (optional)")}</span>
+        <input id="ctx-outcome" className={inputCls} maxLength={CONTEXT_OUTCOME_MAX} value={d.outcome} onChange={(e) => set({ outcome: e.target.value })} placeholder={trK("z. B. „Neue Website ist online“")} />
       </label>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-semibold">
-          Wichtige Bezüge ({total} von {CONTEXT_MAX_REFS})
+          {trK("Wichtige Bezüge (")}{total} {trK("von")} {CONTEXT_MAX_REFS})
         </legend>
         {d.refs.map((r, i) => (
           <div key={r.key} className="flex flex-col gap-1.5 rounded-lg border border-[var(--line)] p-2">
             <div className="flex items-center gap-1">
               {r.kind === 'card' ? <SquareKanban size={15} aria-hidden /> : r.kind === 'file' ? <Library size={15} aria-hidden /> : <Link2 size={15} aria-hidden />}
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{r.kind === 'card' ? (snapshot.cards.find((c) => c.id === r.cardId)?.title ?? r.label) : r.label}</span>
-              <IconButton type="button" label={`${r.label} nach oben`} disabled={i === 0} onClick={() => move(i, i - 1)}>
+              <IconButton type="button" label={trK("{0} nach oben", r.label)} disabled={i === 0} onClick={() => move(i, i - 1)}>
                 <ArrowUp size={16} />
               </IconButton>
-              <IconButton type="button" label={`${r.label} nach unten`} disabled={i === d.refs.length - 1} onClick={() => move(i, i + 1)}>
+              <IconButton type="button" label={trK("{0} nach unten", r.label)} disabled={i === d.refs.length - 1} onClick={() => move(i, i + 1)}>
                 <ArrowDown size={16} />
               </IconButton>
-              <IconButton type="button" label={`Bezug „${r.label}“ entfernen`} onClick={() => set({ refs: d.refs.filter((x) => x.key !== r.key) })}>
+              <IconButton type="button" label={trK("Bezug „{0}“ entfernen", r.label)} onClick={() => set({ refs: d.refs.filter((x) => x.key !== r.key) })}>
                 <Trash2 size={16} />
               </IconButton>
             </div>
             <input
-              aria-label={`Zweck von „${r.label}“`}
+              aria-label={trK("Zweck von „{0}“", r.label)}
               className={inputCls}
               maxLength={CONTEXT_PURPOSE_MAX}
-              placeholder="Zweck (optional), z. B. „maßgebliches Briefing“"
+              placeholder={trK("Zweck (optional), z. B. „maßgebliches Briefing“")}
               value={r.purpose ?? ''}
               onChange={(e) => set({ refs: d.refs.map((x) => (x.key === r.key ? { ...x, purpose: e.target.value } : x)) })}
             />
@@ -331,9 +332,9 @@ function ContextEditor({ ctx, snapshot, onDone }: { ctx: BoardContextT; snapshot
         ))}
         {d.keepUnavailable.map((id) => (
           <div key={id} className="flex items-center gap-2 rounded-lg border border-dashed border-[var(--line)] p-2 text-sm text-[var(--ink-soft)]">
-            <span className="flex-1">Nicht mehr verfügbarer Bezug</span>
+            <span className="flex-1">{trK("Nicht mehr verfügbarer Bezug")}</span>
             <Button type="button" size="sm" onClick={() => set({ keepUnavailable: d.keepUnavailable.filter((x) => x !== id) })}>
-              Entfernen
+              {trK("Entfernen")}
             </Button>
           </div>
         ))}
@@ -360,11 +361,11 @@ function ContextEditor({ ctx, snapshot, onDone }: { ctx: BoardContextT; snapshot
         {!adding && !full && (
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" onClick={() => setAdding('card')}>
-              <Plus size={15} aria-hidden /> Karte
+              <Plus size={15} aria-hidden /> {trK("Karte")}
             </Button>
             {!me?.isGuest && (
               <Button type="button" size="sm" onClick={() => setLib(true)}>
-                <Plus size={15} aria-hidden /> Datei aus der Bibliothek
+                <Plus size={15} aria-hidden /> {trK("Datei aus der Bibliothek")}
               </Button>
             )}
             <Button type="button" size="sm" onClick={() => setAdding('link')}>
@@ -372,15 +373,15 @@ function ContextEditor({ ctx, snapshot, onDone }: { ctx: BoardContextT; snapshot
             </Button>
           </div>
         )}
-        <p className="text-xs text-[var(--ink-soft)]">Bezüge sind Verweise: Titel und Fassung kommen immer aus dem Original. Entfernen löscht nur den Verweis.</p>
+        <p className="text-xs text-[var(--ink-soft)]">{trK("Bezüge sind Verweise: Titel und Fassung kommen immer aus dem Original. Entfernen löscht nur den Verweis.")}</p>
       </fieldset>
-      <p className="text-xs text-[var(--ink-soft)]">Sichtbar für alle mit Zugriff auf das Board, auch für Gäste (Bibliotheksdateien nicht).</p>
+      <p className="text-xs text-[var(--ink-soft)]">{trK("Sichtbar für alle mit Zugriff auf das Board, auch für Gäste (Bibliotheksdateien nicht).")}</p>
       <div className="flex justify-end gap-2">
         <Button type="button" onClick={onDone}>
-          Abbrechen
+          {trK("Abbrechen")}
         </Button>
         <Button type="submit" variant="primary" disabled={saving}>
-          Speichern
+          {trK("Speichern")}
         </Button>
       </div>
       <LibraryPickDialog
@@ -401,7 +402,7 @@ function CardPick({ snapshot, exclude, onPick, onCancel }: { snapshot: BoardSnap
   const hits = snapshot.cards.filter((c) => !exclude.includes(c.id) && (!q.trim() || c.title.toLowerCase().includes(q.trim().toLowerCase()))).slice(0, 8);
   return (
     <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--column)] p-2">
-      <input autoFocus aria-label="Karte suchen" className={inputCls} placeholder="Karte suchen …" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onCancel())} />
+      <input autoFocus aria-label={trK("Karte suchen")} className={inputCls} placeholder={trK("Karte suchen …")} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onCancel())} />
       <ul className="flex flex-col">
         {hits.map((c) => (
           <li key={c.id}>
@@ -410,10 +411,10 @@ function CardPick({ snapshot, exclude, onPick, onCancel }: { snapshot: BoardSnap
             </button>
           </li>
         ))}
-        {!hits.length && <li className="px-2 py-1 text-sm text-[var(--ink-soft)]">Keine passende Karte.</li>}
+        {!hits.length && <li className="px-2 py-1 text-sm text-[var(--ink-soft)]">{trK("Keine passende Karte.")}</li>}
       </ul>
       <Button type="button" size="sm" variant="ghost" className="self-start" onClick={onCancel}>
-        Abbrechen
+        {trK("Abbrechen")}
       </Button>
     </div>
   );
@@ -426,19 +427,19 @@ function LinkAdd({ onAdd, onCancel }: { onAdd: (title: string, url: string) => v
   const bad = !!url.trim() && !/^https:\/\/[^\s/]+[^\s]*$/i.test(url.trim());
   return (
     <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--column)] p-2">
-      <input autoFocus aria-label="Titel des Links" className={inputCls} maxLength={80} placeholder="Titel" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <input aria-label="Adresse" aria-invalid={bad || undefined} className={inputCls} maxLength={500} placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+      <input autoFocus aria-label={trK("Titel des Links")} className={inputCls} maxLength={80} placeholder={trK("Titel")} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input aria-label={trK("Adresse")} aria-invalid={bad || undefined} className={inputCls} maxLength={500} placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
       {bad && (
         <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">
-          Nur sichere Adressen mit https://
+          {trK("Nur sichere Adressen mit https://")}
         </p>
       )}
       <span className="flex gap-2">
         <Button type="button" size="sm" disabled={!ok} onClick={() => onAdd(title.trim(), url.trim())}>
-          Hinzufügen
+          {trK("Hinzufügen")}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          Abbrechen
+          {trK("Abbrechen")}
         </Button>
       </span>
     </div>

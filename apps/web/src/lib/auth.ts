@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { setAccount } from './boardNav';
 import { clearAllDrafts } from './drafts';
 import type { LoginOptions, ResolvedBranding } from '@kaba/shared';
@@ -75,7 +76,7 @@ export async function completeSetup(input: { key: string; name: string; email: s
 
 export async function signOut(returnTo = '/') {
   const pending = outbox().getSnapshot().length;
-  if (pending && !window.confirm(`${pending === 1 ? 'Eine Änderung ist' : `${pending} Änderungen sind`} noch nicht übertragen und ${pending === 1 ? 'geht' : 'gehen'} beim Abmelden verloren. Trotzdem abmelden?`)) return;
+  if (pending && !window.confirm(trK("{0} noch nicht übertragen und {1} beim Abmelden verloren. Trotzdem abmelden?", pending === 1 ? trK("Eine Änderung ist") : trK("{0} Änderungen sind", pending), pending === 1 ? trK("geht") : trK("gehen")))) return;
   await api.post('/api/auth/sign-out', {});
   // Daten dieses Kontos auf dem Gerät löschen (offline Stand und Ablage)
   await wipeOffline(outbox().account ?? undefined, true);

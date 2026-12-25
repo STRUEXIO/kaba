@@ -1,3 +1,5 @@
+import { uiRegion } from '@kaba/shared';
+import { trK } from '../locale.js';
 import { Hono } from 'hono';
 import { emitCard as emitCardCentral } from './cards.js';
 import { zValidator } from '@hono/zod-validator';
@@ -157,15 +159,15 @@ export const time = new Hono<AppEnv>()
       .innerJoin(schema.board, eq(schema.board.id, schema.timeEntry.boardId))
       .where(eq(schema.timeEntry.boardId, boardId))
       .orderBy(asc(schema.timeEntry.startedAt));
-    const fmt = (d: Date) => d.toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });
-    const lines = [['Datum', 'Beginn', 'Ende', 'Minuten', 'Stunden', 'Person', 'Karte', 'Notiz'].join(';')];
+    const fmt = (d: Date) => d.toLocaleString(uiRegion(), { timeZone: 'Europe/Berlin' });
+    const lines = [[trK("Datum"), trK("Beginn"), trK("Ende"), trK("Minuten"), trK("Stunden"), 'Person', trK("Karte"), trK("Notiz")].join(';')];
     for (const r of rows) {
       const minutes = entryDto(r.e).minutes;
       lines.push(
         [
-          r.e.startedAt.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }),
+          r.e.startedAt.toLocaleDateString(uiRegion(), { timeZone: 'Europe/Berlin' }),
           fmt(r.e.startedAt),
-          r.e.endedAt ? fmt(r.e.endedAt) : 'läuft',
+          r.e.endedAt ? fmt(r.e.endedAt) : trK("läuft"),
           minutes,
           (minutes / 60).toFixed(2).replace('.', ','),
           r.person,
@@ -180,7 +182,7 @@ export const time = new Hono<AppEnv>()
     return new Response(`﻿${lines.join('\r\n')}\r\n`, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`Zeiten_${name}.csv`)}`,
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(trK("Zeiten_{0}.csv", name))}`,
       },
     });
   })

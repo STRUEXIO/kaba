@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { z } from 'zod';
 import { SYMBOL_IDS } from './symbols.js';
 import { DATE_RANGE_TEXT, plausibleDate } from './dates.js';
@@ -64,8 +65,8 @@ export const contextRefInputSchema = z.discriminatedUnion('kind', [
   z
     .object({
       kind: z.literal('link'),
-      url: z.string().trim().max(500).refine((u) => /^https:\/\/[^\s/]+[^\s]*$/i.test(u), 'Nur sichere Adressen mit https://'),
-      title: z.string().trim().min(1, 'Bitte einen Titel angeben').max(80),
+      url: z.string().trim().max(500).refine((u) => /^https:\/\/[^\s/]+[^\s]*$/i.test(u), trK("Nur sichere Adressen mit https://")),
+      title: z.string().trim().min(1, trK("Bitte einen Titel angeben")).max(80),
       purpose,
     })
     .strict(),
@@ -75,15 +76,15 @@ export const boardContextSchema = z.object({
   outcome: z.string().trim().max(CONTEXT_OUTCOME_MAX).nullable().transform((v) => v || null),
   refs: z
     .array(contextRefInputSchema)
-    .max(CONTEXT_MAX_REFS, `Höchstens ${CONTEXT_MAX_REFS} wichtige Bezüge`)
-    .refine((r) => new Set(r.map((x) => (x.kind === 'card' ? `c${x.cardId}` : x.kind === 'file' ? `f${x.libraryFileId}` : `l${x.url}`))).size === r.length, 'Jeder Bezug nur einmal'),
+    .max(CONTEXT_MAX_REFS, trK("Höchstens {0} wichtige Bezüge", CONTEXT_MAX_REFS))
+    .refine((r) => new Set(r.map((x) => (x.kind === 'card' ? `c${x.cardId}` : x.kind === 'file' ? `f${x.libraryFileId}` : `l${x.url}`))).size === r.length, trK("Jeder Bezug nur einmal")),
   /** Unverfügbare Bezüge, die bleiben sollen (IDs) – ohne Inhalte */
   keepUnavailable: z.array(z.string().uuid()).max(CONTEXT_MAX_REFS).default([]),
   expectedVersion: z.number().int().min(0),
 });
 export const createRelationSchema = z
   .object({ kind: z.enum(RELATION_KINDS), fromId: z.string().uuid(), toId: z.string().uuid() })
-  .refine((r) => r.fromId !== r.toId, 'Eine Karte kann nicht mit sich selbst verbunden werden.');
+  .refine((r) => r.fromId !== r.toId, trK("Eine Karte kann nicht mit sich selbst verbunden werden."));
 export const attachmentRelevanceSchema = z.object({ relevance: z.enum(ATTACHMENT_RELEVANCE).nullable() });
 
 /* 0.90 (K3): Beteiligte ohne Konto – nur Name/Bezeichnung und Organisation, keine Kontaktdaten */
@@ -113,7 +114,7 @@ export const columnColorSchema = z.union([
   z.literal('brand'),
   z
     .string()
-    .regex(/^#[0-9a-fA-F]{6}$/, 'Farbe als HEX-Wert, z. B. #3b5bdb')
+    .regex(/^#[0-9a-fA-F]{6}$/, trK("Farbe als HEX-Wert, z. B. #3b5bdb"))
     .transform((v) => v.toLowerCase() as `#${string}`),
 ]);
 
@@ -253,7 +254,7 @@ export const checklistUpdateSchema = z.object({
   text: z.string().trim().min(1).max(500).optional(),
   done: z.boolean().optional(),
   expectedText: z.string().max(500).optional(),
-}).refine((v) => v.text !== undefined || v.done !== undefined, 'Keine Änderung angegeben.');
+}).refine((v) => v.text !== undefined || v.done !== undefined, trK("Keine Änderung angegeben."));
 
 export const checklistMoveSchema = z.object({
   beforeId: z.string().uuid().nullable(),
@@ -285,7 +286,7 @@ export const commentSchema = z
     clientId: z.string().min(8).max(64).optional(),
   })
   .refine((v) => !isEmptyCommentBody(v.body, v.format) || v.attachmentIds.length > 0, {
-    message: 'Kommentar ist leer',
+    message: trK("Kommentar ist leer"),
     path: ['body'],
   });
 
@@ -388,10 +389,10 @@ export const identityProviderSchema = z.object({
   issuer: z.string().trim().url().max(500).refine((value) => {
     const u = new URL(value);
     return (u.protocol === 'https:' || u.protocol === 'http:' && u.hostname === 'localhost') && !u.username && !u.password && !u.search && !u.hash;
-  }, 'HTTPS-Adresse ohne Zugangsdaten, Abfrage oder Fragment erforderlich'),
+  }, trK("HTTPS-Adresse ohne Zugangsdaten, Abfrage oder Fragment erforderlich")),
   clientId: z.string().trim().min(1).max(300),
   clientSecret: z.string().max(2000).optional(),
-  scopes: z.string().trim().max(300).default('openid profile email').refine((v) => v.split(/[\s,]+/).includes('openid'), 'Der Scope openid ist erforderlich'),
+  scopes: z.string().trim().max(300).default('openid profile email').refine((v) => v.split(/[\s,]+/).includes('openid'), trK("Der Scope openid ist erforderlich")),
   teamId: z.string().uuid().nullable(),
   enabled: z.boolean(),
   hidePassword: z.boolean().default(false),
@@ -427,7 +428,7 @@ export const guestJoinSchema = z.object({ name: z.string().trim().max(60).defaul
 
 export const WEBHOOK_EVENT_GROUPS = ['card', 'column', 'comment', 'members', 'board'] as const;
 export const webhookInputSchema = z.object({
-  url: z.string().url().max(500).refine((u) => /^https?:\/\//.test(u), 'Nur http(s)-Adressen'),
+  url: z.string().url().max(500).refine((u) => /^https?:\/\//.test(u), trK("Nur http(s)-Adressen")),
   events: z.array(z.enum(WEBHOOK_EVENT_GROUPS)).max(5).default([]),
   enabled: z.boolean().default(true),
 });
@@ -463,10 +464,11 @@ export const emailPrefsSchema = z.object({
   form: z.boolean().default(true),
 });
 
-const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Uhrzeit als HH:MM');
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, trK("Uhrzeit als HH:MM"));
 export const notifyPrefsSchema = z.object({
   email: emailPrefsSchema,
   push: emailPrefsSchema,
+  language: z.enum(['de', 'en']).optional(),
   emailMode: z.enum(['instant', 'bundle', 'daily']),
   quiet: z.object({ enabled: z.boolean(), from: hhmm, to: hhmm, weekend: z.boolean() }),
   timeZone: z.string().max(64).nullable(),
@@ -553,12 +555,12 @@ export const automationTriggerSchema = z.discriminatedUnion('type', [
     offset: z.discriminatedUnion('mode', [
       z.object({ mode: z.literal('at') }),
       z.object({ mode: z.literal('duration'), minutes: z.number().int().min(-60 * 24 * 60).max(60 * 24 * 60) }),
-      z.object({ mode: z.literal('calendar'), days: z.number().int().min(-60).max(60), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Uhrzeit als HH:MM') }),
+      z.object({ mode: z.literal('calendar'), days: z.number().int().min(-60).max(60), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, trK("Uhrzeit als HH:MM")) }),
       /** 0.75: Arbeitstage (ohne Wochenende, optional ohne Feiertage einer Region) */
       z.object({
         mode: z.literal('workdays'),
         days: z.number().int().min(-60).max(60),
-        time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Uhrzeit als HH:MM'),
+        time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, trK("Uhrzeit als HH:MM")),
         holidays: holidayRegionSchema.nullable().optional(),
       }),
     ]),
@@ -622,7 +624,7 @@ export const conditionGroupSchema = z.object({
  * `ownerOverride`: Besitzer*innen dürfen mit Begründung übergehen (steht im Verlauf).
  */
 export const columnGateSchema = z.object({
-  when: conditionGroupSchema.refine((g) => g.items.length > 0, 'Eine verbindliche Regel braucht mindestens eine Bedingung.'),
+  when: conditionGroupSchema.refine((g) => g.items.length > 0, trK("Eine verbindliche Regel braucht mindestens eine Bedingung.")),
   message: z.string().trim().max(200).nullable().optional(),
   ownerOverride: z.boolean(),
 });
@@ -668,7 +670,7 @@ export const automationActionSchema = z.discriminatedUnion('type', [
     amount: z.number().int().min(-100_000).max(100_000),
     unit: z.enum(['minutes', 'hours', 'days', 'weeks', 'workdays']),
     holidays: holidayRegionSchema.nullable().optional(),
-    time: z.union([z.literal('base'), z.literal('allDay'), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Uhrzeit als HH:MM')]),
+    time: z.union([z.literal('base'), z.literal('allDay'), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, trK("Uhrzeit als HH:MM"))]),
     onlyIfEmpty: z.boolean(),
   }),
   z.object({ type: z.literal('shiftDate'), which: dateWhich, amount: z.number().int().min(-100_000).max(100_000), unit: z.enum(['minutes', 'hours', 'days', 'weeks', 'workdays']), holidays: holidayRegionSchema.nullable().optional() }),
@@ -906,7 +908,7 @@ export const boardTemplateDataSchema = z.object({
             z
               .object({
                 kind: z.literal('link'),
-                url: z.string().trim().max(500).refine((u) => /^https:\/\/[^\s/]+[^\s]*$/i.test(u), 'Nur https://'),
+                url: z.string().trim().max(500).refine((u) => /^https:\/\/[^\s/]+[^\s]*$/i.test(u), trK("Nur https://")),
                 title: z.string().trim().min(1).max(80),
                 purpose: z.string().trim().max(CONTEXT_PURPOSE_MAX).nullable().optional(),
               })
@@ -923,7 +925,7 @@ export const boardTemplateDataSchema = z.object({
       z.object({
         name: z.string().trim().min(1).max(60),
         config: z.lazy(() =>
-          viewConfigSchema.refine((c) => (c.filter.assignees ?? []).every((a) => a === 'me' || a === 'none'), 'Ansichten in Vorlagen filtern Personen nur nach „ich“ oder „niemand“.'),
+          viewConfigSchema.refine((c) => (c.filter.assignees ?? []).every((a) => a === 'me' || a === 'none'), trK("Ansichten in Vorlagen filtern Personen nur nach „ich“ oder „niemand“.")),
         ),
       }),
     )
@@ -935,8 +937,8 @@ export const boardTemplateDataSchema = z.object({
       widgets: z
         .array(z.lazy(() => widgetSchema))
         .max(20)
-        .refine((ws) => ws.every((w) => w.type !== 'boards' && !('boards' in w.filter) && !('fields' in w.filter)), 'Bausteine einer Boardübersicht wählen keine Boards.')
-        .refine((ws) => ws.every((w) => (w.filter.assignees ?? []).every((a) => a === 'me' || a === 'none')), 'Bausteine in Vorlagen filtern Personen nur nach „ich“ oder „niemand“.'),
+        .refine((ws) => ws.every((w) => w.type !== 'boards' && !('boards' in w.filter) && !('fields' in w.filter)), trK("Bausteine einer Boardübersicht wählen keine Boards."))
+        .refine((ws) => ws.every((w) => (w.filter.assignees ?? []).every((a) => a === 'me' || a === 'none')), trK("Bausteine in Vorlagen filtern Personen nur nach „ich“ oder „niemand“.")),
     })
     .optional(),
 });
@@ -959,7 +961,7 @@ export const kabaImportBodySchema = z.object({
 
 /* ---------- Teams ---------- */
 
-const teamName = z.string().trim().min(1, 'Bitte einen Namen angeben').max(80);
+const teamName = z.string().trim().min(1, trK("Bitte einen Namen angeben")).max(80);
 
 export const createTeamSchema = z.object({
   name: teamName,
@@ -972,7 +974,7 @@ export const updateTeamSchema = z.object({
 });
 
 export const teamInviteSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Bitte eine gültige E-Mail-Adresse angeben'),
+  email: z.string().trim().toLowerCase().email(trK("Bitte eine gültige E-Mail-Adresse angeben")),
   role: z.enum(['member', 'admin', 'owner']).default('member'),
   /** Eine bestehende Teamsperre für diese Person ausdrücklich aufheben */
   unblock: z.boolean().optional(),
@@ -997,7 +999,7 @@ export const removeTeamMemberSchema = z.object({
 });
 
 export const groupSchema = z.object({
-  name: z.string().trim().min(1, 'Bitte einen Namen angeben').max(60),
+  name: z.string().trim().min(1, trK("Bitte einen Namen angeben")).max(60),
   description: z.string().trim().max(300).nullable().optional(),
   color: z.enum(['gray', 'blue', 'green', 'yellow', 'orange', 'red', 'purple', 'pink']).default('gray'),
 });
@@ -1034,7 +1036,7 @@ export const adoptBoardsSchema = z.object({
 
 /* ---------- Boardstruktur ---------- */
 
-const structName = z.string().trim().min(1, 'Bitte einen Namen angeben').max(80);
+const structName = z.string().trim().min(1, trK("Bitte einen Namen angeben")).max(80);
 
 export const areaSchema = z.object({
   icon: z.enum(SYMBOL_IDS).nullable().optional(),
@@ -1059,7 +1061,7 @@ export const placementSchema = z.object({
 
 /* ---------- Erinnerungen und Übergaben ---------- */
 
-const hhmmRe = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Uhrzeit als HH:MM');
+const hhmmRe = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, trK("Uhrzeit als HH:MM"));
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(plausibleDate, DATE_RANGE_TEXT);
 
 export const reminderOffsetSchema = z.discriminatedUnion('mode', [
@@ -1129,7 +1131,7 @@ export const snoozeSchema = z.object({
 
 /* ---------- v0.30: Formulare ---------- */
 
-const fid = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, 'Ungültige ID');
+const fid = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, trK("Ungültige ID"));
 const formAtomSchema = z.object({
   q: fid,
   op: z.enum(['eq', 'neq', 'in', 'contains', 'containsAny', 'containsAll', 'startsWith', 'gt', 'gte', 'lt', 'lte', 'between', 'answered', 'unanswered']),
@@ -1151,7 +1153,7 @@ const fieldExprInner: z.ZodType<FieldExprIn> = z.lazy(() =>
     z.object({ k: z.literal('op'), op: z.enum(['+', '-', '*', '/']), a: fieldExprInner, b: fieldExprInner }),
   ]),
 );
-const fieldExprSchema = fieldExprInner.refine((e) => exprDepth(e) <= 30, 'Die Formel ist zu lang.');
+const fieldExprSchema = fieldExprInner.refine((e) => exprDepth(e) <= 30, trK("Die Formel ist zu lang."));
 
 type ExprIn = { k: 'num'; v: number } | { k: 'ref'; q: string } | { k: 'sum'; q: string } | { k: 'op'; op: '+' | '-' | '*' | '/'; a: ExprIn; b: ExprIn };
 const formExprSchema: z.ZodType<ExprIn> = z.lazy(() =>
@@ -1270,7 +1272,7 @@ export const formSessionSaveSchema = z.object({ answers: z.record(z.string(), z.
 export const formSubmitSchema = z.object({ answers: z.record(z.string(), z.unknown()), attempt: z.string().min(8).max(64) });
 
 /* ---------- Erscheinungsbild (Branding) ---------- */
-const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Farbe als HEX-Wert, z. B. #3b5bdb').transform((v) => v.toLowerCase());
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, trK("Farbe als HEX-Wert, z. B. #3b5bdb")).transform((v) => v.toLowerCase());
 const assetId = z.string().uuid();
 export const brandingValuesSchema = z.object({
   logo: z.discriminatedUnion('mode', [
@@ -1314,14 +1316,14 @@ export const userProfileSchema = z.object({
   company: profText(100),
   department: profText(100),
   jobTitle: profText(100),
-  phone: z.string().trim().max(40).regex(/^[0-9+()\/.\s-]*$/, 'Bitte nur Ziffern, Leerzeichen und + ( ) / - verwenden.').default(''),
-  mobile: z.string().trim().max(40).regex(/^[0-9+()\/.\s-]*$/, 'Bitte nur Ziffern, Leerzeichen und + ( ) / - verwenden.').default(''),
+  phone: z.string().trim().max(40).regex(/^[0-9+()\/.\s-]*$/, trK("Bitte nur Ziffern, Leerzeichen und + ( ) / - verwenden.")).default(''),
+  mobile: z.string().trim().max(40).regex(/^[0-9+()\/.\s-]*$/, trK("Bitte nur Ziffern, Leerzeichen und + ( ) / - verwenden.")).default(''),
   location: profText(100),
   website: z
     .string()
     .trim()
     .max(200)
-    .refine((v) => v === '' || /^https?:\/\/[^\s]+$/i.test(v), 'Bitte eine Adresse mit https:// angeben.')
+    .refine((v) => v === '' || /^https?:\/\/[^\s]+$/i.test(v), trK("Bitte eine Adresse mit https:// angeben."))
     .default(''),
   about: profText(500),
   visible: z.boolean().default(true),
@@ -1339,7 +1341,7 @@ const dashFilterShape = {
   assignees: z.array(z.string().min(1).max(64)).max(50),
   priority: z.array(z.number().int().min(0).max(4)).max(5),
   due: z.array(z.enum(['overdue', 'today', 'week', 'later', 'none'])).max(5),
-  days: z.number().int().refine((d) => (DASH_DAYS as readonly number[]).includes(d), 'Ungültiger Zeitraum'),
+  days: z.number().int().refine((d) => (DASH_DAYS as readonly number[]).includes(d), trK("Ungültiger Zeitraum")),
   fields: z
     .array(
       z.object({
@@ -1349,7 +1351,7 @@ const dashFilterShape = {
         map: z
           .array(z.object({ boardId: z.string().uuid(), fieldId: z.string().uuid(), optionId: z.string().max(64).nullable().optional() }).strict())
           .max(50)
-          .refine((m) => new Set(m.map((x) => x.boardId)).size === m.length, 'Je Board nur eine Zuordnung'),
+          .refine((m) => new Set(m.map((x) => x.boardId)).size === m.length, trK("Je Board nur eine Zuordnung")),
       }).strict(),
     )
     .max(5)
@@ -1374,7 +1376,7 @@ export const widgetSchema = z.discriminatedUnion('type', [
         map: z
           .array(z.object({ boardId: z.string().min(1).max(64), fieldId: z.string().min(1).max(64), labelIds: z.array(z.string().min(1).max(64)).max(20).optional() }).strict())
           .max(50)
-          .refine((m) => new Set(m.map((x) => x.boardId)).size === m.length, 'Je Board nur eine Zuordnung'),
+          .refine((m) => new Set(m.map((x) => x.boardId)).size === m.length, trK("Je Board nur eine Zuordnung")),
         groupBy: z.enum(['none', 'column', 'assignee', 'label', 'month']),
         cards: z.enum(['open', 'all']),
         target: z.number().finite().min(-1e12).max(1e12).nullable(),
@@ -1391,10 +1393,10 @@ export const widgetSchema = z.discriminatedUnion('type', [
         range: z.enum(CAL_RANGES),
         dates: z.enum(CAL_DATES),
         look: z.enum(CAL_LOOKS),
-        show: z.array(z.enum(CAL_SHOW)).max(CAL_SHOW.length).refine((a) => new Set(a).size === a.length, 'Doppelte Angabe'),
+        show: z.array(z.enum(CAL_SHOW)).max(CAL_SHOW.length).refine((a) => new Set(a).size === a.length, trK("Doppelte Angabe")),
         color: z.enum(CAL_COLORS),
         done: z.boolean(),
-        hours: z.tuple([z.number().int().min(0).max(23), z.number().int().min(1).max(24)]).refine(([a, b]) => b - a >= 4, 'Das Zeitraster umfasst mindestens 4 Stunden.'),
+        hours: z.tuple([z.number().int().min(0).max(23), z.number().int().min(1).max(24)]).refine(([a, b]) => b - a >= 4, trK("Das Zeitraster umfasst mindestens 4 Stunden.")),
       })
       .strict(),
   }),
@@ -1428,7 +1430,7 @@ export const widgetSchema = z.discriminatedUnion('type', [
         .array(
           z.object({
             title: z.string().trim().min(1).max(80),
-            url: z.string().trim().max(500).refine((u) => !!safeLink(u), 'Nur Adressen in KaBa (/…) oder https://'),
+            url: z.string().trim().max(500).refine((u) => !!safeLink(u), trK("Nur Adressen in KaBa (/…) oder https://")),
           }),
         )
         .max(12),
@@ -1441,7 +1443,7 @@ export const dashboardConfigSchema = z.object({
   widgets: z
     .array(widgetSchema)
     .max(MAX_WIDGETS)
-    .refine((ws) => new Set(ws.map((w) => w.id)).size === ws.length, 'Doppelte Baustein-ID'),
+    .refine((ws) => new Set(ws.map((w) => w.id)).size === ws.length, trK("Doppelte Baustein-ID")),
 });
 export const saveDashboardSchema = dashboardConfigSchema.extend({ expectedVersion: z.number().int().min(1) });
 export const createDashboardSchema = z.object({

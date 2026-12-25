@@ -15,7 +15,7 @@ COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile
 
 COPY . .
-ARG KABA_VERSION=0.108.3
+ARG KABA_VERSION=0.109.0
 ENV KABA_VERSION=${KABA_VERSION}
 RUN node tools/source.mjs && pnpm --filter @kaba/shared build \
  && pnpm -r typecheck \
@@ -44,7 +44,7 @@ RUN apt-get update \
       fonts-crosextra-carlito fonts-crosextra-caladea \
       libheif-examples \
  && rm -rf /var/lib/apt/lists/*
-ARG KABA_VERSION=0.108.3
+ARG KABA_VERSION=0.109.0
 ENV NODE_ENV=production \
     KABA_VERSION=${KABA_VERSION} \
     KABA_PORT=3000 \

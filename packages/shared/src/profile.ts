@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Persönliches Profil: freiwillige Angaben für Zusammenarbeit (Firma, Funktion, Kontakt).
  * Sichtbar nur für Personen, mit denen man ein Board oder Team teilt – und nur, wenn freigegeben.
@@ -18,14 +19,14 @@ export interface UserProfile {
 export const EMPTY_PROFILE: UserProfile = { company: '', department: '', jobTitle: '', phone: '', mobile: '', location: '', website: '', about: '', visible: true };
 
 export const PROFILE_FIELDS: { key: Exclude<keyof UserProfile, 'visible'>; label: string; max: number; type?: 'tel' | 'url' | 'textarea'; placeholder?: string; autoComplete?: string }[] = [
-  { key: 'jobTitle', label: 'Funktion / Tätigkeit', max: 100, placeholder: 'z. B. Projektleitung', autoComplete: 'organization-title' },
-  { key: 'company', label: 'Firma / Organisation', max: 100, autoComplete: 'organization' },
-  { key: 'department', label: 'Abteilung / Bereich', max: 100 },
-  { key: 'location', label: 'Standort', max: 100, placeholder: 'z. B. Stuttgart, Büro 2.14' },
-  { key: 'phone', label: 'Telefon', max: 40, type: 'tel', autoComplete: 'tel' },
-  { key: 'mobile', label: 'Mobil', max: 40, type: 'tel', autoComplete: 'tel' },
+  { key: 'jobTitle', label: trK("Funktion / Tätigkeit"), max: 100, placeholder: trK("z. B. Projektleitung"), autoComplete: 'organization-title' },
+  { key: 'company', label: trK("Firma / Organisation"), max: 100, autoComplete: 'organization' },
+  { key: 'department', label: trK("Abteilung / Bereich"), max: 100 },
+  { key: 'location', label: trK("Standort"), max: 100, placeholder: trK("z. B. Stuttgart, Büro 2.14") },
+  { key: 'phone', label: trK("Telefon"), max: 40, type: 'tel', autoComplete: 'tel' },
+  { key: 'mobile', label: trK("Mobil"), max: 40, type: 'tel', autoComplete: 'tel' },
   { key: 'website', label: 'Website', max: 200, type: 'url', placeholder: 'https://…', autoComplete: 'url' },
-  { key: 'about', label: 'Über mich', max: 500, type: 'textarea', placeholder: 'Wofür bin ich ansprechbar? Erreichbarkeit, Arbeitszeiten …' },
+  { key: 'about', label: trK("Über mich"), max: 500, type: 'textarea', placeholder: trK("Wofür bin ich ansprechbar? Erreichbarkeit, Arbeitszeiten …") },
 ];
 
 /** Kurzzeile unter dem Namen: „Funktion · Firma“ – nur bei freigegebenem Profil */

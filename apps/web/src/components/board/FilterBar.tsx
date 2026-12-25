@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, Bookmark, BookmarkPlus, Check, ChevronDown, Search, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
 import {
@@ -119,12 +120,12 @@ export function FilterBar({ snapshot, onClose }: { snapshot: BoardSnapshot; onCl
 
   const whoLabel = () => {
     const n = f.assignees?.length ?? 0;
-    if (!n) return 'Zuständig';
+    if (!n) return trK("Zuständig");
     if (n === 1) {
       const a = f.assignees![0]!;
-      return a === 'me' ? 'Ich' : a === 'none' ? 'Niemand' : (snapshot.members.find((m) => m.id === a)?.name ?? 'Person');
+      return a === 'me' ? trK("Ich") : a === 'none' ? trK("Niemand") : (snapshot.members.find((m) => m.id === a)?.name ?? 'Person');
     }
-    return `Zuständig (${n})`;
+    return trK("Zuständig ({0})", n);
   };
 
   return (
@@ -144,13 +145,13 @@ export function FilterBar({ snapshot, onClose }: { snapshot: BoardSnapshot; onCl
               set({ q: undefined });
             } else onClose();
           }}
-          placeholder="Karten durchsuchen …"
-          aria-label="Karten durchsuchen"
+          placeholder={trK("Karten durchsuchen …")}
+          aria-label={trK("Karten durchsuchen")}
           className="min-h-10 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] pr-2 pl-8 text-base sm:min-h-9 sm:text-sm"
         />
       </div>
 
-      <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 sm:mx-0 sm:px-0" role="toolbar" aria-label="Filter">
+      <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 sm:mx-0 sm:px-0" role="toolbar" aria-label={trK("Filter")}>
         {/* Zuständig */}
         <DropdownMenu>
           <DropdownTrigger className={chip(!!f.assignees?.length)}>
@@ -158,10 +159,10 @@ export function FilterBar({ snapshot, onClose }: { snapshot: BoardSnapshot; onCl
           </DropdownTrigger>
           <DropdownContent align="start">
             <DropdownCheckItem checked={!!f.assignees?.includes('me')} onChange={() => set({ assignees: toggle(f.assignees, 'me') })}>
-              Ich
+              {trK("Ich")}
             </DropdownCheckItem>
             <DropdownCheckItem checked={!!f.assignees?.includes('none')} onChange={() => set({ assignees: toggle(f.assignees, 'none') })}>
-              Niemand zuständig
+              {trK("Niemand zuständig")}
             </DropdownCheckItem>
             <DropdownSeparator />
             {snapshot.members
@@ -184,12 +185,12 @@ export function FilterBar({ snapshot, onClose }: { snapshot: BoardSnapshot; onCl
               {snapshot.labels.map((l) => (
                 <DropdownCheckItem key={l.id} checked={!!f.labels?.includes(l.id)} onChange={() => set({ labels: toggle(f.labels, l.id) })}>
                   <span className={cx('h-3 w-6 shrink-0 rounded-full', LABEL_BG[l.color])} aria-hidden />
-                  {l.name || 'Ohne Namen'}
+                  {l.name || trK("Ohne Namen")}
                 </DropdownCheckItem>
               ))}
               <DropdownSeparator />
               <DropdownCheckItem checked={!!f.labels?.includes('none')} onChange={() => set({ labels: toggle(f.labels, 'none') })}>
-                Ohne Label
+                {trK("Ohne Label")}
               </DropdownCheckItem>
             </DropdownContent>
           </DropdownMenu>
@@ -198,7 +199,7 @@ export function FilterBar({ snapshot, onClose }: { snapshot: BoardSnapshot; onCl
         {/* Frist */}
         <DropdownMenu>
           <DropdownTrigger className={chip(!!f.due?.length)}>
-            {f.due?.length === 1 ? DUE_FILTER_LABEL[f.due[0]!] : `Frist${f.due?.length ? ` (${f.due.length})` : ''}`} <ChevronDown size={14} />
+            {f.due?.length === 1 ? DUE_FILTER_LABEL[f.due[0]!] : trK("Frist{0}", f.due?.length ? ` (${f.due.length})` : '')} <ChevronDown size={14} />
           </DropdownTrigger>
           <DropdownContent align="start">
             {DUE_FILTERS.map((d) => (
@@ -212,7 +213,7 @@ export function FilterBar({ snapshot, onClose }: { snapshot: BoardSnapshot; onCl
         {/* Priorität */}
         <DropdownMenu>
           <DropdownTrigger className={chip(!!f.priority?.length)}>
-            Priorität{f.priority?.length ? ` (${f.priority.length})` : ''} <ChevronDown size={14} />
+            {trK("Priorität")}{f.priority?.length ? ` (${f.priority.length})` : ''} <ChevronDown size={14} />
           </DropdownTrigger>
           <DropdownContent align="start">
             {[...PRIORITIES].reverse().map((p) => (
@@ -224,12 +225,12 @@ export function FilterBar({ snapshot, onClose }: { snapshot: BoardSnapshot; onCl
         </DropdownMenu>
 
         <button className={chip(!!f.blocked)} aria-pressed={!!f.blocked} onClick={() => set({ blocked: f.blocked ? undefined : true })}>
-          <Ban size={15} /> Blockiert
+          <Ban size={15} /> {trK("Blockiert")}
         </button>
 
         <button
-          aria-label="Filterleiste schließen (Filter bleiben aktiv)"
-          title="Schließen – gesetzte Filter bleiben und stehen darunter"
+          aria-label={trK("Filterleiste schließen (Filter bleiben aktiv)")}
+          title={trK("Schließen – gesetzte Filter bleiben und stehen darunter")}
           className="ml-auto inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-[var(--ink-soft)] hover:bg-black/5 sm:size-9 dark:hover:bg-white/5"
           onClick={onClose}
         >
@@ -252,16 +253,16 @@ export function ActiveFilters({ snapshot, shownCount }: { snapshot: BoardSnapsho
   const total = snapshot.cards.length;
   const narrowing = shownCount !== total;
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto px-3 pb-2" role="group" aria-label="Aktive Filter">
+    <div className="flex items-center gap-1.5 overflow-x-auto px-3 pb-2" role="group" aria-label={trK("Aktive Filter")}>
       <span className="shrink-0 text-xs whitespace-nowrap text-[var(--ink-soft)]" aria-live="polite">
-        {narrowing ? `${shownCount} von ${total} Karten` : `${total} Karten`}
+        {narrowing ? trK("{0} von {1} Karten", shownCount, total) : trK("{0} Karten", total)}
       </span>
       {chips.map((c) => (
         <button
           key={c.key}
           type="button"
           onClick={() => update(c.without)}
-          aria-label={`${c.label} – entfernen`}
+          aria-label={trK("{0} – entfernen", c.label)}
           className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-accent/40 bg-accent-soft pr-1.5 pl-3 text-sm whitespace-nowrap hover:border-accent sm:min-h-8"
         >
           {c.label}
@@ -273,7 +274,7 @@ export function ActiveFilters({ snapshot, shownCount }: { snapshot: BoardSnapsho
         className="min-h-9 shrink-0 rounded-lg px-2 text-sm whitespace-nowrap text-accent-fg hover:underline sm:min-h-8"
         onClick={() => update({ ...config, filter: {}, sort: 'manual', lanes: undefined, emptyLanes: undefined }, { viewId: null })}
       >
-        Alle entfernen
+        {trK("Alle entfernen")}
       </button>
     </div>
   );
@@ -287,12 +288,12 @@ export function DisplayMenu({ config, view, onChange }: { config: ViewConfig; vi
   return (
     <DropdownMenu>
       <DropdownTrigger className={chip(changed)}>
-        <SlidersHorizontal size={15} /> Anzeige <ChevronDown size={14} />
+        <SlidersHorizontal size={15} /> {trK("Anzeige")} <ChevronDown size={14} />
       </DropdownTrigger>
       <DropdownContent align="start">
         {sortable && (
           <>
-            <DropdownLabel>Sortierung in Spalten</DropdownLabel>
+            <DropdownLabel>{trK("Sortierung in Spalten")}</DropdownLabel>
             {(Object.keys(CARD_SORT_LABEL) as CardSort[]).map((s) => (
               <DropdownCheckItem key={s} checked={config.sort === s} keepOpen={false} onChange={() => onChange({ ...config, sort: s })}>
                 {CARD_SORT_LABEL[s]}
@@ -303,18 +304,18 @@ export function DisplayMenu({ config, view, onChange }: { config: ViewConfig; vi
         )}
         {(view === 'board' || view === 'list') && (
           <>
-            <DropdownLabel>Status anzeigen</DropdownLabel>
-            {(view==='board' ? ['icon','title','both'] as const : ['none','icon','title','both'] as const).map(mode=><DropdownCheckItem key={mode} checked={(view==='board'?config.boardStatus??'title':config.listStatus??'none')===mode} keepOpen={false} onChange={()=>onChange({...config,[view==='board'?'boardStatus':'listStatus']:mode})}>{{none:'Ausblenden',icon:'Nur Symbol',title:'Nur Titel',both:'Symbol und Titel'}[mode]}</DropdownCheckItem>)}
-            {view==='board' && <><DropdownSeparator /><DropdownLabel>Farbe im Kanban</DropdownLabel>{(['column','title','both','icon'] as const).map(mode=><DropdownCheckItem key={mode} checked={(config.columnColorMode??'column')===mode} keepOpen={false} onChange={()=>{const needsIcon=mode==='icon'||mode==='both',needsTitle=mode==='title'||mode==='both';const boardStatus=(needsIcon&&(config.boardStatus??'title')==='title')||(needsTitle&&config.boardStatus==='icon')?'both':config.boardStatus;onChange({...config,columnColorMode:mode,boardStatus});}}>{{column:'Ganze Spalte',title:'Nur Titel',both:'Titel und Symbol',icon:'Nur Symbol'}[mode]}</DropdownCheckItem>)}</>}
+            <DropdownLabel>{trK("Status anzeigen")}</DropdownLabel>
+            {(view==='board' ? ['icon','title','both'] as const : ['none','icon','title','both'] as const).map(mode=><DropdownCheckItem key={mode} checked={(view==='board'?config.boardStatus??'title':config.listStatus??'none')===mode} keepOpen={false} onChange={()=>onChange({...config,[view==='board'?'boardStatus':'listStatus']:mode})}>{{none:trK("Ausblenden"),icon:trK("Nur Symbol"),title:trK("Nur Titel"),both:trK("Symbol und Titel")}[mode]}</DropdownCheckItem>)}
+            {view==='board' && <><DropdownSeparator /><DropdownLabel>{trK("Farbe im Kanban")}</DropdownLabel>{(['column','title','both','icon'] as const).map(mode=><DropdownCheckItem key={mode} checked={(config.columnColorMode??'column')===mode} keepOpen={false} onChange={()=>{const needsIcon=mode==='icon'||mode==='both',needsTitle=mode==='title'||mode==='both';const boardStatus=(needsIcon&&(config.boardStatus??'title')==='title')||(needsTitle&&config.boardStatus==='icon')?'both':config.boardStatus;onChange({...config,columnColorMode:mode,boardStatus});}}>{{column:trK("Ganze Spalte"),title:trK("Nur Titel"),both:trK("Titel und Symbol"),icon:trK("Nur Symbol")}[mode]}</DropdownCheckItem>)}</>}
             <DropdownSeparator />
-            <DropdownLabel>Kartengröße</DropdownLabel>
+            <DropdownLabel>{trK("Kartengröße")}</DropdownLabel>
             {(Object.keys(DENSITY_LABEL) as Density[]).map((d) => (
               <DropdownCheckItem key={d} checked={config.density === d} keepOpen={false} onChange={() => onChange({ ...config, density: d })}>
                 {DENSITY_LABEL[d]}
               </DropdownCheckItem>
             ))}
             <DropdownSeparator />
-            <DropdownLabel>Zeilen (Swimlanes)</DropdownLabel>
+            <DropdownLabel>{trK("Zeilen (Swimlanes)")}</DropdownLabel>
             {([undefined, ...(Object.keys(LANE_LABEL) as LaneMode[])] as (LaneMode | undefined)[]).map((m) => (
               <DropdownCheckItem
                 key={m ?? 'none'}
@@ -326,23 +327,23 @@ export function DisplayMenu({ config, view, onChange }: { config: ViewConfig; vi
                   onChange(next);
                 }}
               >
-                {m ? `nach ${LANE_LABEL[m]}` : 'Keine'}
+                {m ? trK("nach {0}", LANE_LABEL[m]) : trK("Keine")}
               </DropdownCheckItem>
             ))}
             {config.lanes && (
               <DropdownCheckItem checked={!!config.emptyLanes} onChange={() => onChange({ ...config, emptyLanes: !config.emptyLanes })}>
-                Leere Zeilen zeigen
+                {trK("Leere Zeilen zeigen")}
               </DropdownCheckItem>
             )}
             <DropdownSeparator />
           </>
         )}
-        <DropdownLabel>Erledigte Karten</DropdownLabel>
+        <DropdownLabel>{trK("Erledigte Karten")}</DropdownLabel>
         {(
           [
-            [undefined, 'Anzeigen'],
-            ['hide', 'Ausblenden'],
-            ['only', 'Nur erledigte'],
+            [undefined, trK("Anzeigen")],
+            ['hide', trK("Ausblenden")],
+            ['only', trK("Nur erledigte")],
           ] as const
         ).map(([v, label]) => (
           <DropdownCheckItem
@@ -383,15 +384,15 @@ export function ViewsMenu({
   return (
     <>
       <DropdownMenu>
-        <DropdownTrigger className={chip(!!current)} aria-label={current ? `Ansichten: ${current.name}${dirty ? ' (geändert)' : ''}` : 'Ansichten'} title={current ? `${current.name}${dirty ? ' – geändert' : ''}` : 'Gespeicherte Ansichten'}>
-          <Bookmark size={15} /> Ansichten {current && <span className="hidden max-w-32 truncate xl:inline">· {current.name}{dirty ? ' *' : ''}</span>} <ChevronDown size={14} />
+        <DropdownTrigger className={chip(!!current)} aria-label={current ? trK("Ansichten: {0}{1}", current.name, dirty ? (" " + trK("(geändert)")) : '') : trK("Ansichten")} title={current ? `${current.name}${dirty ? (" " + trK("– geändert")) : ''}` : trK("Gespeicherte Ansichten")}>
+          <Bookmark size={15} /> {trK("Ansichten")} {current && <span className="hidden max-w-32 truncate xl:inline">· {current.name}{dirty ? ' *' : ''}</span>} <ChevronDown size={14} />
         </DropdownTrigger>
         <DropdownContent align="start">
-          {snapshot.views.length > 0 && <DropdownLabel>Gespeicherte Ansichten</DropdownLabel>}
+          {snapshot.views.length > 0 && <DropdownLabel>{trK("Gespeicherte Ansichten")}</DropdownLabel>}
           {snapshot.views.map((v) => (
             <DropdownItem key={v.id} icon={current?.id === v.id ? <Check size={16} className="text-accent-fg" /> : <Bookmark size={16} />} onSelect={() => onApply(v)}>
               <span className="flex-1">{v.name}</span>
-              <span className="text-xs text-[var(--ink-soft)]">{v.shared ? 'Team' : 'Nur ich'}</span>
+              <span className="text-xs text-[var(--ink-soft)]">{v.shared ? 'Team' : trK("Nur ich")}</span>
             </DropdownItem>
           ))}
           {snapshot.views.length > 0 && <DropdownSeparator />}
@@ -408,18 +409,18 @@ export function ViewsMenu({
                 }
               }}
             >
-              Änderungen in „{current.name}“ speichern
+              {trK("Änderungen in „")}{current.name}{trK("“ speichern")}
             </DropdownItem>
           )}
           <DropdownItem icon={<BookmarkPlus size={16} />} onSelect={() => setDialog(true)}>
-            Aktuelle Ansicht speichern …
+            {trK("Aktuelle Ansicht speichern …")}
           </DropdownItem>
           {current && canWrite(current) && (
             <DropdownItem
               danger
               icon={<Trash2 size={16} />}
               onSelect={async () => {
-                if (!window.confirm(`Ansicht „${current.name}“ löschen?`)) return;
+                if (!window.confirm(trK("Ansicht „{0}“ löschen?", current.name))) return;
                 try {
                   await api.del(`/api/views/${current.id}`);
                   setQuery({ v: null }, { replace: true });
@@ -429,7 +430,7 @@ export function ViewsMenu({
                 }
               }}
             >
-              „{current.name}“ löschen
+              „{current.name}{trK("“ löschen")}
             </DropdownItem>
           )}
         </DropdownContent>
@@ -442,7 +443,7 @@ export function ViewsMenu({
           const v = await api.post<SavedView>(`/api/boards/${snapshot.board.id}/views`, { name, shared, config });
           await refresh();
           setQuery({ v: v.id }, { replace: true });
-          toast.info(`Ansicht „${name}“ gespeichert${shared ? ' – alle im Board sehen sie' : ''}.`);
+          toast.info(trK("Ansicht „{0}“ gespeichert{1}.", name, shared ? (" " + trK("– alle im Board sehen sie")) : ''));
         }}
       />
     </>
@@ -464,7 +465,7 @@ function SaveViewDialog({
   const [shared, setShared] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Ansicht speichern" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Ansicht speichern")} side="center">
       <form
         className="flex flex-col gap-3 p-4"
         onSubmit={async (e) => {
@@ -483,29 +484,29 @@ function SaveViewDialog({
           }
         }}
       >
-        <p className="text-sm text-[var(--ink-soft)]">Speichert Filter, Sortierung, Kartengröße und Ansichtsart unter einem Namen.</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Speichert Filter, Sortierung, Kartengröße und Ansichtsart unter einem Namen.")}</p>
         <input
           autoFocus
           required
           maxLength={60}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="z. B. Meine überfälligen"
-          aria-label="Name der Ansicht"
+          placeholder={trK("z. B. Meine überfälligen")}
+          aria-label={trK("Name der Ansicht")}
           className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-base sm:text-sm"
         />
         {canShare && (
           <label className="flex min-h-11 items-center gap-3 text-sm">
             <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-            Für alle im Board sichtbar
+            {trK("Für alle im Board sichtbar")}
           </label>
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={busy}>
-            Speichern
+            {trK("Speichern")}
           </Button>
         </div>
       </form>

@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -95,21 +96,21 @@ export class OfficeError extends Error {}
 export async function officePdf(storageKey: string, filename: string, size: number, retry = false): Promise<string> {
   const target = officePdfKey(storageKey);
   if (existsSync(storagePath(target))) return target;
-  if (!officeAvailable()) throw new HTTPException(501, { message: 'Die Vorschau für Office-Dokumente ist auf diesem Server nicht eingerichtet.' });
+  if (!officeAvailable()) throw new HTTPException(501, { message: trK("Die Vorschau für Office-Dokumente ist auf diesem Server nicht eingerichtet.") });
   if (size > config.officeMaxBytes)
-    throw new HTTPException(413, { message: `Die Datei ist zu groß für die Vorschau (über ${Math.round(config.officeMaxBytes / 1048576)} MB).` });
+    throw new HTTPException(413, { message: trK("Die Datei ist zu groß für die Vorschau (über {0} MB).", Math.round(config.officeMaxBytes / 1048576)) });
   const failed = storagePath(failedKey(storageKey));
   if (!retry) {
     const f = await stat(failed).catch(() => null);
-    if (f && Date.now() - f.mtimeMs < FAILED_RETRY_MS) throw new HTTPException(422, { message: 'Das Dokument konnte nicht für die Vorschau umgewandelt werden.' });
+    if (f && Date.now() - f.mtimeMs < FAILED_RETRY_MS) throw new HTTPException(422, { message: trK("Das Dokument konnte nicht für die Vorschau umgewandelt werden.") });
   }
   let job = inflight.get(target);
   if (!job) {
     job = slot(() => convert(storageKey, filename, target))
       .catch(async (err) => {
         await writeFile(failed, String(err instanceof Error ? err.message : err)).catch(() => undefined);
-        console.warn('Office-Vorschau fehlgeschlagen', filename, err instanceof Error ? err.message : err);
-        throw new HTTPException(422, { message: 'Das Dokument konnte nicht für die Vorschau umgewandelt werden.' });
+        console.warn(trK("Office-Vorschau fehlgeschlagen"), filename, err instanceof Error ? err.message : err);
+        throw new HTTPException(422, { message: trK("Das Dokument konnte nicht für die Vorschau umgewandelt werden.") });
       })
       .finally(() => inflight.delete(target));
     inflight.set(target, job);
@@ -150,7 +151,7 @@ async function convert(storageKey: string, filename: string, target: string): Pr
       work,
     );
     const pdf = (await readdir(out)).find((f) => f.endsWith('.pdf'));
-    if (!pdf) throw new OfficeError('Kein PDF erzeugt');
+    if (!pdf) throw new OfficeError(trK("Kein PDF erzeugt"));
     const s = await stat(path.join(out, pdf));
     if (s.size < 100) throw new OfficeError('PDF leer');
     // Erst vollständig ablegen, dann umbenennen – nie ein halbes PDF ausliefern
@@ -180,7 +181,7 @@ function run(cmd: string, args: string[], cwd: string): Promise<void> {
       } catch {
         child.kill('SIGKILL');
       }
-      reject(new OfficeError('Zeitgrenze überschritten'));
+      reject(new OfficeError(trK("Zeitgrenze überschritten")));
     }, config.officeTimeoutMs);
     child.on('error', (e) => {
       clearTimeout(timer);
@@ -189,7 +190,7 @@ function run(cmd: string, args: string[], cwd: string): Promise<void> {
     child.on('exit', (code) => {
       clearTimeout(timer);
       if (code === 0) resolve();
-      else reject(new OfficeError(`LibreOffice beendet mit ${code}: ${err.trim().slice(-300)}`));
+      else reject(new OfficeError(trK("LibreOffice beendet mit {0}: {1}", code, err.trim().slice(-300))));
     });
   });
 }

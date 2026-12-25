@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * 0.108: Formulare per Link vorbelegen und auf anderen Webseiten einbetten – reine Funktionen für Editor, Ausfüllseite
  * und Strukturprüfung.
@@ -64,7 +65,7 @@ export const prefillKeysOf = (def: Pick<FormDefinition, 'pages'>) => flattenQues
 
 /** Beispielwert für die Adresse */
 export function prefillExample(q: FormQuestion): string {
-  const v = q.type === 'choice' || q.type === 'multichoice' ? (q.options?.[0]?.label ?? 'Antwort') : q.type === 'yesno' ? 'ja' : q.type === 'date' ? '24.12.2026' : q.type === 'number' || q.type === 'currency' || q.type === 'rating' ? '3' : q.type === 'email' ? 'name@example.org' : 'Wert';
+  const v = q.type === 'choice' || q.type === 'multichoice' ? (q.options?.[0]?.label ?? trK("Antwort")) : q.type === 'yesno' ? 'ja' : q.type === 'date' ? '24.12.2026' : q.type === 'number' || q.type === 'currency' || q.type === 'rating' ? '3' : q.type === 'email' ? 'name@example.org' : trK("Wert");
   return encodeURIComponent(v);
 }
 

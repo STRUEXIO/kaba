@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { HTTPException } from 'hono/http-exception';
@@ -59,7 +60,7 @@ async function feedEvents(userId: string, boardId: string | null, dates: Calenda
     const common = {
       completed: !!card.completedAt,
       updatedAt: card.updatedAt,
-      description: `Board: ${boardTitle}\nSpalte: ${columnTitle}${card.blocked ? '\nBlockiert' + (card.blockedReason ? `: ${card.blockedReason}` : '') : ''}`,
+      description: trK("Board: {0}\nSpalte: {1}{2}", boardTitle, columnTitle, card.blocked ? ("\n" + trK("Blockiert")) + (card.blockedReason ? `: ${card.blockedReason}` : '') : ''),
       url: `${config.publicUrl}/b/${card.boardId}?card=${card.id}`,
       categories: [boardTitle],
     };
@@ -69,7 +70,7 @@ async function feedEvents(userId: string, boardId: string | null, dates: Calenda
       if (due) out.push(due);
       continue;
     }
-    const startEvent = { uid: `${card.id}-start@kaba`, title: `Start: ${card.title}`, dueAt: start, allDay: !card.startHasTime, ...common };
+    const startEvent = { uid: `${card.id}-start@kaba`, title: trK("Start: {0}", card.title), dueAt: start, allDay: !card.startHasTime, ...common };
     if (dates === 'separate' || !card.dueAt) {
       out.push(startEvent);
       if (due) out.push(due);
@@ -91,9 +92,9 @@ async function feedEvents(userId: string, boardId: string | null, dates: Calenda
 
 export const icalPublic = new Hono().get('/ical/:file', async (c) => {
   const token = c.req.param('file').replace(/\.ics$/, '');
-  if (!/^kcal_[A-Za-z0-9_-]{20,}$/.test(token)) return c.text('Nicht gefunden', 404);
+  if (!/^kcal_[A-Za-z0-9_-]{20,}$/.test(token)) return c.text(trK("Nicht gefunden"), 404);
   const [feed] = await db.select().from(schema.feedToken).where(eq(schema.feedToken.tokenHash, sha256(token)));
-  if (!feed) return c.text('Nicht gefunden', 404);
+  if (!feed) return c.text(trK("Nicht gefunden"), 404);
   let name = 'KaBa – Meine Fristen';
   if (feed.boardId) {
     const [b] = await db
@@ -102,7 +103,7 @@ export const icalPublic = new Hono().get('/ical/:file', async (c) => {
       .innerJoin(schema.boardAccess, and(eq(schema.boardAccess.boardId, schema.board.id), eq(schema.boardAccess.userId, feed.userId)))
       .where(eq(schema.board.id, feed.boardId));
     // Kein Mitglied mehr → Feed wirkt wie gelöscht
-    if (!b) return c.text('Nicht gefunden', 404);
+    if (!b) return c.text(trK("Nicht gefunden"), 404);
     name = `KaBa – ${b.title}`;
   }
   const events = await feedEvents(feed.userId, feed.boardId, feed.dates);
@@ -158,7 +159,7 @@ export function webhookDto(h: typeof schema.webhook.$inferSelect): WebhookInfo {
 
 async function loadWebhook(id: string, userId: string) {
   const [h] = await db.select().from(schema.webhook).where(eq(schema.webhook.id, uuidParam(id)));
-  if (!h) throw new HTTPException(404, { message: 'Webhook nicht gefunden' });
+  if (!h) throw new HTTPException(404, { message: trK("Webhook nicht gefunden") });
   await assertBoard(h.boardId, userId, 'owner');
   return h;
 }
@@ -219,7 +220,7 @@ export const integrations = new Hono<AppEnv>()
       .set({ dates: c.req.valid('json').dates })
       .where(and(eq(schema.feedToken.id, uuidParam(c.req.param('id'))), eq(schema.feedToken.userId, user.id)))
       .returning();
-    if (!row) throw new HTTPException(404, { message: 'Abo nicht gefunden' });
+    if (!row) throw new HTTPException(404, { message: trK("Abo nicht gefunden") });
     const [b] = row.boardId ? await db.select({ title: schema.board.title }).from(schema.board).where(eq(schema.board.id, row.boardId)) : [];
     return c.json(feedDto(row, b?.title ?? null));
   })
@@ -239,7 +240,7 @@ export const integrations = new Hono<AppEnv>()
     const user = c.get('user');
     const { name, scope, expiresInDays } = c.req.valid('json');
     const [{ n }] = (await db.select({ n: dsql<number>`count(*)::int` }).from(schema.apiToken).where(eq(schema.apiToken.userId, user.id))) as [{ n: number }];
-    if (n >= 25) throw new HTTPException(400, { message: 'Höchstens 25 Tokens pro Person – bitte alte widerrufen.' });
+    if (n >= 25) throw new HTTPException(400, { message: trK("Höchstens 25 Tokens pro Person – bitte alte widerrufen.") });
     const t = newToken('kaba');
     const [row] = await db
       .insert(schema.apiToken)
@@ -274,7 +275,7 @@ export const integrations = new Hono<AppEnv>()
     await assertBoard(boardId, user.id, 'owner');
     const input = c.req.valid('json');
     const [{ n }] = (await db.select({ n: dsql<number>`count(*)::int` }).from(schema.webhook).where(eq(schema.webhook.boardId, boardId))) as [{ n: number }];
-    if (n >= 10) throw new HTTPException(400, { message: 'Höchstens 10 Webhooks pro Board.' });
+    if (n >= 10) throw new HTTPException(400, { message: trK("Höchstens 10 Webhooks pro Board.") });
     await assertTarget(input.url);
     const secret = newSecret();
     // Nur Ereignisse ab jetzt – keine Vergangenheit nachliefern

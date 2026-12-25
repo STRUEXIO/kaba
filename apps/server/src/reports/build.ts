@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../locale.js';
 /*
  * Berichtsmodell (E04): ein berechtigter Datenabruf für Vorschau-Anzahl, CSV und PDF.
  * Kartenblatt und Boardbericht entstehen aus denselben Werten wie der CSV-Export (`cardTable`).
@@ -67,7 +68,7 @@ export async function brandOf(boardId: string | null, budget: { left: number }, 
   return { logo, accent: r.accent ?? '#3b5bdb' };
 }
 
-export const fileSafe = (s: string) => s.replace(/[^\p{L}\p{N}_-]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 80) || 'Bericht';
+export const fileSafe = (s: string) => s.replace(/[^\p{L}\p{N}_-]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 80) || trK("Bericht");
 
 /** Kartenblätter: Fakten aus `cardTable`, dazu Beschreibung, Checkliste, Abhängigkeiten, Anhänge, Kommentare */
 async function sheets(userId: string, boardId: string, cards: CardSummary[], o: CardSheetOptions, budget: { left: number }, newPage: boolean): Promise<string> {
@@ -131,25 +132,25 @@ async function sheets(userId: string, boardId: string, cards: CardSummary[], o: 
       const a = files.find((f) => f.id === d.cover!.attachmentId);
       const key = a && (a.variants.webp?.['1280'] ?? a.variants.webp?.['640']);
       const uri = key ? await dataUri(key, budget) : null;
-      if (uri) parts.push(`<div class="cover"><img src="${uri}" alt="${esc(d.cover.alt ?? `Titelbild: ${a!.filename}`)}"></div>`);
+      if (uri) parts.push(`<div class="cover"><img src="${uri}" alt="${esc(d.cover.alt ?? trK("Titelbild: {0}", a!.filename))}"></div>`);
     }
     parts.push(`<h2>${esc(c.title)}</h2>`);
     parts.push(`<dl class="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`);
     const desc = richHtml(d?.description ?? null);
-    if (desc.replace(/<[^>]+>/g, '').trim()) parts.push(`<h3>Beschreibung</h3><div class="prose">${desc}</div>`);
+    if (desc.replace(/<[^>]+>/g, '').trim()) parts.push(`<h3>${trK("Beschreibung")}</h3><div class="prose">${desc}</div>`);
     const cl = (checks.get(c.id) ?? []).sort(byPosition);
     if (o.checklist && cl.length)
-      parts.push(`<h3>Checkliste (${cl.filter((x) => x.done).length}/${cl.length})</h3><ul class="plain">${cl.map((x) => `<li>${x.done ? '☑' : '☐'} ${esc(x.text)}</li>`).join('')}</ul>`);
+      parts.push(`<h3>${trK("Checkliste")} (${cl.filter((x) => x.done).length}/${cl.length})</h3><ul class="plain">${cl.map((x) => `<li>${x.done ? '☑' : '☐'} ${esc(x.text)}</li>`).join('')}</ul>`);
     const dp = depsBy.get(c.id) ?? [];
     if (o.dependencies && dp.length)
       parts.push(
-        `<h3>Wartet auf</h3><ul class="plain">${dp
-          .map((x) => `<li>${x.completedAt ? '☑' : '☐'} ${visibleBoards.has(x.boardId) ? esc(x.title) : 'Karte in einem anderen Board'}${x.completedAt ? ' (erledigt)' : ''}</li>`)
+        `<h3>${trK("Wartet auf")}</h3><ul class="plain">${dp
+          .map((x) => `<li>${x.completedAt ? '☑' : '☐'} ${visibleBoards.has(x.boardId) ? esc(x.title) : trK("Karte in einem anderen Board")}${x.completedAt ? ' (erledigt)' : ''}</li>`)
           .join('')}</ul>`,
       );
     const fl = filesBy.get(c.id) ?? [];
     if (o.attachments && fl.length)
-      parts.push(`<h3>Anhänge (${fl.length})</h3><ul class="plain">${fl.map((f) => `<li>${esc(f.filename)} · ${Math.max(1, Math.round(f.size / 1024)).toLocaleString('de-DE')} KB</li>`).join('')}</ul>`);
+      parts.push(`<h3>${trK("Anhänge")} (${fl.length})</h3><ul class="plain">${fl.map((f) => `<li>${esc(f.filename)} · ${Math.max(1, Math.round(f.size / 1024)).toLocaleString(uiRegion())} KB</li>`).join('')}</ul>`);
     if (o.images) {
       const imgs: string[] = [];
       for (const f of fl.filter((x) => x.status === 'ready' && x.mime.startsWith('image/') && x.id !== d?.cover?.attachmentId)) {
@@ -157,16 +158,16 @@ async function sheets(userId: string, boardId: string, cards: CardSummary[], o: 
         const uri = key ? await dataUri(key, budget) : null;
         if (uri) imgs.push(`<figure><img src="${uri}" alt="${esc(f.filename)}"><figcaption>${esc(f.filename)}</figcaption></figure>`);
       }
-      if (imgs.length) parts.push(`<h3>Bilder</h3><div class="images">${imgs.join('')}</div>`);
+      if (imgs.length) parts.push(`<h3>${trK("Bilder")}</h3><div class="images">${imgs.join('')}</div>`);
     }
     const cm = commentsBy.get(c.id) ?? [];
     if (o.comments && cm.length)
       parts.push(
-        `<h3>Kommentare (${cm.length})</h3>${cm
-          .map((x) => `<div class="comment"><p class="meta">${esc(x.authorId ? (authors.get(x.authorId) ?? 'Ehemaliges Mitglied') : 'Ehemaliges Mitglied')} · ${esc(stamp(x.createdAt, tz))}</p><div class="prose">${commentHtml(x.body, x.format)}</div></div>`)
+        `<h3>${trK("Kommentare")} (${cm.length})</h3>${cm
+          .map((x) => `<div class="comment"><p class="meta">${esc(x.authorId ? (authors.get(x.authorId) ?? trK("Ehemaliges Mitglied")) : trK("Ehemaliges Mitglied"))} · ${esc(stamp(x.createdAt, tz))}</p><div class="prose">${commentHtml(x.body, x.format)}</div></div>`)
           .join('')}`,
       );
-    parts.push(`<p class="meta">In KaBa: <a href="${esc(`${config.publicUrl}/b/${c.boardId}?card=${c.id}`)}">${esc(`${config.publicUrl}/b/${c.boardId}?card=${c.id}`)}</a> (Anmeldung nötig)</p>`);
+    parts.push(`<p class="meta">${trK("In KaBa:")} <a href="${esc(`${config.publicUrl}/b/${c.boardId}?card=${c.id}`)}">${esc(`${config.publicUrl}/b/${c.boardId}?card=${c.id}`)}</a> ${trK("(Anmeldung nötig)")}</p>`);
     parts.push('</section>');
     out.push(parts.join(''));
   }
@@ -210,22 +211,22 @@ const groupStyle = (c: [string, string] | null) => (c ? ` style="border-left: 6p
 export async function buildReport(userId: string, req: ReportRequest): Promise<BuiltReport> {
   const now = new Date();
   const tz = config.timeZone;
-  const asOf = `Stand ${stamp(now, tz)} (${tz})`;
+  const asOf = trK("Stand {0} ({1})", stamp(now, tz), tz);
   const budget = { left: MAX_IMAGE_BYTES };
-  const own = 'Eigenständige Datei: Ein späterer Entzug des Zugangs holt sie nicht zurück.';
+  const own = trK("Eigenständige Datei: Ein späterer Entzug des Zugangs holt sie nicht zurück.");
   if (req.kind === 'card') {
     const [row] = await db.select({ boardId: schema.card.boardId }).from(schema.card).where(eq(schema.card.id, req.cardId));
-    if (!row) throw new ReportLimit('Diese Karte gibt es nicht mehr.');
+    if (!row) throw new ReportLimit(trK("Diese Karte gibt es nicht mehr."));
     const { boards, cards } = await queryCards(userId, { boardIds: [row.boardId], cardIds: [req.cardId], includeArchived: true });
     const card = cards[0];
-    if (!card) throw new ReportLimit('Kein Zugriff mehr auf diese Karte.');
+    if (!card) throw new ReportLimit(trK("Kein Zugriff mehr auf diese Karte."));
     const board = boards[0]!;
     const brand = await brandOf(board.id, budget, req.branding);
-    const body = intro({ logo: brand.logo, title: card.title, lines: [`Kartenblatt · Board „${board.title}“`, asOf] }) + (await sheets(userId, board.id, [card], req.options, budget, false)).replace(/<h2>[\s\S]*?<\/h2>/, '') + `<p class="note">${esc(own)}</p>`;
+    const body = intro({ logo: brand.logo, title: card.title, lines: [trK("Kartenblatt · Board „{0}“", board.title), asOf] }) + (await sheets(userId, board.id, [card], req.options, budget, false)).replace(/<h2>[\s\S]*?<\/h2>/, '') + `<p class="note">${esc(own)}</p>`;
     return {
       html: page({ title: card.title, accent: brand.accent, landscape: false, body }),
       title: card.title,
-      fileName: `Karte_${fileSafe(card.title)}.pdf`,
+      fileName: trK("Karte_{0}.pdf", fileSafe(card.title)),
       landscape: false,
       header: headerFooter(`${board.title} · ${card.title}`, asOf),
       sources: { boardIds: [board.id], cardIds: [card.id] },
@@ -233,12 +234,12 @@ export async function buildReport(userId: string, req: ReportRequest): Promise<B
   }
   if (req.kind === 'dashboard') return buildDashboardReport(userId, req);
   const [board] = await readableBoards(userId, { boardIds: [req.boardId], includeArchivedBoards: true });
-  if (!board) throw new ReportLimit('Kein Zugriff mehr auf dieses Board.');
+  if (!board) throw new ReportLimit(trK("Kein Zugriff mehr auf dieses Board."));
   const cards = await exportCards(userId, { boardId: board.id, scope: req.scope, filter: req.filter, cardIds: req.cardIds, includeArchived: req.includeArchived });
-  if (cards.length > 1000) throw new ReportLimit(`Zu viele Karten (${cards.length}). Bitte filtere auf höchstens 1000.`);
+  if (cards.length > 1000) throw new ReportLimit(trK("Zu viele Karten ({0}). Bitte filtere auf höchstens 1000.", cards.length));
   const brand = await brandOf(board.id, budget, req.branding);
-  const scopeText = `${EXPORT_SCOPE_TEXT[req.scope]}${req.scope === 'selected' ? '' : ''} · ${cards.length} ${cards.length === 1 ? 'Karte' : 'Karten'} · Archiv ${req.includeArchived ? 'eingeschlossen' : 'ausgeschlossen'}`;
-  const parts: string[] = [intro({ logo: brand.logo, title: board.title, lines: [`Boardbericht · ${scopeText}`, asOf, 'Erledigt heißt: Haken gesetzt.'] })];
+  const scopeText = trK("{0}{1} · {2} {3} · Archiv {4}", EXPORT_SCOPE_TEXT[req.scope], req.scope === 'selected' ? '' : '', cards.length, cards.length === 1 ? trK("Karte") : trK("Karten"), req.includeArchived ? 'eingeschlossen' : 'ausgeschlossen');
+  const parts: string[] = [intro({ logo: brand.logo, title: board.title, lines: [trK("Boardbericht · {0}", scopeText), asOf, trK("Erledigt heißt: Haken gesetzt.")] })];
   // 0.82: Felder mit Auswertung (Summe, Durchschnitt …)
   const aggregated = (await db.select().from(schema.customField).where(eq(schema.customField.boardId, board.id)))
     .filter((f) => !!f.config?.aggregate)
@@ -247,12 +248,12 @@ export async function buildReport(userId: string, req: ReportRequest): Promise<B
     const open = cards.filter((c) => !isDone(c) && !c.archivedAt);
     const n = (label: string, v: number) => `<div><b>${v}</b>${esc(label)}</div>`;
     parts.push(
-      `<section class="summary" aria-label="Zusammenfassung">${[
-        n('Offen', open.length),
-        n('Erledigt', cards.filter((c) => isDone(c)).length),
-        n('Überfällig', open.filter((c) => dueBucket(c, now) === 'overdue').length),
-        n('Blockiert', open.filter((c) => c.blocked).length),
-        ...(req.includeArchived ? [n('Archiviert', cards.filter((c) => c.archivedAt).length)] : []),
+      `<section class="summary" aria-label="${trK("Zusammenfassung")}">${[
+        n(trK("Offen"), open.length),
+        n(trK("Erledigt"), cards.filter((c) => isDone(c)).length),
+        n(trK("Überfällig"), open.filter((c) => dueBucket(c, now) === 'overdue').length),
+        n(trK("Blockiert"), open.filter((c) => c.blocked).length),
+        ...(req.includeArchived ? [n(trK("Archiviert"), cards.filter((c) => c.archivedAt).length)] : []),
         ...aggregated
           .map((f) => [f.name, formatAggregate(f, aggregate(f, cards.map((c) => c.custom[f.id])))] as const)
           .filter(([, v]) => !!v)
@@ -270,11 +271,11 @@ export async function buildReport(userId: string, req: ReportRequest): Promise<B
     req.groupBy === 'column'
       ? columns.map((col) => ({ title: col.title, color: col.color, cards: cards.filter((c) => c.columnId === col.id) })).filter((g) => g.cards.length)
       : [{ title: null, cards }];
-  if (!cards.length) parts.push('<p>Keine passenden Karten.</p>');
+  if (!cards.length) parts.push(`<p>${trK("Keine passenden Karten.")}</p>`);
   if (req.layout === 'table') {
     const max = req.landscape ? 11 : 7;
     const fields = req.fields.filter((f) => f !== 'board');
-    if (fields.length > max) throw new ReportLimit(`Zu viele Spalten für eine lesbare Tabelle (${fields.length}). Höchstens ${max}${req.landscape ? '' : ' im Hochformat – wähle Querformat, weniger Spalten oder Kartenblätter'}.`);
+    if (fields.length > max) throw new ReportLimit(trK("Zu viele Spalten für eine lesbare Tabelle ({0}). Höchstens {1}{2}.", fields.length, max, req.landscape ? '' : (" " + trK("im Hochformat – wähle Querformat, weniger Spalten oder Kartenblätter"))));
     for (const g of groups) {
       const t = await cardTable(board.id, g.cards, fields, { readable: true });
       if (g.title !== null) parts.push(`<h2${groupStyle(printColors(g.color, brand.accent))}>${esc(g.title)} <span class="meta">(${g.cards.length})</span></h2>`);
@@ -283,7 +284,7 @@ export async function buildReport(userId: string, req: ReportRequest): Promise<B
         const f = aggregated.find((x) => `f:${x.id}` === k);
         return f ? (formatAggregate(f, aggregate(f, g.cards.map((c) => c.custom[f.id]))) ?? '') : '';
       });
-      if (foot.some(Boolean) && !foot[0]) foot[0] = 'Auswertung';
+      if (foot.some(Boolean) && !foot[0]) foot[0] = trK("Auswertung");
       const tfoot = foot.some((x, i) => x && (i > 0 || x !== 'Auswertung')) ? `<tfoot><tr>${foot.map((v) => `<td><b>${esc(v)}</b></td>`).join('')}</tr></tfoot>` : '';
       parts.push(`<table><thead><tr>${t.header.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>${tfoot}</table>`);
     }
@@ -301,20 +302,20 @@ export async function buildReport(userId: string, req: ReportRequest): Promise<B
       const chunk = cols.slice(g, g + per);
       const rows = Math.max(...chunk.map((c) => c.cards.length));
       const cell = (c?: CardSummary) =>
-        c ? `<td><b>${esc(c.title)}</b>${c.dueAt ? `<br><span class="meta">Frist ${esc(dateOrStamp(c.dueAt, c.dueHasTime))}</span>` : ''}${c.priority >= 3 ? `<br><span class="meta">${esc(PRIORITY_NAMES[c.priority])}</span>` : ''}${c.blocked ? '<br><span class="meta">blockiert</span>' : ''}${isDone(c) ? '<br><span class="meta">erledigt</span>' : ''}</td>` : '<td></td>';
+        c ? `<td><b>${esc(c.title)}</b>${c.dueAt ? `<br><span class="meta">${trK("Frist")} ${esc(dateOrStamp(c.dueAt, c.dueHasTime))}</span>` : ''}${c.priority >= 3 ? `<br><span class="meta">${esc(PRIORITY_NAMES[c.priority])}</span>` : ''}${c.blocked ? `<br><span class="meta">${trK("blockiert")}</span>` : ''}${isDone(c) ? `<br><span class="meta">${trK("erledigt")}</span>` : ''}</td>` : '<td></td>';
       parts.push(
-        `<section class="kanban" style="break-before: page" aria-label="Kanban-Ansicht, Spalten ${g + 1} bis ${g + chunk.length} von ${cols.length}"><h2>Kanban-Ansicht <span class="meta">(Spalten ${g + 1}–${g + chunk.length} von ${cols.length})</span></h2><table style="table-layout: fixed"><thead><tr>${chunk.map((c) => `<th scope="col"${headStyle(printColors(c.color, brand.accent))}>${esc(c.title)} (${c.cards.length})</th>`).join('')}</tr></thead><tbody>${Array.from({ length: rows }, (_, r) => `<tr>${chunk.map((c) => cell(c.cards[r])).join('')}</tr>`).join('')}</tbody></table></section>`,
+        `<section class="kanban" style="break-before: page" aria-label="${trK("Kanban-Ansicht")}, ${trK("Spalten")} ${g + 1} ${trK("bis")} ${g + chunk.length} ${trK("von")} ${cols.length}"><h2>${trK("Kanban-Ansicht")} <span class="meta">(${trK("Spalten")} ${g + 1}–${g + chunk.length} ${trK("von")} ${cols.length})</span></h2><table style="table-layout: fixed"><thead><tr>${chunk.map((c) => `<th scope="col"${headStyle(printColors(c.color, brand.accent))}>${esc(c.title)} (${c.cards.length})</th>`).join('')}</tr></thead><tbody>${Array.from({ length: rows }, (_, r) => `<tr>${chunk.map((c) => cell(c.cards[r])).join('')}</tr>`).join('')}</tbody></table></section>`,
       );
     }
   }
-  parts.push(`<p class="note">${esc(own)} Felder: ${esc(req.layout === 'table' ? req.fields.map((f) => CARD_EXPORT_FIELDS.find(([k]) => k === f)?.[1] ?? 'eigenes Feld').join(', ') : 'Kartenblätter')}.</p>`);
+  parts.push(`<p class="note">${esc(own)} Felder: ${esc(req.layout === 'table' ? req.fields.map((f) => CARD_EXPORT_FIELDS.find(([k]) => k === f)?.[1] ?? trK("eigenes Feld")).join(', ') : trK("Kartenblätter"))}.</p>`);
   return {
     html: page({ title: board.title, accent: brand.accent, landscape: req.landscape, body: parts.join(''), compact: req.compact }),
     compact: req.compact,
     title: board.title,
-    fileName: `Bericht_${fileSafe(board.title)}.pdf`,
+    fileName: trK("Bericht_{0}.pdf", fileSafe(board.title)),
     landscape: req.landscape,
-    header: headerFooter(`${board.title} · Boardbericht`, asOf, req.compact),
+    header: headerFooter(trK("{0} · Boardbericht", board.title), asOf, req.compact),
     sources: { boardIds: [board.id], cardIds: cards.map((c) => c.id) },
   };
 }

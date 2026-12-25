@@ -1,3 +1,5 @@
+import { switchLanguage } from '../src/language';
+import { trK } from '../src/locale';
 import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,11 +21,12 @@ export default function Welcome() {
             KaBa
           </Text>
           <Text style={{ color: t.inkSoft, fontSize: 17, lineHeight: 24 }}>
-            Verbinde die App mit dem KaBa-Server deines Teams. Die Adresse bekommst du von der Person, die KaBa bei euch betreibt – zum Beispiel kanban.firma.de.
+            {trK("Verbinde die App mit dem KaBa-Server deines Teams. Die Adresse bekommst du von der Person, die KaBa bei euch betreibt – zum Beispiel kanban.firma.de.")}
           </Text>
-          <Text style={{ color: t.inkSoft, fontSize: 15, lineHeight: 21 }}>Deine Daten bleiben auf diesem Server. Du kannst mehrere Server verbinden und jederzeit wechseln.</Text>
+          <Text style={{ color: t.inkSoft, fontSize: 15, lineHeight: 21 }}>{trK("Deine Daten bleiben auf diesem Server. Du kannst mehrere Server verbinden und jederzeit wechseln.")}</Text>
         </View>
-        <Button t={t} title="Server hinzufügen" onPress={() => router.push('/verbindung-neu')} />
+        <Button t={t} title={trK("Server hinzufügen")} onPress={() => router.push('/verbindung-neu')} />
+        <Button kind="secondary" t={t} title="Deutsch / English" onPress={() => void switchLanguage()} />
       </ScrollView>
     </SafeAreaView>
   );

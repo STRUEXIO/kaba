@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useSyncExternalStore } from 'react';
 import type { CardSummary, UpdateCardInput } from '@kaba/shared';
 import { idbDelete, idbEntries, idbPut } from './offlineStore';
@@ -21,6 +22,12 @@ interface Base {
   createdAt: number;
   status: 'pending' | 'conflict' | 'failed';
   message?: string;
+  blockedByPrevious?: boolean;
+}
+
+// Old queues only stored a localized message. New records carry a stable flag.
+export function blockedByPrevious(op: Base) {
+  return op.blockedByPrevious ?? /^(Eine frühere Änderung|An earlier change)/.test(op.message ?? '');
 }
 export type OutboxOp =
   | (Base & { kind: 'planning'; method: 'PUT' | 'DELETE'; url: string; body: { opId: string; [key: string]: unknown } })
@@ -143,7 +150,7 @@ export class Outbox {
         continue;
       }
       if (blockedCards.has(op.cardId)) {
-        await this.update(op, { status: 'conflict', message: 'Eine frühere Änderung an dieser Karte wurde nicht übernommen.' });
+        await this.update(op, { status: 'conflict', blockedByPrevious: true, message: trK("Eine frühere Änderung an dieser Karte wurde nicht übernommen.") });
         continue;
       }
       const expected = op.kind === 'update' ? op.baseVersion : undefined;
@@ -185,7 +192,7 @@ export class Outbox {
     }
     await this.update(op, patch);
     // Spätere, nur wegen dieser Änderung zurückgehaltene Änderungen derselben Karte wieder freigeben
-    for (const o of this.ops) if (o !== op && o.cardId === op.cardId && o.status === 'conflict' && o.message?.startsWith('Eine frühere')) await this.update(o, { status: 'pending', message: undefined, ...(o.kind === 'update' ? { chained: true } : {}) });
+    for (const o of this.ops) if (o !== op && o.cardId === op.cardId && o.status === 'conflict' && blockedByPrevious(o)) await this.update(o, { status: 'pending', blockedByPrevious: false, message: undefined, ...(o.kind === 'update' ? { chained: true } : {}) });
     await this.flush();
   }
 }
@@ -198,7 +205,7 @@ export const touchesVersioned = (p: object) => VERSIONED.some((f) => f in p);
 
 let instance: Outbox | null = null;
 export function outbox(): Outbox {
-  if (!instance) throw new Error('Outbox nicht eingerichtet');
+  if (!instance) throw new Error(trK("Outbox nicht eingerichtet"));
   return instance;
 }
 export function setupOutbox(send: Sender, onDone: (boardIds: string[]) => void) {

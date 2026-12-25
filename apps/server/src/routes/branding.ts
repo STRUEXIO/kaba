@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Erscheinungsbild: Einstellungen je Ebene, Medien-Upload und autorisierte Auslieferung (U01, T01–T05, S01).
  */
@@ -70,13 +71,13 @@ export const branding = new Hono<AppEnv>()
   .get('/branding/instance', async (c) => {
     const user = c.get('user');
     const [u] = await db.select({ isAdmin: schema.user.isAdmin }).from(schema.user).where(eq(schema.user.id, user.id));
-    if (!u?.isAdmin) throw new HTTPException(403, { message: 'Nur für die Administration.' });
+    if (!u?.isAdmin) throw new HTTPException(403, { message: trK("Nur für die Administration.") });
     return c.json(await editState({ scope: 'instance' }, true));
   })
   .put('/branding/instance', zValidator('json', saveBrandingSchema), async (c) => {
     const user = c.get('user');
     const [u] = await db.select({ isAdmin: schema.user.isAdmin }).from(schema.user).where(eq(schema.user.id, user.id));
-    if (!u?.isAdmin) throw new HTTPException(403, { message: 'Nur für die Administration.' });
+    if (!u?.isAdmin) throw new HTTPException(403, { message: trK("Nur für die Administration.") });
     const { values, version } = c.req.valid('json');
     await saveConfig({ scope: 'instance' }, values as BrandingValues, version, user.id);
     return c.json(await editState({ scope: 'instance' }, true));
@@ -132,15 +133,15 @@ export const branding = new Hono<AppEnv>()
     const user = c.get('user');
     const body = await c.req.parseBody();
     const file = body.file;
-    if (!(file instanceof File)) throw new HTTPException(400, { message: 'Datei fehlt' });
+    if (!(file instanceof File)) throw new HTTPException(400, { message: trK("Datei fehlt") });
     const kind = body.kind === 'background' ? 'background' : body.kind === 'logo' ? 'logo' : null;
-    if (!kind) throw new HTTPException(400, { message: 'Unbekannte Bildart' });
+    if (!kind) throw new HTTPException(400, { message: trK("Unbekannte Bildart") });
     const scope = String(body.scope ?? '');
     const scopeId = typeof body.scopeId === 'string' ? body.scopeId : '';
     let t: BrandTarget;
     if (scope === 'instance') {
       const [u] = await db.select({ isAdmin: schema.user.isAdmin }).from(schema.user).where(eq(schema.user.id, user.id));
-      if (!u?.isAdmin) throw new HTTPException(403, { message: 'Nur für die Administration.' });
+      if (!u?.isAdmin) throw new HTTPException(403, { message: trK("Nur für die Administration.") });
       t = { scope: 'instance' };
     } else if (scope === 'team') {
       await assertTeam(uuid.parse(scopeId), user.id, 'admin');
@@ -148,7 +149,7 @@ export const branding = new Hono<AppEnv>()
     } else if (scope === 'board') {
       await assertBoard(uuid.parse(scopeId), user.id, 'owner');
       t = { scope: 'board', boardId: scopeId };
-    } else throw new HTTPException(400, { message: 'Unbekannte Ebene' });
+    } else throw new HTTPException(400, { message: trK("Unbekannte Ebene") });
     const a = await storeBrandAsset(t, kind, file, user.id);
     const ctx: AssetCtx = t.scope === 'team' ? { team: t.teamId } : t.scope === 'board' ? { board: t.boardId } : null;
     const variant = kind === 'logo' ? (a.variants.h128 ? 'h128' : Object.keys(a.variants)[0]!) : (a.variants.w960 ? 'w960' : Object.keys(a.variants)[0]!);

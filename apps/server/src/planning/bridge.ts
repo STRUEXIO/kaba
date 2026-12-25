@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
@@ -56,7 +57,7 @@ export async function plannerMutation<T>(
       if (prev?.hash !== hash)
         planningFail(
           'op_conflict',
-          'Diese Änderung wurde bereits mit anderen Daten übertragen.',
+          trK("Diese Änderung wurde bereits mit anderen Daten übertragen."),
           409,
         );
       return prev!.result as T;

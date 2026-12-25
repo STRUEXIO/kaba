@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Clock, X } from 'lucide-react';
 import { DATE_RANGE_TEXT, parseTimeInput, plausibleDate } from '@kaba/shared';
@@ -72,7 +73,7 @@ export function DateTimeField({
     if (!t.trim()) return; // leer gelassen: noch nichts übernehmen
     const parsed = parseTimeInput(t);
     if (!parsed) {
-      setError('Uhrzeit bitte als hh:mm im 24-Stunden-Format eingeben, z. B. 09:30 oder 00:00.');
+      setError(trK("Uhrzeit bitte als hh:mm im 24-Stunden-Format eingeben, z. B. 09:30 oder 00:00."));
       return;
     }
     setT(parsed);
@@ -92,7 +93,7 @@ export function DateTimeField({
         <input
           id={dateId}
           type="date"
-          aria-label={`${label}: Datum`}
+          aria-label={trK("{0}: Datum", label)}
           aria-invalid={!!shownError || undefined}
           aria-describedby={shownError ? errId : undefined}
           className={cx(inputCls, 'min-w-0 flex-[1_1_9rem]', shownError ? 'border-rose-400' : 'border-[var(--line)]')}
@@ -123,7 +124,7 @@ export function DateTimeField({
             }}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-accent-fg hover:bg-accent-soft sm:min-h-9"
           >
-            <Clock size={15} aria-hidden /> Uhrzeit hinzufügen
+            <Clock size={15} aria-hidden /> {trK("Uhrzeit hinzufügen")}
             <span className="text-xs font-normal text-[var(--ink-soft)]">(optional)</span>
           </button>
         )}
@@ -136,7 +137,7 @@ export function DateTimeField({
               autoComplete="off"
               placeholder="hh:mm"
               maxLength={8}
-              aria-label={`${label}: Uhrzeit`}
+              aria-label={trK("{0}: Uhrzeit", label)}
               aria-invalid={!!shownError || undefined}
               aria-describedby={shownError ? `${errId} ${hintId}` : hintId}
               className={cx(inputCls, 'w-[5.5rem] text-center tabular-nums', shownError ? 'border-rose-400' : 'border-[var(--line)]')}
@@ -152,7 +153,7 @@ export function DateTimeField({
               }}
             />
             <span id={hintId} className="sr-only">
-              24-Stunden-Format, zum Beispiel 09:30
+              {trK("24-Stunden-Format, zum Beispiel 09:30")}
             </span>
             {!disabled && (
               <button
@@ -164,8 +165,8 @@ export function DateTimeField({
                   else setError(null);
                   requestAnimationFrame(() => addRef.current?.focus());
                 }}
-                aria-label={`${label}: Uhrzeit entfernen`}
-                title="Uhrzeit entfernen"
+                aria-label={trK("{0}: Uhrzeit entfernen", label)}
+                title={trK("Uhrzeit entfernen")}
                 className="inline-flex size-11 items-center justify-center rounded-lg text-[var(--ink-soft)] hover:bg-black/5 hover:text-[var(--ink)] sm:size-9 dark:hover:bg-white/10"
               >
                 <X size={16} aria-hidden />

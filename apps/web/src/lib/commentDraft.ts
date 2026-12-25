@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useSyncExternalStore } from 'react';
 import { isEmptyCommentBody, type Attachment } from '@kaba/shared';
 import { api, newOpId } from './api';
@@ -33,7 +34,7 @@ function parse(raw: string | undefined): CommentDraft {
     if (d && typeof d === 'object' && typeof d.html === 'string') {
       // Nach dem Neuladen gibt es laufende Uploads nicht mehr – als fehlgeschlagen zeigen
       const files = (Array.isArray(d.files) ? d.files : []).map((f) =>
-        f.status === 'uploading' && !live.has(f.key) ? { ...f, status: 'failed' as const, error: 'Upload unterbrochen – bitte Datei erneut hinzufügen' } : f,
+        f.status === 'uploading' && !live.has(f.key) ? { ...f, status: 'failed' as const, error: trK("Upload unterbrochen – bitte Datei erneut hinzufügen") } : f,
       );
       return { html: d.html, files, clientId: d.clientId || newOpId() };
     }
@@ -126,7 +127,7 @@ function start(cardId: string, key: string) {
     emit();
     patchFile(cardId, key, { status: 'failed', error: msg });
   };
-  xhr.onerror = () => fail('Keine Verbindung');
+  xhr.onerror = () => fail(trK("Keine Verbindung"));
   xhr.onabort = () => {
     progress.delete(key);
     emit();
@@ -139,7 +140,7 @@ function start(cardId: string, key: string) {
       /* kein JSON */
     }
     if (xhr.status !== 201) {
-      const m = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : `Fehler ${xhr.status}`;
+      const m = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : trK("Fehler {0}", xhr.status);
       return fail(m);
     }
     entry.xhr = null;

@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * 0.69: Gesetzliche Feiertage in Deutschland (bundesweit und je Bundesland) und Werktagsrechnung.
  * Berechnet, nicht gespeichert: feste Tage, Ostern (gregorianisch) und davon abhängige Tage, Buß- und Bettag.
@@ -6,23 +7,23 @@
  */
 
 export const HOLIDAY_REGIONS = [
-  ['DE', 'Bundesweit (nur gemeinsame Feiertage)'],
+  ['DE', trK("Bundesweit (nur gemeinsame Feiertage)")],
   ['DE-BW', 'Baden-Württemberg'],
-  ['DE-BY', 'Bayern'],
+  ['DE-BY', trK("Bayern")],
   ['DE-BE', 'Berlin'],
   ['DE-BB', 'Brandenburg'],
   ['DE-HB', 'Bremen'],
   ['DE-HH', 'Hamburg'],
   ['DE-HE', 'Hessen'],
-  ['DE-MV', 'Mecklenburg-Vorpommern'],
-  ['DE-NI', 'Niedersachsen'],
-  ['DE-NW', 'Nordrhein-Westfalen'],
-  ['DE-RP', 'Rheinland-Pfalz'],
+  ['DE-MV', trK("Mecklenburg-Vorpommern")],
+  ['DE-NI', trK("Niedersachsen")],
+  ['DE-NW', trK("Nordrhein-Westfalen")],
+  ['DE-RP', trK("Rheinland-Pfalz")],
   ['DE-SL', 'Saarland'],
   ['DE-SN', 'Sachsen'],
-  ['DE-ST', 'Sachsen-Anhalt'],
+  ['DE-ST', trK("Sachsen-Anhalt")],
   ['DE-SH', 'Schleswig-Holstein'],
-  ['DE-TH', 'Thüringen'],
+  ['DE-TH', trK("Thüringen")],
 ] as const;
 export type HolidayRegion = (typeof HOLIDAY_REGIONS)[number][0];
 export const HOLIDAY_REGION_NAME = Object.fromEntries(HOLIDAY_REGIONS) as Record<HolidayRegion, string>;
@@ -57,25 +58,25 @@ const plus = (date: string, n: number) => {
 type Rule = { name: string; date: (y: number) => string; regions: 'all' | string[]; from?: number };
 
 const RULES: Rule[] = [
-  { name: 'Neujahr', date: (y) => ymd(y, 1, 1), regions: 'all' },
-  { name: 'Heilige Drei Könige', date: (y) => ymd(y, 1, 6), regions: ['BW', 'BY', 'ST'] },
-  { name: 'Internationaler Frauentag', date: (y) => ymd(y, 3, 8), regions: ['BE'], from: 2019 },
-  { name: 'Internationaler Frauentag', date: (y) => ymd(y, 3, 8), regions: ['MV'], from: 2023 },
-  { name: 'Karfreitag', date: (y) => plus(easterSunday(y), -2), regions: 'all' },
-  { name: 'Ostersonntag', date: (y) => easterSunday(y), regions: ['BB'] },
-  { name: 'Ostermontag', date: (y) => plus(easterSunday(y), 1), regions: 'all' },
-  { name: 'Tag der Arbeit', date: (y) => ymd(y, 5, 1), regions: 'all' },
-  { name: 'Christi Himmelfahrt', date: (y) => plus(easterSunday(y), 39), regions: 'all' },
-  { name: 'Pfingstsonntag', date: (y) => plus(easterSunday(y), 49), regions: ['BB'] },
-  { name: 'Pfingstmontag', date: (y) => plus(easterSunday(y), 50), regions: 'all' },
-  { name: 'Fronleichnam', date: (y) => plus(easterSunday(y), 60), regions: ['BW', 'BY', 'HE', 'NW', 'RP', 'SL'] },
-  { name: 'Mariä Himmelfahrt', date: (y) => ymd(y, 8, 15), regions: ['SL'] },
-  { name: 'Weltkindertag', date: (y) => ymd(y, 9, 20), regions: ['TH'], from: 2019 },
-  { name: 'Tag der Deutschen Einheit', date: (y) => ymd(y, 10, 3), regions: 'all' },
-  { name: 'Reformationstag', date: (y) => ymd(y, 10, 31), regions: ['BB', 'HB', 'HH', 'MV', 'NI', 'SN', 'ST', 'SH', 'TH'] },
-  { name: 'Allerheiligen', date: (y) => ymd(y, 11, 1), regions: ['BW', 'BY', 'NW', 'RP', 'SL'] },
+  { name: trK("Neujahr"), date: (y) => ymd(y, 1, 1), regions: 'all' },
+  { name: trK("Heilige Drei Könige"), date: (y) => ymd(y, 1, 6), regions: ['BW', 'BY', 'ST'] },
+  { name: trK("Internationaler Frauentag"), date: (y) => ymd(y, 3, 8), regions: ['BE'], from: 2019 },
+  { name: trK("Internationaler Frauentag"), date: (y) => ymd(y, 3, 8), regions: ['MV'], from: 2023 },
+  { name: trK("Karfreitag"), date: (y) => plus(easterSunday(y), -2), regions: 'all' },
+  { name: trK("Ostersonntag"), date: (y) => easterSunday(y), regions: ['BB'] },
+  { name: trK("Ostermontag"), date: (y) => plus(easterSunday(y), 1), regions: 'all' },
+  { name: trK("Tag der Arbeit"), date: (y) => ymd(y, 5, 1), regions: 'all' },
+  { name: trK("Christi Himmelfahrt"), date: (y) => plus(easterSunday(y), 39), regions: 'all' },
+  { name: trK("Pfingstsonntag"), date: (y) => plus(easterSunday(y), 49), regions: ['BB'] },
+  { name: trK("Pfingstmontag"), date: (y) => plus(easterSunday(y), 50), regions: 'all' },
+  { name: trK("Fronleichnam"), date: (y) => plus(easterSunday(y), 60), regions: ['BW', 'BY', 'HE', 'NW', 'RP', 'SL'] },
+  { name: trK("Mariä Himmelfahrt"), date: (y) => ymd(y, 8, 15), regions: ['SL'] },
+  { name: trK("Weltkindertag"), date: (y) => ymd(y, 9, 20), regions: ['TH'], from: 2019 },
+  { name: trK("Tag der Deutschen Einheit"), date: (y) => ymd(y, 10, 3), regions: 'all' },
+  { name: trK("Reformationstag"), date: (y) => ymd(y, 10, 31), regions: ['BB', 'HB', 'HH', 'MV', 'NI', 'SN', 'ST', 'SH', 'TH'] },
+  { name: trK("Allerheiligen"), date: (y) => ymd(y, 11, 1), regions: ['BW', 'BY', 'NW', 'RP', 'SL'] },
   {
-    name: 'Buß- und Bettag',
+    name: trK("Buß- und Bettag"),
     // Mittwoch vor dem 23. November
     date: (y) => {
       const nov23 = new Date(Date.UTC(y, 10, 23));
@@ -84,8 +85,8 @@ const RULES: Rule[] = [
     },
     regions: ['SN'],
   },
-  { name: '1. Weihnachtstag', date: (y) => ymd(y, 12, 25), regions: 'all' },
-  { name: '2. Weihnachtstag', date: (y) => ymd(y, 12, 26), regions: 'all' },
+  { name: trK("1. Weihnachtstag"), date: (y) => ymd(y, 12, 25), regions: 'all' },
+  { name: trK("2. Weihnachtstag"), date: (y) => ymd(y, 12, 26), regions: 'all' },
 ];
 
 const cache = new Map<string, Map<string, string>>();
@@ -129,8 +130,8 @@ const weekday = (date: string) => {
 export function nonWorkingReason(date: string, rule: WorkdayRule): string | null {
   if (rule.weekends) {
     const wd = weekday(date);
-    if (wd === 6) return 'Samstag';
-    if (wd === 0) return 'Sonntag';
+    if (wd === 6) return trK("Samstag");
+    if (wd === 0) return trK("Sonntag");
   }
   return holidayName(date, rule.holidays);
 }

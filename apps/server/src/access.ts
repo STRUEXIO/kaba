@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { and, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { createMiddleware } from 'hono/factory';
@@ -17,10 +18,10 @@ async function userFromToken(header: string | undefined, method: string): Promis
     .from(schema.apiToken)
     .innerJoin(schema.user, eq(schema.user.id, schema.apiToken.userId))
     .where(eq(schema.apiToken.tokenHash, sha256(m[1]!)));
-  if (!row) throw new HTTPException(401, { message: 'Ungültiger Token' });
-  if (row.token.expiresAt && row.token.expiresAt < new Date()) throw new HTTPException(401, { message: 'Token abgelaufen' });
+  if (!row) throw new HTTPException(401, { message: trK("Ungültiger Token") });
+  if (row.token.expiresAt && row.token.expiresAt < new Date()) throw new HTTPException(401, { message: trK("Token abgelaufen") });
   if (row.token.scope === 'read' && method !== 'GET' && method !== 'HEAD') {
-    throw new HTTPException(403, { message: 'Dieser Token darf nur lesen.' });
+    throw new HTTPException(403, { message: trK("Dieser Token darf nur lesen.") });
   }
   // Höchstens einmal pro Minute schreiben
   if (!row.token.lastUsedAt || Date.now() - row.token.lastUsedAt.getTime() > 60_000) {
@@ -38,7 +39,7 @@ export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
     return;
   }
   const session = await auth.api.getSession({ headers: c.req.raw.headers });
-  if (!session) throw new HTTPException(401, { message: 'Nicht angemeldet' });
+  if (!session) throw new HTTPException(401, { message: trK("Nicht angemeldet") });
   c.set('user', {
     id: session.user.id,
     name: session.user.name,
@@ -51,14 +52,14 @@ export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
 
 /** Nur mit eigenem Konto: Gäste dürfen z. B. keine Boards anlegen */
 export const noGuests = createMiddleware<AppEnv>(async (c, next) => {
-  if (c.get('user')?.isGuest) throw new HTTPException(403, { message: 'Als Gast ist das nicht möglich. Melde dich mit einem eigenen Konto an.' });
+  if (c.get('user')?.isGuest) throw new HTTPException(403, { message: trK("Als Gast ist das nicht möglich. Melde dich mit einem eigenen Konto an.") });
   await next();
 });
 
 /** Für Token- und Sicherheitsverwaltung: nur mit echter Anmeldung, nicht per API-Token */
 export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
-  if (c.get('user')?.isGuest) throw new HTTPException(403, { message: 'Als Gast ist das nicht möglich.' });
-  if (c.get('viaToken')) throw new HTTPException(403, { message: 'Nur mit Anmeldung im Browser möglich, nicht per API-Token.' });
+  if (c.get('user')?.isGuest) throw new HTTPException(403, { message: trK("Als Gast ist das nicht möglich.") });
+  if (c.get('viaToken')) throw new HTTPException(403, { message: trK("Nur mit Anmeldung im Browser möglich, nicht per API-Token.") });
   await next();
 });
 
@@ -77,14 +78,14 @@ export async function boardRole(boardId: string, userId: string): Promise<Role |
 /** Wirft 404 (nicht 403), damit fremde Boards nicht erratbar sind */
 export async function assertBoard(boardId: string, userId: string, min: Role): Promise<Role> {
   const role = await boardRole(boardId, userId);
-  if (!role) throw new HTTPException(404, { message: 'Board nicht gefunden' });
-  if (!roleAtLeast(role, min)) throw new HTTPException(403, { message: 'Dafür fehlen dir die Rechte' });
+  if (!role) throw new HTTPException(404, { message: trK("Board nicht gefunden") });
+  if (!roleAtLeast(role, min)) throw new HTTPException(403, { message: trK("Dafür fehlen dir die Rechte") });
   return role;
 }
 
 export async function cardBoard(cardId: string): Promise<typeof schema.card.$inferSelect> {
   const [row] = await db.select().from(schema.card).where(eq(schema.card.id, cardId));
-  if (!row) throw new HTTPException(404, { message: 'Karte nicht gefunden' });
+  if (!row) throw new HTTPException(404, { message: trK("Karte nicht gefunden") });
   return row;
 }
 
@@ -99,7 +100,7 @@ export async function assertCard(cardId: string, userId: string, min: Role) {
 /** 0.81: Karte in schreibgeschützter Spalte? Dann 403 mit Spaltennamen */
 export async function assertNotLocked(columnId: string): Promise<void> {
   const [col] = await db.select({ locked: schema.column.locked, title: schema.column.title }).from(schema.column).where(eq(schema.column.id, columnId));
-  if (col?.locked) throw new HTTPException(403, { message: `Die Karte liegt in „${col.title}“ und ist schreibgeschützt – nur Besitzer*innen des Boards können sie ändern.` });
+  if (col?.locked) throw new HTTPException(403, { message: trK("Die Karte liegt in „{0}“ und ist schreibgeschützt – nur Besitzer*innen des Boards können sie ändern.", col.title) });
 }
 
 export function isUuid(s: string): boolean {
@@ -107,6 +108,6 @@ export function isUuid(s: string): boolean {
 }
 
 export function uuidParam(s: string | undefined): string {
-  if (!s || !isUuid(s)) throw new HTTPException(404, { message: 'Nicht gefunden' });
+  if (!s || !isUuid(s)) throw new HTTPException(404, { message: trK("Nicht gefunden") });
   return s;
 }

@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pause, Play, Plus, Trash2 } from 'lucide-react';
@@ -77,30 +78,30 @@ export function TimeSection({
       {/* ---------- Zeit ---------- */}
       {part !== 'recurrence' && (
       <div className="flex flex-col gap-2">
-        {!part && <span className="text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">Zeit</span>}
+        {!part && <span className="text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">{trK("Zeit")}</span>}
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="text-xs text-[var(--ink-soft)]">Schätzung (Stunden)</span>
+            <span className="text-xs text-[var(--ink-soft)]">{trK("Schätzung (Stunden)")}</span>
             <input
               className={cx(input, 'w-28')}
               inputMode="decimal"
-              placeholder="z. B. 1,5"
+              placeholder={trK("z. B. 1,5")}
               value={estimate}
               disabled={!canEdit}
               onChange={(e) => setEstimate(e.target.value)}
               onBlur={() => {
                 const h = Number(estimate.replace(',', '.'));
                 const m = estimate.trim() ? Math.round(h * 60) : null;
-                if (estimate.trim() && !Number.isFinite(h)) return toast.error('Bitte eine Zahl eingeben, z. B. 1,5');
+                if (estimate.trim() && !Number.isFinite(h)) return toast.error(trK("Bitte eine Zahl eingeben, z. B. 1,5"));
                 if (m !== card.estimateMinutes) update.mutate({ id: card.id, patch: { estimateMinutes: m } });
               }}
             />
           </label>
           <div className="flex flex-col gap-1">
-            <span className="text-xs text-[var(--ink-soft)]">Erfasst</span>
+            <span className="text-xs text-[var(--ink-soft)]">{trK("Erfasst")}</span>
             <span className={cx('min-h-10 text-sm leading-10 font-medium tabular-nums', over && 'text-rose-600')}>
               {formatMinutes(card.spentMinutes + (runningHere ? 0 : 0))}
-              {card.estimateMinutes ? ` von ${formatMinutes(card.estimateMinutes)}` : ''}
+              {card.estimateMinutes ? trK(" von {0}", formatMinutes(card.estimateMinutes)) : ''}
             </span>
           </div>
           {canEdit && (
@@ -113,7 +114,7 @@ export function TimeSection({
                     refresh();
                   }}
                 >
-                  <Pause size={16} /> Stopp ({formatMinutes(elapsed)})
+                  <Pause size={16} /> {trK("Stopp (")}{formatMinutes(elapsed)})
                 </Button>
               ) : (
                 <Button
@@ -121,18 +122,18 @@ export function TimeSection({
                     try {
                       const r = await api.post<RunningTimer>(`/api/cards/${card.id}/timer`);
                       qc.setQueryData(['timer'], r);
-                      if (running && running.cardId !== card.id) toast.info(`Timer bei „${running.cardTitle}“ wurde beendet.`);
+                      if (running && running.cardId !== card.id) toast.info(trK("Timer bei „{0}“ wurde beendet.", running.cardTitle));
                       refresh();
                     } catch (err) {
                       toast.error((err as Error).message);
                     }
                   }}
                 >
-                  <Play size={16} /> Timer starten
+                  <Play size={16} /> {trK("Timer starten")}
                 </Button>
               )}
               <Button onClick={() => setManual((m) => !m)} aria-expanded={manual}>
-                <Plus size={16} /> Zeit nachtragen
+                <Plus size={16} /> {trK("Zeit nachtragen")}
               </Button>
             </div>
           )}
@@ -158,7 +159,7 @@ export function TimeSection({
                 const n = Number(raw);
                 minutes = raw.includes('.') || n <= 12 ? Math.round(n * 60) : Math.round(n);
               }
-              if (!Number.isFinite(minutes) || minutes < 1) return toast.error('Bitte Dauer angeben, z. B. 1:30, 1,5 oder 90');
+              if (!Number.isFinite(minutes) || minutes < 1) return toast.error(trK("Bitte Dauer angeben, z. B. 1:30, 1,5 oder 90"));
               try {
                 await api.post(`/api/cards/${card.id}/time`, { minutes, note: note.trim() || null });
                 setMins('');
@@ -171,15 +172,15 @@ export function TimeSection({
             }}
           >
             <label className="flex flex-col gap-1 text-xs">
-              Dauer
+              {trK("Dauer")}
               <input className={cx(input, 'w-28')} autoFocus placeholder="1:30" value={mins} onChange={(e) => setMins(e.target.value)} />
             </label>
             <label className="flex min-w-40 flex-1 flex-col gap-1 text-xs">
-              Notiz (optional)
+              {trK("Notiz (optional)")}
               <input className={input} value={note} onChange={(e) => setNote(e.target.value)} />
             </label>
             <Button type="submit" variant="primary">
-              Eintragen
+              {trK("Eintragen")}
             </Button>
           </form>
         )}
@@ -188,15 +189,15 @@ export function TimeSection({
           <ul className="flex flex-col divide-y divide-[var(--line)] text-sm">
             {entries.slice(0, 8).map((e) => (
               <li key={e.id} className="flex min-h-10 items-center gap-2">
-                <span className="w-24 shrink-0 text-xs text-[var(--ink-soft)]">{new Date(e.startedAt).toLocaleDateString('de-DE')}</span>
-                <span className="w-20 shrink-0 font-medium tabular-nums">{e.endedAt ? formatMinutes(e.minutes) : 'läuft …'}</span>
+                <span className="w-24 shrink-0 text-xs text-[var(--ink-soft)]">{new Date(e.startedAt).toLocaleDateString(uiRegion())}</span>
+                <span className="w-20 shrink-0 font-medium tabular-nums">{e.endedAt ? formatMinutes(e.minutes) : trK("läuft …")}</span>
                 <span className="min-w-0 flex-1 truncate text-[var(--ink-soft)]">
                   {members.get(e.userId)?.name}
                   {e.note ? ` · ${e.note}` : ''}
                 </span>
                 {canEdit && e.endedAt && (e.userId === me?.id || snapshot.board.role === 'owner') && (
                   <button
-                    aria-label="Eintrag löschen"
+                    aria-label={trK("Eintrag löschen")}
                     className="inline-flex size-9 items-center justify-center rounded-md text-[var(--ink-soft)] hover:text-rose-600"
                     onClick={async () => {
                       await api.del(`/api/time/${e.id}`);

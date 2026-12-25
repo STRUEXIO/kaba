@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Teams, Gruppen und Teameinladungen (Bericht „Teams, Gruppen, Berechtigungen“, Paket 1).
  *
@@ -95,7 +96,7 @@ async function assertTeamGroups(teamId: string, groupIds: string[]): Promise<voi
     .select({ id: schema.teamGroup.id })
     .from(schema.teamGroup)
     .where(and(eq(schema.teamGroup.teamId, teamId), inArray(schema.teamGroup.id, ids)));
-  if (rows.length !== ids.length) throw new HTTPException(400, { message: 'Mindestens eine Gruppe gehört nicht zu diesem Team.' });
+  if (rows.length !== ids.length) throw new HTTPException(400, { message: trK("Mindestens eine Gruppe gehört nicht zu diesem Team.") });
 }
 
 async function groupNames(q: Tx | typeof db, ids: string[]): Promise<string[]> {
@@ -113,15 +114,15 @@ async function sendTeamInvite(
   const inviteUrl = `${config.publicUrl}/team-einladung?token=${o.token}`;
   const mail = await renderMail({
     to: o.email,
-    subject: `${o.inviterName} lädt dich ins Team „${t?.name ?? ''}“ ein`,
-    heading: `Einladung ins Team „${t?.name ?? ''}“`,
+    subject: trK("{0} lädt dich ins Team „{1}“ ein", o.inviterName, t?.name ?? ''),
+    heading: trK("Einladung ins Team „{0}“", t?.name ?? ''),
     lines: [
-      `${o.inviterName} möchte dich als ${TEAM_ROLE_LABELS[o.role]} ins Team „${t?.name ?? ''}“ aufnehmen.`,
-      'Die Teammitgliedschaft allein öffnet noch keine Boards – die gibt dir jemand gezielt frei.',
-      `Der Link ist ${TEAM_INVITE_DAYS} Tage gültig.`,
+      trK("{0} möchte dich als {1} ins Team „{2}“ aufnehmen.", o.inviterName, TEAM_ROLE_LABELS[o.role], t?.name ?? ''),
+      trK("Die Teammitgliedschaft allein öffnet noch keine Boards – die gibt dir jemand gezielt frei."),
+      trK("Der Link ist {0} Tage gültig.", TEAM_INVITE_DAYS),
     ],
-    button: { label: o.accountExists ? 'Einladung annehmen' : 'Konto anlegen', url: inviteUrl },
-    footer: 'Wenn du niemanden mit diesem Namen kennst, kannst du diese E-Mail ignorieren.',
+    button: { label: o.accountExists ? trK("Einladung annehmen") : trK("Konto anlegen"), url: inviteUrl },
+    footer: trK("Wenn du niemanden mit diesem Namen kennst, kannst du diese E-Mail ignorieren."),
   });
   await enqueueMail(tx, mail);
   return inviteUrl;
@@ -129,7 +130,7 @@ async function sendTeamInvite(
 
 async function teamDto(teamId: string, userId: string): Promise<Team> {
   const [t] = await db.select().from(schema.team).where(eq(schema.team.id, teamId));
-  if (!t) throw new HTTPException(404, { message: 'Team nicht gefunden' });
+  if (!t) throw new HTTPException(404, { message: trK("Team nicht gefunden") });
   const role = await teamRole(db, teamId, userId);
   const [{ n } = { n: 0 }] = await db.select({ n: count() }).from(schema.teamMember).where(eq(schema.teamMember.teamId, teamId));
   return { id: t.id, name: t.name, description: t.description, myRole: role!, memberCount: n, createdAt: t.createdAt.toISOString() };
@@ -184,81 +185,81 @@ const list = (v: unknown) => (Array.isArray(v) ? (v as unknown[]).filter((x) => 
  * Boardnamen nur, wenn die betrachtende Person das Board sieht.
  */
 const PROTOCOL_TEXT: Record<string, (x: ProtocolCtx) => { text: string; details?: string[] }> = {
-  'team.create': () => ({ text: 'hat das Team angelegt' }),
-  'team.branding': () => ({ text: 'hat das Erscheinungsbild des Teams geändert' }),
+  'team.create': () => ({ text: trK("hat das Team angelegt") }),
+  'team.branding': () => ({ text: trK("hat das Erscheinungsbild des Teams geändert") }),
   'library.settings': ({ a }) => ({
-    text: a?.edit === 'members' ? 'hat erlaubt, dass alle Mitglieder die Team-Bibliothek ändern' : 'hat das Ändern der Team-Bibliothek auf Admins beschränkt',
+    text: a?.edit === 'members' ? trK("hat erlaubt, dass alle Mitglieder die Team-Bibliothek ändern") : trK("hat das Ändern der Team-Bibliothek auf Admins beschränkt"),
   }),
   'library.publish': ({ a }) => ({
-    text: `hat die Freigabe des Bibliotheksordners „${str(a?.name)}“ geändert`,
+    text: trK("hat die Freigabe des Bibliotheksordners „{0}“ geändert", str(a?.name)),
     details: [
-      a?.mode === 'all' ? 'Freigegeben für alle Boards des Teams' : a?.mode === 'boards' ? `Freigegeben für ${Number(a?.boards) === 1 ? '1 Board' : `${Number(a?.boards)} Boards`}` : 'Nur im Team',
+      a?.mode === 'all' ? trK("Freigegeben für alle Boards des Teams") : a?.mode === 'boards' ? trK("Freigegeben für {0}", Number(a?.boards) === 1 ? '1 Board' : trK("{0} Boards", Number(a?.boards))) : trK("Nur im Team"),
     ],
   }),
   'team.update': ({ a }) => ({
-    text: 'hat Name oder Beschreibung des Teams geändert',
-    details: [a?.name ? `Name: „${str(a.name)}“` : '', a && 'description' in a ? `Beschreibung: ${a.description ? `„${str(a.description)}“` : 'leer'}` : ''].filter(Boolean),
+    text: trK("hat Name oder Beschreibung des Teams geändert"),
+    details: [a?.name ? trK("Name: „{0}“", str(a.name)) : '', a && 'description' in a ? trK("Beschreibung: {0}", a.description ? `„${str(a.description)}“` : 'leer') : ''].filter(Boolean),
   }),
-  'member.add': ({ a, who }) => ({ text: `hat ${who} als ${teamRoleLabel(a?.role)} ${a?.direct ? 'direkt (ohne Einladung) ' : ''}ins Team aufgenommen` }),
-  'member.join': ({ a }) => ({ text: `ist dem Team als ${teamRoleLabel(a?.role)} beigetreten` }),
+  'member.add': ({ a, who }) => ({ text: trK("hat {0} als {1} {2}ins Team aufgenommen", who, teamRoleLabel(a?.role), a?.direct ? (trK("direkt (ohne Einladung)") + " ") : '') }),
+  'member.join': ({ a }) => ({ text: trK("ist dem Team als {0} beigetreten", teamRoleLabel(a?.role)) }),
   'member.invite': ({ a }) => ({
-    text: `hat ${str(a?.email)} als ${teamRoleLabel(a?.role)} eingeladen`,
-    details: list(a?.groups).length ? [`Gruppen nach dem Beitritt: ${list(a?.groups).join(', ')}`] : [],
+    text: trK("hat {0} als {1} eingeladen", str(a?.email), teamRoleLabel(a?.role)),
+    details: list(a?.groups).length ? [trK("Gruppen nach dem Beitritt: {0}", list(a?.groups).join(', '))] : [],
   }),
-  'member.invite.resend': ({ a }) => ({ text: `hat die Einladung an ${str(a?.email)} erneut gesendet` }),
-  'member.invite.revoke': ({ b }) => ({ text: `hat die Einladung an ${str(b?.email)} zurückgezogen` }),
-  'member.invite.decline': () => ({ text: 'hat die Einladung ins Team abgelehnt' }),
-  'member.role': ({ b, a, who }) => ({ text: `hat die Teamrolle von ${who} geändert`, details: [`${teamRoleLabel(b?.role)} → ${teamRoleLabel(a?.role)}`] }),
+  'member.invite.resend': ({ a }) => ({ text: trK("hat die Einladung an {0} erneut gesendet", str(a?.email)) }),
+  'member.invite.revoke': ({ b }) => ({ text: trK("hat die Einladung an {0} zurückgezogen", str(b?.email)) }),
+  'member.invite.decline': () => ({ text: trK("hat die Einladung ins Team abgelehnt") }),
+  'member.role': ({ b, a, who }) => ({ text: trK("hat die Teamrolle von {0} geändert", who), details: [`${teamRoleLabel(b?.role)} → ${teamRoleLabel(a?.role)}`] }),
   'member.remove': ({ b, a, who }) => ({
-    text: a?.blocked ? `hat ${who} aus dem Team entfernt und gesperrt` : `hat ${who} aus dem Team entfernt`,
-    details: b?.role ? [`Vorher: ${teamRoleLabel(b.role)}`] : [],
+    text: a?.blocked ? trK("hat {0} aus dem Team entfernt und gesperrt", who) : trK("hat {0} aus dem Team entfernt", who),
+    details: b?.role ? [trK("Vorher: {0}", teamRoleLabel(b.role))] : [],
   }),
-  'member.leave': ({ b }) => ({ text: 'hat das Team verlassen', details: b?.role ? [`Vorher: ${teamRoleLabel(b.role)}`] : [] }),
-  'member.unblock': ({ who }) => ({ text: `hat die Sperre für ${who} aufgehoben` }),
+  'member.leave': ({ b }) => ({ text: trK("hat das Team verlassen"), details: b?.role ? [trK("Vorher: {0}", teamRoleLabel(b.role))] : [] }),
+  'member.unblock': ({ who }) => ({ text: trK("hat die Sperre für {0} aufgehoben", who) }),
   'member.groups': ({ a, who }) => ({
-    text: `hat die Gruppen von ${who} geändert`,
-    details: [list(a?.added).length ? `Hinzugefügt: ${list(a?.added).join(', ')}` : '', list(a?.removed).length ? `Entfernt: ${list(a?.removed).join(', ')}` : ''].filter(Boolean),
+    text: trK("hat die Gruppen von {0} geändert", who),
+    details: [list(a?.added).length ? trK("Hinzugefügt: {0}", list(a?.added).join(', ')) : '', list(a?.removed).length ? trK("Entfernt: {0}", list(a?.removed).join(', ')) : ''].filter(Boolean),
   }),
   'member.emergency': ({ a, who }) => ({
-    text: `hat ${who} im Notfall gesperrt`,
+    text: trK("hat {0} im Notfall gesperrt", who),
     details: [
-      Number(a?.boards ?? 0) ? `${str(a?.boards)} Board(s) jetzt ohne aktiven Besitzer und schreibgeschützt` : '',
-      a?.reason ? `Grund: ${str(a.reason)}` : '',
+      Number(a?.boards ?? 0) ? trK("{0} Board(s) jetzt ohne aktiven Besitzer und schreibgeschützt", str(a?.boards)) : '',
+      a?.reason ? trK("Grund: {0}", str(a.reason)) : '',
     ].filter(Boolean),
   }),
-  'external.revoke': ({ a, who }) => ({ text: a?.blocked ? `hat ${who} den Teamzugriff entzogen und gesperrt` : `hat ${who} den Teamzugriff entzogen`, details: ['Externe Person'] }),
-  'group.create': ({ grp }) => ({ text: `hat die Gruppe „${grp}“ angelegt` }),
+  'external.revoke': ({ a, who }) => ({ text: a?.blocked ? trK("hat {0} den Teamzugriff entzogen und gesperrt", who) : trK("hat {0} den Teamzugriff entzogen", who), details: [trK("Externe Person")] }),
+  'group.create': ({ grp }) => ({ text: trK("hat die Gruppe „{0}“ angelegt", grp) }),
   'group.update': ({ b, a, grp }) =>
-    b?.name && a?.name && b.name !== a.name ? { text: `hat die Gruppe „${str(b.name)}“ in „${str(a.name)}“ umbenannt` } : { text: `hat die Gruppe „${grp}“ geändert` },
-  'group.delete': ({ grp }) => ({ text: `hat die Gruppe „${grp}“ gelöscht`, details: ['Mitgliedschaften und Boardfreigaben der Gruppe sind beendet'] }),
+    b?.name && a?.name && b.name !== a.name ? { text: trK("hat die Gruppe „{0}“ in „{1}“ umbenannt", str(b.name), str(a.name)) } : { text: trK("hat die Gruppe „{0}“ geändert", grp) },
+  'group.delete': ({ grp }) => ({ text: trK("hat die Gruppe „{0}“ gelöscht", grp), details: [trK("Mitgliedschaften und Boardfreigaben der Gruppe sind beendet")] }),
   'group.members': ({ b, a, grp, names }) => {
     const before = list(b?.members);
     const after = list(a?.members);
-    const added = after.filter((x) => !before.includes(x)).map((x) => names.get(x) ?? 'eine Person');
-    const removed = before.filter((x) => !after.includes(x)).map((x) => names.get(x) ?? 'eine Person');
+    const added = after.filter((x) => !before.includes(x)).map((x) => names.get(x) ?? trK("eine Person"));
+    const removed = before.filter((x) => !after.includes(x)).map((x) => names.get(x) ?? trK("eine Person"));
     return {
-      text: `hat die Mitglieder der Gruppe „${grp}“ geändert`,
-      details: [added.length ? `Hinzugefügt: ${added.join(', ')}` : '', removed.length ? `Entfernt: ${removed.join(', ')}` : ''].filter(Boolean),
+      text: trK("hat die Mitglieder der Gruppe „{0}“ geändert", grp),
+      details: [added.length ? trK("Hinzugefügt: {0}", added.join(', ')) : '', removed.length ? trK("Entfernt: {0}", removed.join(', ')) : ''].filter(Boolean),
     };
   },
-  'board.adopt': ({ board }) => ({ text: `hat ${board} ins Team übernommen` }),
-  'board.transfer': ({ boardGen, who }) => ({ text: `hat den Besitz ${boardGen} an ${who} übergeben` }),
-  'board.recover': ({ boardGen, who }) => ({ text: `hat ${who} als neuen Besitzer ${boardGen} bestimmt`, details: ['Wiederherstellung nach Notfallsperre'] }),
-  'grant.add': ({ a, board, grp }) => ({ text: `hat ${board} für die Gruppe „${grp}“ freigegeben`, details: [`Rolle: ${boardRoleLabel(a?.role)}`] }),
-  'grant.role': ({ b, a, boardDat, grp }) => ({ text: `hat die Rolle der Gruppe „${grp}“ auf ${boardDat} geändert`, details: [`${boardRoleLabel(b?.role)} → ${boardRoleLabel(a?.role)}`] }),
-  'grant.remove': ({ boardGen, grp }) => ({ text: `hat die Freigabe ${boardGen} für die Gruppe „${grp}“ entfernt` }),
+  'board.adopt': ({ board }) => ({ text: trK("hat {0} ins Team übernommen", board) }),
+  'board.transfer': ({ boardGen, who }) => ({ text: trK("hat den Besitz {0} an {1} übergeben", boardGen, who) }),
+  'board.recover': ({ boardGen, who }) => ({ text: trK("hat {0} als neuen Besitzer {1} bestimmt", who, boardGen), details: [trK("Wiederherstellung nach Notfallsperre")] }),
+  'grant.add': ({ a, board, grp }) => ({ text: trK("hat {0} für die Gruppe „{1}“ freigegeben", board, grp), details: [trK("Rolle: {0}", boardRoleLabel(a?.role))] }),
+  'grant.role': ({ b, a, boardDat, grp }) => ({ text: trK("hat die Rolle der Gruppe „{0}“ auf {1} geändert", grp, boardDat), details: [`${boardRoleLabel(b?.role)} → ${boardRoleLabel(a?.role)}`] }),
+  'grant.remove': ({ boardGen, grp }) => ({ text: trK("hat die Freigabe {0} für die Gruppe „{1}“ entfernt", boardGen, grp) }),
   // Struktur-Namen erscheinen nicht im Teamprotokoll: Bereiche sind nur für ihre Mitglieder sichtbar (R01)
-  'area.create': () => ({ text: 'hat einen Bereich angelegt' }),
-  'area.update': () => ({ text: 'hat einen Bereich umbenannt oder beschrieben' }),
-  'area.delete': () => ({ text: 'hat einen leeren Bereich entfernt' }),
-  'area.member.add': ({ who }) => ({ text: `hat ${who} in einen Bereich aufgenommen` }),
-  'area.member.role': ({ who }) => ({ text: `hat die Rolle von ${who} in einem Bereich geändert` }),
-  'area.member.remove': ({ who }) => ({ text: `hat ${who} aus einem Bereich entfernt` }),
-  'area.member.leave': () => ({ text: 'hat einen Bereich verlassen' }),
-  'area.claim': () => ({ text: 'hat die Verwaltung eines Bereichs ohne Verwalter übernommen' }),
-  'folder.create': () => ({ text: 'hat einen Ordner angelegt' }),
-  'folder.update': () => ({ text: 'hat einen Ordner umbenannt' }),
-  'folder.delete': () => ({ text: 'hat einen leeren Ordner entfernt' }),
+  'area.create': () => ({ text: trK("hat einen Bereich angelegt") }),
+  'area.update': () => ({ text: trK("hat einen Bereich umbenannt oder beschrieben") }),
+  'area.delete': () => ({ text: trK("hat einen leeren Bereich entfernt") }),
+  'area.member.add': ({ who }) => ({ text: trK("hat {0} in einen Bereich aufgenommen", who) }),
+  'area.member.role': ({ who }) => ({ text: trK("hat die Rolle von {0} in einem Bereich geändert", who) }),
+  'area.member.remove': ({ who }) => ({ text: trK("hat {0} aus einem Bereich entfernt", who) }),
+  'area.member.leave': () => ({ text: trK("hat einen Bereich verlassen") }),
+  'area.claim': () => ({ text: trK("hat die Verwaltung eines Bereichs ohne Verwalter übernommen") }),
+  'folder.create': () => ({ text: trK("hat einen Ordner angelegt") }),
+  'folder.update': () => ({ text: trK("hat einen Ordner umbenannt") }),
+  'folder.delete': () => ({ text: trK("hat einen leeren Ordner entfernt") }),
 };
 
 /** Sicherheitsrelevante Einträge werden in der Liste hervorgehoben */
@@ -398,11 +399,11 @@ export const teams = new Hono<AppEnv>()
     const teamId = uuidParam(c.req.param('id'));
     const myRole = await assertTeam(teamId, user.id, 'admin');
     const { email, role, unblock, groupIds = [], direct } = c.req.valid('json');
-    if (role === 'owner' && myRole !== 'owner') throw new HTTPException(403, { message: 'Nur Teambesitzer können Besitzer ernennen.' });
+    if (role === 'owner' && myRole !== 'owner') throw new HTTPException(403, { message: trK("Nur Teambesitzer können Besitzer ernennen.") });
     await assertTeamGroups(teamId, groupIds);
     const [existing] = await db.select().from(schema.user).where(eq(schema.user.email, email));
-    if (existing?.isAnonymous) throw new HTTPException(400, { message: 'Gastzugänge können nicht ins Team aufgenommen werden.' });
-    if (existing && (await teamRole(db, teamId, existing.id))) throw new HTTPException(409, { message: `${existing.name} ist schon im Team.` });
+    if (existing?.isAnonymous) throw new HTTPException(400, { message: trK("Gastzugänge können nicht ins Team aufgenommen werden.") });
+    if (existing && (await teamRole(db, teamId, existing.id))) throw new HTTPException(409, { message: trK("{0} ist schon im Team.", existing.name) });
     const result = await db.transaction(async (tx) => {
       if (existing) {
         const [blocked] = await tx
@@ -410,7 +411,7 @@ export const teams = new Hono<AppEnv>()
           .from(schema.teamAccessBlock)
           .where(and(eq(schema.teamAccessBlock.teamId, teamId), eq(schema.teamAccessBlock.userId, existing.id)));
         if (blocked && !unblock) {
-          throw new HTTPException(409, { message: `Der Zugang von ${existing.name} zu diesem Team ist gesperrt. Bestätige ausdrücklich, dass die Sperre aufgehoben werden soll.` });
+          throw new HTTPException(409, { message: trK("Der Zugang von {0} zu diesem Team ist gesperrt. Bestätige ausdrücklich, dass die Sperre aufgehoben werden soll.", existing.name) });
         }
         if (blocked) {
           await tx.delete(schema.teamAccessBlock).where(and(eq(schema.teamAccessBlock.teamId, teamId), eq(schema.teamAccessBlock.userId, existing.id)));
@@ -419,7 +420,7 @@ export const teams = new Hono<AppEnv>()
       }
       // „Direkt aufnehmen“ ist eine eigene, ausdrückliche Aktion – sonst bleibt es eine Einladung, die die Person annimmt (F03)
       if (direct && !existing?.emailVerified) {
-        throw new HTTPException(400, { message: 'Direkt aufnehmen geht nur bei bestehenden Konten mit bestätigter Adresse. Schicke stattdessen eine Einladung.' });
+        throw new HTTPException(400, { message: trK("Direkt aufnehmen geht nur bei bestehenden Konten mit bestätigter Adresse. Schicke stattdessen eine Einladung.") });
       }
       if (direct && existing) {
         await tx.insert(schema.teamMember).values({ teamId, userId: existing.id, role, invitedBy: user.id });
@@ -451,8 +452,8 @@ export const teams = new Hono<AppEnv>()
     const invId = uuidParam(c.req.param('invId'));
     const result = await db.transaction(async (tx) => {
       const [inv] = await tx.select().from(schema.teamInvitation).where(and(eq(schema.teamInvitation.teamId, teamId), eq(schema.teamInvitation.id, invId)));
-      if (!inv) throw new HTTPException(404, { message: 'Diese Einladung gibt es nicht mehr.' });
-      if (inv.role === 'owner' && myRole !== 'owner') throw new HTTPException(403, { message: 'Einladungen als Besitzer erneuert nur ein Teambesitzer.' });
+      if (!inv) throw new HTTPException(404, { message: trK("Diese Einladung gibt es nicht mehr.") });
+      if (inv.role === 'owner' && myRole !== 'owner') throw new HTTPException(403, { message: trK("Einladungen als Besitzer erneuert nur ein Teambesitzer.") });
       const token = randomBytes(24).toString('base64url');
       const expiresAt = new Date(Date.now() + TEAM_INVITE_DAYS * 86_400_000);
       await tx.update(schema.teamInvitation).set({ tokenHash: hashToken(token), expiresAt, invitedBy: user.id }).where(eq(schema.teamInvitation.id, invId));
@@ -487,14 +488,14 @@ export const teams = new Hono<AppEnv>()
     await db.transaction(async (tx) => {
       await lockTeam(tx, teamId);
       const current = await teamRole(tx, teamId, target);
-      if (!current) throw new HTTPException(404, { message: 'Diese Person ist nicht im Team.' });
+      if (!current) throw new HTTPException(404, { message: trK("Diese Person ist nicht im Team.") });
       // Administratoren: keine Besitzer ernennen oder herabstufen, sich selbst nicht befördern
       if (myRole !== 'owner' && (role === 'owner' || current === 'owner')) {
-        throw new HTTPException(403, { message: 'Besitzer ernennt oder ändert nur ein Teambesitzer.' });
+        throw new HTTPException(403, { message: trK("Besitzer ernennt oder ändert nur ein Teambesitzer.") });
       }
       if (current === 'owner' && role !== 'owner') {
         const owners = await ownerIds(tx, teamId);
-        if (owners.length <= 1) throw new HTTPException(409, { message: 'Ein Team braucht mindestens einen Besitzer. Ernenne zuerst eine andere Person.' });
+        if (owners.length <= 1) throw new HTTPException(409, { message: trK("Ein Team braucht mindestens einen Besitzer. Ernenne zuerst eine andere Person.") });
       }
       await tx.update(schema.teamMember).set({ role }).where(and(eq(schema.teamMember.teamId, teamId), eq(schema.teamMember.userId, target)));
       await audit(tx, { teamId, actorId: user.id, action: 'member.role', targetType: 'user', targetId: target, before: { role: current }, after: { role } });
@@ -511,7 +512,7 @@ export const teams = new Hono<AppEnv>()
     const { groupIds } = c.req.valid('json');
     await assertTeamGroups(teamId, groupIds);
     const r = await db.transaction(async (tx) => {
-      if (!(await teamRole(tx, teamId, target))) throw new HTTPException(404, { message: 'Diese Person ist nicht im Team.' });
+      if (!(await teamRole(tx, teamId, target))) throw new HTTPException(404, { message: trK("Diese Person ist nicht im Team.") });
       return setMemberGroups(tx, teamId, target, groupIds, user.id, 'set');
     });
     return c.json(r);
@@ -532,11 +533,11 @@ export const teams = new Hono<AppEnv>()
     await db.transaction(async (tx) => {
       await lockTeam(tx, teamId);
       const current = await teamRole(tx, teamId, target);
-      if (!current) throw new HTTPException(404, { message: 'Diese Person ist nicht im Team.' });
-      if (!self && current === 'owner' && myRole !== 'owner') throw new HTTPException(403, { message: 'Besitzer entfernt nur ein Teambesitzer.' });
-      if (!self && current === 'admin' && myRole !== 'owner') throw new HTTPException(403, { message: 'Administratoren entfernt nur ein Teambesitzer.' });
+      if (!current) throw new HTTPException(404, { message: trK("Diese Person ist nicht im Team.") });
+      if (!self && current === 'owner' && myRole !== 'owner') throw new HTTPException(403, { message: trK("Besitzer entfernt nur ein Teambesitzer.") });
+      if (!self && current === 'admin' && myRole !== 'owner') throw new HTTPException(403, { message: trK("Administratoren entfernt nur ein Teambesitzer.") });
       if (current === 'owner' && (await ownerIds(tx, teamId)).length <= 1) {
-        throw new HTTPException(409, { message: 'Ein Team braucht mindestens einen Besitzer. Ernenne zuerst eine andere Person.' });
+        throw new HTTPException(409, { message: trK("Ein Team braucht mindestens einen Besitzer. Ernenne zuerst eine andere Person.") });
       }
       const sole = await soleOwnedBoards(tx, teamId, target);
       if (sole.length) {
@@ -544,7 +545,7 @@ export const teams = new Hono<AppEnv>()
         const visible = [];
         for (const b of sole) if (await effectiveRole(tx, b.id, user.id)) visible.push(b);
         throw new HTTPException(409, {
-          message: `${self ? 'Du bist' : 'Diese Person ist'} alleiniger Besitzer von ${sole.length === 1 ? '1 Board' : `${sole.length} Boards`} im Team. ${self ? 'Übergib' : 'Sie muss'} ${sole.length === 1 ? 'es' : 'sie'} zuerst an jemand anderen${self ? '' : ' übergeben – oder ein Teambesitzer sperrt sie im Notfall sofort'}.`,
+          message: trK("{0} alleiniger Besitzer von {1} im Team. {2} {3} zuerst an jemand anderen{4}.", self ? trK("Du bist") : trK("Diese Person ist"), sole.length === 1 ? '1 Board' : trK("{0} Boards", sole.length), self ? trK("Übergib") : trK("Sie muss"), sole.length === 1 ? 'es' : 'sie', self ? '' : (" " + trK("übergeben – oder ein Teambesitzer sperrt sie im Notfall sofort"))),
           cause: { boards: visible, emergencyPossible: !self && myRole === 'owner' },
         });
       }
@@ -568,7 +569,7 @@ export const teams = new Hono<AppEnv>()
         .values({ teamId, name: body.name, description: body.description ?? null, color: body.color as GroupColor })
         .onConflictDoNothing()
         .returning();
-      if (!g) throw new HTTPException(409, { message: `Eine Gruppe „${body.name}“ gibt es in diesem Team schon.` });
+      if (!g) throw new HTTPException(409, { message: trK("Eine Gruppe „{0}“ gibt es in diesem Team schon.", body.name) });
       await audit(tx, { teamId, actorId: user.id, action: 'group.create', targetType: 'group', targetId: g.id, after: { name: g.name } });
       return g;
     });
@@ -589,7 +590,7 @@ export const teams = new Hono<AppEnv>()
           .set({ ...body, color: body.color as GroupColor | undefined, updatedAt: new Date() })
           .where(eq(schema.teamGroup.id, id));
       } catch (e) {
-        if ((e as { code?: string }).code === '23505') throw new HTTPException(409, { message: `Eine Gruppe „${body.name}“ gibt es in diesem Team schon.` });
+        if ((e as { code?: string }).code === '23505') throw new HTTPException(409, { message: trK("Eine Gruppe „{0}“ gibt es in diesem Team schon.", body.name) });
         throw e;
       }
       await audit(tx, { teamId: g.teamId, actorId: user.id, action: 'group.update', targetType: 'group', targetId: id, before: { name: g.name }, after: { name: body.name ?? g.name } });
@@ -683,7 +684,7 @@ export const teams = new Hono<AppEnv>()
         .select({ id: schema.teamMember.userId })
         .from(schema.teamMember)
         .where(and(eq(schema.teamMember.teamId, g.teamId), inArray(schema.teamMember.userId, ids)));
-      if (inTeam.length !== ids.length) throw new HTTPException(400, { message: 'Gruppen enthalten nur Mitglieder dieses Teams.' });
+      if (inTeam.length !== ids.length) throw new HTTPException(400, { message: trK("Gruppen enthalten nur Mitglieder dieses Teams.") });
     }
     await db.transaction(async (tx) => {
       const before = (await tx.select({ id: schema.groupMember.userId }).from(schema.groupMember).where(eq(schema.groupMember.groupId, id))).map((r) => r.id);
@@ -722,8 +723,8 @@ export const teams = new Hono<AppEnv>()
       for (const boardId of boardIds) {
         await tx.execute(dsql`select id from board where id = ${boardId} for update`);
         const [b] = await tx.select().from(schema.board).where(eq(schema.board.id, boardId));
-        if (!b || (await effectiveRole(tx, boardId, user.id)) !== 'owner') throw new HTTPException(404, { message: 'Board nicht gefunden oder du bist nicht Besitzer.' });
-        if (b.teamId) throw new HTTPException(409, { message: `„${b.title}“ gehört schon zu einem Team.` });
+        if (!b || (await effectiveRole(tx, boardId, user.id)) !== 'owner') throw new HTTPException(404, { message: trK("Board nicht gefunden oder du bist nicht Besitzer.") });
+        if (b.teamId) throw new HTTPException(409, { message: trK("„{0}“ gehört schon zu einem Team.", b.title) });
         const owners = await tx
           .select({ id: schema.boardGrant.userId, name: schema.user.name })
           .from(schema.boardGrant)
@@ -733,7 +734,7 @@ export const teams = new Hono<AppEnv>()
         for (const o of owners) if (!(await teamRole(tx, teamId, o.id!))) outside.push(o.name);
         if (outside.length) {
           throw new HTTPException(409, {
-            message: `„${b.title}“: ${outside.join(', ')} ${outside.length === 1 ? 'ist' : 'sind'} Besitzer, aber nicht im Team. Lade ${outside.length === 1 ? 'die Person' : 'sie'} zuerst ins Team ein oder ändere die Rolle.`,
+            message: trK("„{0}“: {1} {2} Besitzer, aber nicht im Team. Lade {3} zuerst ins Team ein oder ändere die Rolle.", b.title, outside.join(', '), outside.length === 1 ? trK("ist") : 'sind', outside.length === 1 ? trK("die Person") : 'sie'),
           });
         }
         const before = await tx.select().from(schema.boardAccess).where(eq(schema.boardAccess.boardId, boardId));
@@ -741,7 +742,7 @@ export const teams = new Hono<AppEnv>()
         const after = await tx.select().from(schema.boardAccess).where(eq(schema.boardAccess.boardId, boardId));
         const key = (r: { userId: string; role: string }) => `${r.userId}:${r.role}`;
         if (before.map(key).sort().join() !== after.map(key).sort().join()) {
-          throw new HTTPException(409, { message: `„${b.title}“: Die Übernahme würde Rechte verändern und wurde abgebrochen.` });
+          throw new HTTPException(409, { message: trK("„{0}“: Die Übernahme würde Rechte verändern und wurde abgebrochen.", b.title) });
         }
         await audit(tx, { teamId, boardId, actorId: user.id, action: 'board.adopt', targetType: 'board', targetId: boardId, after: { title: b.title } });
         await emitEvent(tx, { boardId, type: 'board.updated', actorId: user.id });
@@ -792,7 +793,7 @@ export const teams = new Hono<AppEnv>()
     const teamId = uuidParam(c.req.param('id'));
     const target = c.req.param('userId');
     await assertTeam(teamId, user.id, 'admin');
-    if (await teamRole(db, teamId, target)) throw new HTTPException(400, { message: 'Diese Person ist Teammitglied. Entferne sie über die Mitgliederliste.' });
+    if (await teamRole(db, teamId, target)) throw new HTTPException(400, { message: trK("Diese Person ist Teammitglied. Entferne sie über die Mitgliederliste.") });
     const { block } = c.req.valid('json') ?? {};
     await db.transaction(async (tx) => {
       await revokeTeamBoards(tx, teamId, target, user.id);
@@ -815,14 +816,14 @@ export const teams = new Hono<AppEnv>()
     const teamId = uuidParam(c.req.param('id'));
     const target = c.req.param('userId');
     await assertTeam(teamId, user.id, 'owner');
-    if (target === user.id) throw new HTTPException(400, { message: 'Du kannst dich nicht selbst sperren.' });
+    if (target === user.id) throw new HTTPException(400, { message: trK("Du kannst dich nicht selbst sperren.") });
     const { reason } = c.req.valid('json') ?? {};
     const orphaned = await db.transaction(async (tx) => {
       await lockTeam(tx, teamId);
       const current = await teamRole(tx, teamId, target);
-      if (!current) throw new HTTPException(404, { message: 'Diese Person ist nicht im Team.' });
+      if (!current) throw new HTTPException(404, { message: trK("Diese Person ist nicht im Team.") });
       if (current === 'owner' && (await ownerIds(tx, teamId)).length <= 1) {
-        throw new HTTPException(409, { message: 'Die letzte Besitzerin bzw. der letzte Besitzer des Teams kann nicht gesperrt werden.' });
+        throw new HTTPException(409, { message: trK("Die letzte Besitzerin bzw. der letzte Besitzer des Teams kann nicht gesperrt werden.") });
       }
       const sole = await soleOwnedBoards(tx, teamId, target);
       if (sole.length) {
@@ -877,9 +878,9 @@ export const teams = new Hono<AppEnv>()
     await db.transaction(async (tx) => {
       await tx.execute(dsql`select id from board where id = ${boardId} for update`);
       const [b] = await tx.select().from(schema.board).where(eq(schema.board.id, boardId));
-      if (!b || b.teamId !== teamId || !b.ownerMissingSince) throw new HTTPException(404, { message: 'Dieses Board wartet nicht auf eine Wiederherstellung.' });
+      if (!b || b.teamId !== teamId || !b.ownerMissingSince) throw new HTTPException(404, { message: trK("Dieses Board wartet nicht auf eine Wiederherstellung.") });
       if (!(await teamRole(tx, teamId, target)) || (await isBlocked(tx, teamId, target))) {
-        throw new HTTPException(400, { message: 'Neuer Besitzer kann nur ein aktives Teammitglied sein.' });
+        throw new HTTPException(400, { message: trK("Neuer Besitzer kann nur ein aktives Teammitglied sein.") });
       }
       await grantUser(tx, boardId, target, 'owner', user.id);
       const [row] = await tx
@@ -890,7 +891,7 @@ export const teams = new Hono<AppEnv>()
       await audit(tx, { teamId, boardId, actorId: user.id, action: 'board.recover', targetType: 'user', targetId: target, after: { title: b.title } });
       await emitEvent(tx, { boardId, type: 'board.updated', actorId: user.id, payload: boardDto(row!) });
       await emitEvent(tx, { boardId, type: 'members.changed', actorId: user.id });
-      await notify(tx, { userIds: [target], type: 'invited', boardId, cardId: null, actorId: user.id, text: 'Du bist jetzt Besitzer dieses Boards (Wiederherstellung durch die Teamverwaltung).' });
+      await notify(tx, { userIds: [target], type: 'invited', boardId, cardId: null, actorId: user.id, text: trK("Du bist jetzt Besitzer dieses Boards (Wiederherstellung durch die Teamverwaltung).") });
     });
     return c.json({ ok: true });
   })
@@ -904,7 +905,7 @@ export const teams = new Hono<AppEnv>()
     const teamId = uuidParam(c.req.param('id'));
     await assertTeam(teamId, user.id, 'admin');
     const cat = c.req.query('cat') as ProtocolCategory | undefined;
-    if (cat && !PROTOCOL_CATEGORIES.includes(cat)) throw new HTTPException(400, { message: 'Unbekannte Kategorie' });
+    if (cat && !PROTOCOL_CATEGORIES.includes(cat)) throw new HTTPException(400, { message: trK("Unbekannte Kategorie") });
     const person = c.req.query('person');
     const days = Number(c.req.query('days') ?? 0);
     const cursor = Number(c.req.query('cursor') ?? 0);
@@ -956,12 +957,12 @@ export const teams = new Hono<AppEnv>()
     const entries: ProtocolEntry[] = page.map(({ e: x, actorName }) => {
       const b = x.before as Obj;
       const a = x.after as Obj;
-      const who = x.targetType === 'user' && x.targetId ? (names.get(x.targetId) ?? 'eine gelöschte Person') : 'eine Person';
-      const grp = str(a?.name ?? b?.name ?? (x.targetId ? currentGroups.get(x.targetId) : '') ?? '') || 'ohne Namen';
+      const who = x.targetType === 'user' && x.targetId ? (names.get(x.targetId) ?? trK("eine gelöschte Person")) : trK("eine Person");
+      const grp = str(a?.name ?? b?.name ?? (x.targetId ? currentGroups.get(x.targetId) : '') ?? '') || trK("ohne Namen");
       const title = x.boardId ? visibleBoards.get(x.boardId) : undefined;
-      const board = title ? `das Board „${title}“` : 'ein Board';
-      const boardGen = title ? `des Boards „${title}“` : 'eines Boards';
-      const boardDat = title ? `dem Board „${title}“` : 'einem Board';
+      const board = title ? trK("das Board „{0}“", title) : trK("ein Board");
+      const boardGen = title ? trK("des Boards „{0}“", title) : trK("eines Boards");
+      const boardDat = title ? trK("dem Board „{0}“", title) : trK("einem Board");
       const fn = PROTOCOL_TEXT[x.action];
       const r = fn ? fn({ b, a, who, grp, board, boardGen, boardDat, names }) : { text: x.action };
       return {
@@ -996,7 +997,7 @@ async function findTeamInvitation(token: string) {
   return row ?? null;
 }
 
-const INVALID = 'Der Einladungslink ist ungültig, abgelaufen oder wurde schon benutzt. Bitte lass dich erneut einladen.';
+const INVALID = trK("Der Einladungslink ist ungültig, abgelaufen oder wurde schon benutzt. Bitte lass dich erneut einladen.");
 
 export const teamInvites = new Hono()
   .get('/team-invitations/:token', async (c) => {
@@ -1019,11 +1020,11 @@ export const teamInvites = new Hono()
     const body = z
       .object({ name: z.string().trim().min(1).max(100), password: z.string().min(8).max(200) })
       .safeParse(await c.req.json().catch(() => null));
-    if (!body.success) return c.json({ error: 'Bitte Name und Passwort (mindestens 8 Zeichen) angeben.' }, 400);
+    if (!body.success) return c.json({ error: trK("Bitte Name und Passwort (mindestens 8 Zeichen) angeben.") }, 400);
     const row = await findTeamInvitation(c.req.param('token'));
     if (!row) return c.json({ error: INVALID }, 404);
     const [existing] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, row.inv.email));
-    if (existing) return c.json({ error: 'Für diese Adresse gibt es schon ein Konto. Melde dich an, um die Einladung anzunehmen.' }, 409);
+    if (existing) return c.json({ error: trK("Für diese Adresse gibt es schon ein Konto. Melde dich an, um die Einladung anzunehmen.") }, 409);
     const response = await signupContext.run({ kind: 'invite', email: row.inv.email }, () =>
       auth.api.signUpEmail({
         body: { name: body.data.name, email: row.inv.email, password: body.data.password },
@@ -1037,23 +1038,23 @@ export const teamInvites = new Hono()
 
   .post('/team-invitations/:token/accept', async (c) => {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
-    if (!session) throw new HTTPException(401, { message: 'Nicht angemeldet' });
+    if (!session) throw new HTTPException(401, { message: trK("Nicht angemeldet") });
     const row = await findTeamInvitation(c.req.param('token'));
     if (!row) return c.json({ error: INVALID }, 404);
     if (session.user.email.toLowerCase() !== row.inv.email) {
-      return c.json({ error: `Diese Einladung gilt für ${row.inv.email}. Du bist als ${session.user.email} angemeldet.` }, 403);
+      return c.json({ error: trK("Diese Einladung gilt für {0}. Du bist als {1} angemeldet.", row.inv.email, session.user.email) }, 403);
     }
     await db.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, session.user.id));
     // Nur genau diese Einladung (F03)
     const r = await acceptTeamInvitation(session.user.id, row.inv.id);
-    if (r === 'blocked') return c.json({ error: 'Dein Zugang zu diesem Team ist gesperrt. Bitte wende dich an die Teamverwaltung.' }, 403);
+    if (r === 'blocked') return c.json({ error: trK("Dein Zugang zu diesem Team ist gesperrt. Bitte wende dich an die Teamverwaltung.") }, 403);
     return c.json({ teamId: row.inv.teamId });
   })
 
   /** Offene Teameinladungen an die eigene (bestätigte) Adresse – für bestehende Konten in der App (F03) */
   .get('/me/team-invitations', async (c) => {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
-    if (!session) throw new HTTPException(401, { message: 'Nicht angemeldet' });
+    if (!session) throw new HTTPException(401, { message: trK("Nicht angemeldet") });
     if (!session.user.emailVerified || (session.user as { isAnonymous?: boolean }).isAnonymous) return c.json([]);
     const rows = await db
       .select({ inv: schema.teamInvitation, teamName: schema.team.name, inviterName: schema.user.name })
@@ -1080,7 +1081,7 @@ export const teamInvites = new Hono()
   /** Eine Einladung aus der App heraus annehmen oder ablehnen (nur an die eigene bestätigte Adresse) */
   .post('/me/team-invitations/:id/:action{accept|decline}', async (c) => {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
-    if (!session) throw new HTTPException(401, { message: 'Nicht angemeldet' });
+    if (!session) throw new HTTPException(401, { message: trK("Nicht angemeldet") });
     const id = uuidParam(c.req.param('id'));
     const [inv] = await db.select().from(schema.teamInvitation).where(eq(schema.teamInvitation.id, id));
     if (!inv || !session.user.emailVerified || inv.email !== session.user.email.toLowerCase()) return c.json({ error: INVALID }, 404);
@@ -1093,6 +1094,6 @@ export const teamInvites = new Hono()
     }
     const r = await acceptTeamInvitation(session.user.id, id);
     if (r === 'missing') return c.json({ error: INVALID }, 404);
-    if (r === 'blocked') return c.json({ error: 'Dein Zugang zu diesem Team ist gesperrt. Bitte wende dich an die Teamverwaltung.' }, 403);
+    if (r === 'blocked') return c.json({ error: trK("Dein Zugang zu diesem Team ist gesperrt. Bitte wende dich an die Teamverwaltung.") }, 403);
     return c.json({ teamId: inv.teamId });
   });

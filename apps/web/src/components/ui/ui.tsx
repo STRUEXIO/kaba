@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { useIsMutating } from '@tanstack/react-query';
@@ -58,20 +59,20 @@ export function columnLook(color: ColumnColor | null | undefined, opts: { bar?: 
 
 /** Name einer Spaltenfarbe für Menüs und Screenreader */
 export function columnColorName(color: ColumnColor): string {
-  return isLabelColor(color) ? LABEL_NAMES[color] : color === 'brand' ? 'Markenfarbe' : `Eigene Farbe ${color}`;
+  return isLabelColor(color) ? LABEL_NAMES[color] : color === 'brand' ? trK("Markenfarbe") : trK("Eigene Farbe {0}", color);
 }
 
 export const LABEL_NAMES: Record<LabelColor, string> = {
-  green: 'Grün',
-  yellow: 'Gelb',
+  green: trK("Grün"),
+  yellow: trK("Gelb"),
   orange: 'Orange',
-  red: 'Rot',
-  purple: 'Lila',
-  blue: 'Blau',
-  sky: 'Himmelblau',
-  lime: 'Limette',
+  red: trK("Rot"),
+  purple: trK("Lila"),
+  blue: trK("Blau"),
+  sky: trK("Himmelblau"),
+  lime: trK("Limette"),
   pink: 'Pink',
-  gray: 'Grau',
+  gray: trK("Grau"),
 };
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'subtle' | 'danger'; size?: 'sm' | 'md' };
@@ -129,7 +130,7 @@ export function Avatar({ user, size = 24, online }: { user: Pick<UserLite, 'name
   const src = broken ? null : avatarSrc(user.image, size > 48 ? 256 : 64);
   return (
     <span
-      title={online ? `${user.name} (gerade da)` : user.name}
+      title={online ? trK("{0} (gerade da)", user.name) : user.name}
       className={cx(
         'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold text-white ring-2',
         online ? 'ring-emerald-500' : 'ring-[var(--panel)]',
@@ -210,7 +211,7 @@ export function Sheet({
                 {header}
                 {description && <Dialog.Description className="sr-only">{description}</Dialog.Description>}
                 <Dialog.Close asChild>
-                  <IconButton label="Schließen">
+                  <IconButton label={trK("Schließen")}>
                     <X size={20} />
                   </IconButton>
                 </Dialog.Close>
@@ -395,16 +396,16 @@ export function SyncStatus({ cardId }: { cardId?: string }) {
   const queued = useOutbox().filter((o) => !cardId || o.cardId === cardId);
   const refused = queued.filter((o) => o.status !== 'pending').length;
   const [Icon, text, tone, always, detail] = error
-    ? [AlertCircle, 'Fehler', 'text-rose-700 dark:text-rose-300', true, error.message]
+    ? [AlertCircle, trK("Fehler"), 'text-rose-700 dark:text-rose-300', true, error.message]
     : refused > 0
-      ? [AlertCircle, 'Nicht übernommen', 'text-rose-700 dark:text-rose-300', true, 'Eine offline gespeicherte Änderung wurde nicht übernommen. Details unten links.']
+      ? [AlertCircle, trK("Nicht übernommen"), 'text-rose-700 dark:text-rose-300', true, trK("Eine offline gespeicherte Änderung wurde nicht übernommen. Details unten links.")]
       : queued.length > 0
-        ? [CloudOff, 'Wartet', 'text-amber-700 dark:text-amber-400', true, 'Auf diesem Gerät gespeichert; wird übertragen, sobald eine Verbindung besteht.']
+        ? [CloudOff, trK("Wartet"), 'text-amber-700 dark:text-amber-400', true, trK("Auf diesem Gerät gespeichert; wird übertragen, sobald eine Verbindung besteht.")]
         : pending > 0
-      ? [Loader2, 'Speichert …', 'text-[var(--ink-soft)]', false, 'Änderungen werden gespeichert.']
+      ? [Loader2, trK("Speichert …"), 'text-[var(--ink-soft)]', false, trK("Änderungen werden gespeichert.")]
       : conn === 'offline'
-        ? [CloudOff, 'Offline', 'text-amber-700 dark:text-amber-400', true, 'Keine Live-Verbindung. Änderungen anderer erscheinen erst nach dem Wiederverbinden.']
-        : [Check, 'Gespeichert', 'text-[var(--ink-soft)]', false, 'Alle Änderungen sind auf dem Server gespeichert.'];
+        ? [CloudOff, 'Offline', 'text-amber-700 dark:text-amber-400', true, trK("Keine Live-Verbindung. Änderungen anderer erscheinen erst nach dem Wiederverbinden.")]
+        : [Check, trK("Gespeichert"), 'text-[var(--ink-soft)]', false, trK("Alle Änderungen sind auf dem Server gespeichert.")];
   return (
     <span role="status" aria-live="polite" title={detail} className={cx('inline-flex min-h-11 shrink-0 items-center gap-1 px-1 text-xs whitespace-nowrap sm:min-h-9', tone)}>
       <Icon size={15} className={pending > 0 && !error ? 'animate-spin' : undefined} aria-hidden />

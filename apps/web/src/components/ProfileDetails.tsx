@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useEffect, useState } from 'react';
 import { Camera, Trash2 } from 'lucide-react';
 import { PROFILE_FIELDS, type Me, type UserProfile } from '@kaba/shared';
@@ -18,7 +19,7 @@ export function AvatarEditor({ me }: { me: Me }) {
       const r = await api.post<{ image: string }>('/api/me/avatar', fd);
       queryClient.setQueryData<Me>(['me'], (m) => (m ? { ...m, image: r.image } : m));
       void queryClient.invalidateQueries({ queryKey: ['board'] });
-      toast.info('Profilbild gespeichert.');
+      toast.info(trK("Profilbild gespeichert."));
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -32,12 +33,12 @@ export function AvatarEditor({ me }: { me: Me }) {
         <div className="flex flex-wrap gap-2">
           <label className={cx('inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--line)] px-3 text-sm font-medium hover:bg-black/5 sm:min-h-9 dark:hover:bg-white/5', busy && 'opacity-60')}>
             <Camera size={16} aria-hidden />
-            {busy ? 'Lädt hoch …' : me.image ? 'Foto ändern' : 'Foto hochladen'}
+            {busy ? trK("Lädt hoch …") : me.image ? trK("Foto ändern") : trK("Foto hochladen")}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
               className="sr-only"
-              aria-label={me.image ? 'Profilbild ändern' : 'Profilbild hochladen'}
+              aria-label={me.image ? trK("Profilbild ändern") : trK("Profilbild hochladen")}
               disabled={busy}
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -55,11 +56,11 @@ export function AvatarEditor({ me }: { me: Me }) {
                 void queryClient.invalidateQueries({ queryKey: ['board'] });
               }}
             >
-              <Trash2 size={15} aria-hidden /> Entfernen
+              <Trash2 size={15} aria-hidden /> {trK("Entfernen")}
             </Button>
           )}
         </div>
-        <p className="text-xs text-[var(--ink-soft)]">JPEG, PNG, WebP oder HEIC (iPhone) bis 10 MB. KaBa schneidet das Foto quadratisch zu und verkleinert es.</p>
+        <p className="text-xs text-[var(--ink-soft)]">{trK("JPEG, PNG, WebP oder HEIC (iPhone) bis 10 MB. KaBa schneidet das Foto quadratisch zu und verkleinert es.")}</p>
       </div>
     </div>
   );
@@ -79,8 +80,8 @@ export function ProfileFields({ me }: { me: Me }) {
         e.preventDefault();
         // Gleiche Prüfung wie auf dem Server, mit Hinweis am Feld
         const errs: Record<string, string> = {};
-        for (const k of ['phone', 'mobile'] as const) if (p[k] && !/^[0-9+()\/.\s-]*$/.test(p[k])) errs[k] = 'Bitte nur Ziffern, Leerzeichen und + ( ) / - verwenden.';
-        if (p.website && !/^https?:\/\/\S+$/i.test(p.website.trim())) errs.website = 'Bitte eine Adresse mit https:// angeben.';
+        for (const k of ['phone', 'mobile'] as const) if (p[k] && !/^[0-9+()\/.\s-]*$/.test(p[k])) errs[k] = trK("Bitte nur Ziffern, Leerzeichen und + ( ) / - verwenden.");
+        if (p.website && !/^https?:\/\/\S+$/i.test(p.website.trim())) errs.website = trK("Bitte eine Adresse mit https:// angeben.");
         setErrors(errs);
         if (Object.keys(errs).length) {
           document.getElementById(`pf-${Object.keys(errs)[0]}`)?.focus();
@@ -92,7 +93,7 @@ export function ProfileFields({ me }: { me: Me }) {
           queryClient.setQueryData<Me>(['me'], (m) => (m ? { ...m, profile: r } : m));
           void queryClient.invalidateQueries({ queryKey: ['person', me.id] });
           void queryClient.invalidateQueries({ queryKey: ['board'] });
-          toast.info('Profil gespeichert.');
+          toast.info(trK("Profil gespeichert."));
         } catch (err) {
           toast.error((err as Error).message);
         } finally {
@@ -101,8 +102,8 @@ export function ProfileFields({ me }: { me: Me }) {
       }}
     >
       <div>
-        <h2 className="text-lg font-semibold">Über mich</h2>
-        <p className="text-sm text-[var(--ink-soft)]">Alles freiwillig. Hilft anderen, dich einzuordnen und zu erreichen.</p>
+        <h2 className="text-lg font-semibold">{trK("Über mich")}</h2>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Alles freiwillig. Hilft anderen, dich einzuordnen und zu erreichen.")}</p>
       </div>
       <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
         {PROFILE_FIELDS.map((f) => (
@@ -138,13 +139,13 @@ export function ProfileFields({ me }: { me: Me }) {
       <label className="flex min-h-11 items-start gap-3 text-sm">
         <input type="checkbox" className="mt-0.5 size-5 accent-[var(--color-accent)]" checked={p.visible} onChange={(e) => setP({ ...p, visible: e.target.checked })} />
         <span>
-          Für Personen sichtbar, mit denen ich ein Board oder Team teile
-          <span className="block text-xs text-[var(--ink-soft)]">Ohne Haken sehen andere nur Name, Profilbild und E-Mail-Adresse. Gäste über Gastlinks sehen keine E-Mail-Adresse.</span>
+          {trK("Für Personen sichtbar, mit denen ich ein Board oder Team teile")}
+          <span className="block text-xs text-[var(--ink-soft)]">{trK("Ohne Haken sehen andere nur Name, Profilbild und E-Mail-Adresse. Gäste über Gastlinks sehen keine E-Mail-Adresse.")}</span>
         </span>
       </label>
       <div className="flex justify-end">
         <Button type="submit" variant="primary" disabled={!dirty || busy}>
-          Speichern
+          {trK("Speichern")}
         </Button>
       </div>
     </form>

@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db, schema } from './db/index.js';
 import { config } from './config.js';
@@ -25,12 +26,12 @@ export async function registrationNotice(response: Response, source?: { teamId?:
     }
     recipients.delete(joined.id);
     for (const recipient of recipients.values()) await enqueueMail(tx, await renderMail({
-      to: recipient.email, subject: 'Neue Registrierung in KaBa', heading: 'Neues Konto angelegt',
-      lines: [`${joined.name} (${joined.email}) hat sich in KaBa registriert.`,
-        joined.emailVerified ? 'Die E-Mail-Adresse wurde über die Einladung bestätigt.' : 'Die E-Mail-Adresse ist noch nicht bestätigt.',
-        source?.teamId ? 'Die Teameinladung muss anschließend noch ausdrücklich angenommen werden. Du kannst das Konto jetzt prüfen und weitere Freigaben vorbereiten.' : 'Du kannst das Konto jetzt prüfen und bei Bedarf weitere Freigaben vergeben.'],
-      button: { label: 'KaBa öffnen', url: `${config.publicUrl}${recipient.path}` },
-      footer: 'Verwaltungshinweis zur Registrierung eines neuen Kontos.',
+      to: recipient.email, subject: trK("Neue Registrierung in KaBa"), heading: trK("Neues Konto angelegt"),
+      lines: [trK("{0} ({1}) hat sich in KaBa registriert.", joined.name, joined.email),
+        joined.emailVerified ? trK("Die E-Mail-Adresse wurde über die Einladung bestätigt.") : trK("Die E-Mail-Adresse ist noch nicht bestätigt."),
+        source?.teamId ? trK("Die Teameinladung muss anschließend noch ausdrücklich angenommen werden. Du kannst das Konto jetzt prüfen und weitere Freigaben vorbereiten.") : trK("Du kannst das Konto jetzt prüfen und bei Bedarf weitere Freigaben vergeben.")],
+      button: { label: trK("KaBa öffnen"), url: `${config.publicUrl}${recipient.path}` },
+      footer: trK("Verwaltungshinweis zur Registrierung eines neuen Kontos."),
     }));
   });
 }

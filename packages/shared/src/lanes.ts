@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Zeilen (Swimlanes): reine Darstellung. Jede Karte steht in genau einer Zeile;
  * Ziehen in eine andere Zeile ändert die zugehörige Eigenschaft der Karte.
@@ -6,7 +7,7 @@ import type { LaneMode } from './filter.js';
 import type { CardSummary, Label, Member } from './types.js';
 
 export const NO_LANE = '_';
-export const PRIORITY_NAMES = ['Keine Priorität', 'Niedrig', 'Mittel', 'Hoch', 'Dringend'] as const;
+export const PRIORITY_NAMES = [trK("Keine Priorität"), trK("Niedrig"), trK("Mittel"), trK("Hoch"), trK("Dringend")] as const;
 
 export interface Lane {
   key: string;
@@ -42,13 +43,13 @@ export function buildLanes(
       .sort((a, b) => a.name.localeCompare(b.name, 'de'))
       .map((m) => ({ key: m.id, title: m.name, kind: 'member' as const, refId: m.id }));
     // Hauptverantwortliche, die nicht mehr Mitglied sind
-    for (const k of used) if (k !== NO_LANE && !lanes.some((l) => l.key === k)) lanes.push({ key: k, title: 'Ehemaliges Mitglied', kind: 'member', refId: k });
-    lanes.push({ key: NO_LANE, title: 'Ohne Hauptverantwortung', kind: 'none' });
+    for (const k of used) if (k !== NO_LANE && !lanes.some((l) => l.key === k)) lanes.push({ key: k, title: trK("Ehemaliges Mitglied"), kind: 'member', refId: k });
+    lanes.push({ key: NO_LANE, title: trK("Ohne Hauptverantwortung"), kind: 'none' });
   } else if (mode === 'priority') {
     lanes = [4, 3, 2, 1, 0].map((p) => ({ key: String(p), title: PRIORITY_NAMES[p]!, kind: (p === 0 ? 'none' : 'priority') as Lane['kind'] }));
   } else {
-    lanes = opts.labels.map((l) => ({ key: l.id, title: l.name || 'Label ohne Namen', kind: 'label' as const, refId: l.id }));
-    lanes.push({ key: NO_LANE, title: 'Ohne Label', kind: 'none' });
+    lanes = opts.labels.map((l) => ({ key: l.id, title: l.name || trK("Label ohne Namen"), kind: 'label' as const, refId: l.id }));
+    lanes.push({ key: NO_LANE, title: trK("Ohne Label"), kind: 'none' });
   }
   return opts.emptyLanes ? lanes : lanes.filter((l) => used.has(l.key));
 }

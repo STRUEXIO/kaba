@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { randomUUID } from 'node:crypto';
 import { and, eq, lt, lte, or, isNull, sql } from 'drizzle-orm';
 import { planAddDays, planLocal } from '@kaba/shared';
@@ -67,7 +68,7 @@ export async function syncNextCalendar(): Promise<boolean> {
           throw new PlanningError(
             409,
             'obsolete',
-            'Verbindung wurde geändert.',
+            trK("Verbindung wurde geändert."),
           );
         const old = openPlan<CalendarSecret>(
           current.secret,
@@ -79,7 +80,7 @@ export async function syncNextCalendar(): Promise<boolean> {
           throw new PlanningError(
             401,
             'reauth',
-            'Kalenderzugang bitte erneuern.',
+            trK("Kalenderzugang bitte erneuern."),
           );
         const token = await exchangeCalendar(
           c.provider as 'google' | 'microsoft',
@@ -150,7 +151,7 @@ export async function syncNextCalendar(): Promise<boolean> {
           toDay: to,
           health: result.items.some((i) => i.incomplete) ? 'error' : 'ready',
           error: result.items.some((i) => i.incomplete)
-            ? 'Ein Termin hat keine verlässliche Dauer.'
+            ? trK("Ein Termin hat keine verlässliche Dauer.")
             : null,
           checkedAt: new Date(),
           attempts: 0,
@@ -181,7 +182,7 @@ export async function syncNextCalendar(): Promise<boolean> {
           health: reauth ? 'reauth' : 'error',
           error:
             known?.message ??
-            'Kalenderabruf fehlgeschlagen. Bitte später erneut versuchen.',
+            trK("Kalenderabruf fehlgeschlagen. Bitte später erneut versuchen."),
           ...(revoked ? { occurrences: [], syncState: {} } : {}),
           attempts: s.attempts + 1,
           leaseId: null,
@@ -218,7 +219,7 @@ export function startPlanningWorker() {
         .delete(planMutation)
         .where(lt(planMutation.createdAt, new Date(Date.now() - 7 * 86400000)));
     } catch {
-      console.warn('Persönliche Kalender: Abruf wird später wiederholt.');
+      console.warn(trK("Persönliche Kalender: Abruf wird später wiederholt."));
     } finally {
       running = false;
     }

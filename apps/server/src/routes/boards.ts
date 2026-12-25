@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { boardRelations } from './context.js';
 import { boardParticipants } from './participants.js';
 import { boardBrands, resolveBoard } from '../branding.js';
@@ -180,7 +181,7 @@ export const boards = new Hono<AppEnv>()
     try {
       source = await templateSource(templateId, user.id, !!me?.isAdmin);
     } catch {
-      throw new HTTPException(400, { message: 'Vorlage nicht gefunden' });
+      throw new HTTPException(400, { message: trK("Vorlage nicht gefunden") });
     }
     const created = await db.transaction(async (tx) => {
       // Anlage und Zuordnung gemeinsam: ein ungültiges Ziel bricht alles ab (kein unbemerkt anders abgelegtes Board)
@@ -325,13 +326,13 @@ export const boards = new Hono<AppEnv>()
     if (body.entryAsk) {
       const ids = new Set((await db.select({ id: schema.customField.id, type: schema.customField.type }).from(schema.customField).where(eq(schema.customField.boardId, col.boardId))).filter((f) => f.type !== 'approval' && f.type !== 'sequence').map((f) => f.id));
       if (!body.entryAsk.fieldIds.every((f) => ids.has(f)) || !body.entryAsk.required.every((f) => body.entryAsk!.fieldIds.includes(f)))
-        throw new HTTPException(400, { message: 'Ein abgefragtes Feld gibt es nicht (oder es lässt sich nicht von Hand setzen).' });
+        throw new HTTPException(400, { message: trK("Ein abgefragtes Feld gibt es nicht (oder es lässt sich nicht von Hand setzen).") });
     }
     if (body.locked !== undefined) await assertBoard(col.boardId, user.id, 'owner');
     // 0.82: Summenlimit nur für Zahlenfelder dieses Boards
     if (body.sumLimit) {
       const [lf] = await db.select({ type: schema.customField.type }).from(schema.customField).where(and(eq(schema.customField.id, body.sumLimit.fieldId), eq(schema.customField.boardId, col.boardId)));
-      if (!lf || !['number', 'currency', 'formula'].includes(lf.type)) throw new HTTPException(400, { message: 'Ein Summenlimit braucht ein Zahl-, Betrags- oder berechnetes Feld dieses Boards.' });
+      if (!lf || !['number', 'currency', 'formula'].includes(lf.type)) throw new HTTPException(400, { message: trK("Ein Summenlimit braucht ein Zahl-, Betrags- oder berechnetes Feld dieses Boards.") });
     }
     // 0.79: Verbindliche Regeln ändern nur Besitzer*innen (sonst könnte jede Bearbeiterin die Vier-Augen-Prüfung abschalten)
     if (body.entryGate !== undefined || body.exitGate !== undefined) {
@@ -396,7 +397,7 @@ export const boards = new Hono<AppEnv>()
     if (!col) throw new HTTPException(404);
     await assertBoard(col.boardId, user.id, 'editor');
     // Formulare, die hierhin einsortieren: vorher zeigen, danach als reparaturbedürftig markieren (V02)
-    const afterForms = await guardFormDependencies(col.boardId, { columnId: id }, c.req.query('formulare') === 'bestaetigt', `Die Spalte „${col.title}“ wurde gelöscht.`);
+    const afterForms = await guardFormDependencies(col.boardId, { columnId: id }, c.req.query('formulare') === 'bestaetigt', trK("Die Spalte „{0}“ wurde gelöscht.", col.title));
     const moved = await db.transaction(async (tx) => {
       await tx.execute(dsql`select id from ${schema.column} where ${schema.column.id} = ${id} for update`);
       const cards = await tx
@@ -405,7 +406,7 @@ export const boards = new Hono<AppEnv>()
         .where(eq(schema.card.columnId, id))
         .orderBy(asc(schema.card.position));
       if (cards.some((x) => !x.archivedAt)) {
-        throw new HTTPException(409, { message: 'Die Spalte enthält noch Karten. Verschiebe oder archiviere sie zuerst.' });
+        throw new HTTPException(409, { message: trK("Die Spalte enthält noch Karten. Verschiebe oder archiviere sie zuerst.") });
       }
       let target: typeof schema.column.$inferSelect | undefined;
       if (cards.length) {
@@ -416,7 +417,7 @@ export const boards = new Hono<AppEnv>()
         target = [...others].reverse().find((x) => x.position < col.position) ?? others[0];
         if (!target) {
           throw new HTTPException(409, {
-            message: 'Die letzte Spalte enthält archivierte Karten. Lege zuerst eine andere Spalte an.',
+            message: trK("Die letzte Spalte enthält archivierte Karten. Lege zuerst eine andere Spalte an."),
           });
         }
         const [last] = await tx
@@ -474,7 +475,7 @@ export const boards = new Hono<AppEnv>()
     const [l] = await db.select().from(schema.label).where(eq(schema.label.id, id));
     if (!l) throw new HTTPException(404);
     await assertBoard(l.boardId, user.id, 'editor');
-    const afterForms = await guardFormDependencies(l.boardId, { labelId: id }, c.req.query('formulare') === 'bestaetigt', `Das Label „${l.name || l.color}“ wurde gelöscht.`);
+    const afterForms = await guardFormDependencies(l.boardId, { labelId: id }, c.req.query('formulare') === 'bestaetigt', trK("Das Label „{0}“ wurde gelöscht.", l.name || l.color));
     await db.transaction(async (tx) => {
       await tx.delete(schema.label).where(eq(schema.label.id, id));
       await emitEvent(tx, { boardId: l.boardId, type: 'label.deleted', actorId: user.id, entityId: id });
@@ -494,7 +495,7 @@ export const boards = new Hono<AppEnv>()
     // Nur eine bestehende DIREKTE Freigabe zählt (Zugriff über Gruppe oder Link schließt eine persönliche nicht aus, B02)
     if (existing && (await directRole(db, boardId, existing.id))) {
       // Kein stilles Umstufen über das Einladungsformular (Schutz des letzten Besitzers)
-      throw new HTTPException(409, { message: `${existing.name} hat schon eine persönliche Freigabe. Die Rolle änderst du in der Liste.` });
+      throw new HTTPException(409, { message: trK("{0} hat schon eine persönliche Freigabe. Die Rolle änderst du in der Liste.", existing.name) });
     }
     if (role === 'owner') await assertOwnerCandidate(boardId, existing?.id ?? null);
     const result = await db.transaction(async (tx) => {
@@ -510,20 +511,20 @@ export const boards = new Hono<AppEnv>()
       const token = await upsertInvitation(tx, { boardId, email, role, invitedBy: user.id });
       const inviteUrl = `${config.publicUrl}/einladung?token=${token}`;
       const [b] = await tx.select({ title: schema.board.title }).from(schema.board).where(eq(schema.board.id, boardId));
-      const title = b?.title ?? 'einem Board';
+      const title = b?.title ?? trK("einem Board");
       const mail = await renderMail({
         to: email,
-        subject: `${user.name} lädt dich zu „${title}“ ein`,
-        heading: `Einladung zu „${title}“`,
+        subject: trK("{0} lädt dich zu „{1}“ ein", user.name, title),
+        heading: trK("Einladung zu „{0}“", title),
         lines: [
-          `${user.name} möchte mit dir im Board „${title}“ zusammenarbeiten.`,
+          trK("{0} möchte mit dir im Board „{1}“ zusammenarbeiten.", user.name, title),
           existing
-            ? 'Öffne den Link und melde dich mit deinem Konto an, um die Einladung anzunehmen.'
-            : 'Öffne den Link, um dein Konto anzulegen. Das Board erscheint danach automatisch.',
-          `Der Link ist ${INVITE_DAYS} Tage gültig und funktioniert nur einmal.`,
+            ? trK("Öffne den Link und melde dich mit deinem Konto an, um die Einladung anzunehmen.")
+            : trK("Öffne den Link, um dein Konto anzulegen. Das Board erscheint danach automatisch."),
+          trK("Der Link ist {0} Tage gültig und funktioniert nur einmal.", INVITE_DAYS),
         ],
-        button: { label: existing ? 'Einladung annehmen' : 'Konto anlegen', url: inviteUrl },
-        footer: 'Wenn du niemanden mit diesem Namen kennst, kannst du diese E-Mail ignorieren.',
+        button: { label: existing ? trK("Einladung annehmen") : trK("Konto anlegen"), url: inviteUrl },
+        footer: trK("Wenn du niemanden mit diesem Namen kennst, kannst du diese E-Mail ignorieren."),
       });
       await enqueueMail(tx, mail);
       await emitEvent(tx, { boardId, type: 'members.changed', actorId: user.id });
@@ -540,10 +541,10 @@ export const boards = new Hono<AppEnv>()
     const { role } = c.req.valid('json');
     if (role === 'owner') {
       const [t] = await db.select({ guest: schema.user.isAnonymous }).from(schema.user).where(eq(schema.user.id, target));
-      if (t?.guest) throw new HTTPException(400, { message: 'Gäste können nicht Besitzer werden – höchstens bearbeiten.' });
+      if (t?.guest) throw new HTTPException(400, { message: trK("Gäste können nicht Besitzer werden – höchstens bearbeiten.") });
       await assertOwnerCandidate(boardId, target);
     }
-    if (!(await boardRole(boardId, target))) throw new HTTPException(404, { message: 'Diese Person hat keinen Zugriff auf das Board.' });
+    if (!(await boardRole(boardId, target))) throw new HTTPException(404, { message: trK("Diese Person hat keinen Zugriff auf das Board.") });
     const result = await db.transaction(async (tx) => {
       await ensureNotLastOwner(tx, boardId, target, role);
       const before = await directRole(tx, boardId, target);
@@ -643,7 +644,7 @@ export const boards = new Hono<AppEnv>()
       candidates = [
         ...allGroups
           .filter((g) => !grantedGroups.has(g.id))
-          .map((g) => ({ kind: 'group' as const, id: g.id, name: g.name, color: g.color, detail: g.member_count === 1 ? '1 Mitglied' : `${g.member_count} Mitglieder` })),
+          .map((g) => ({ kind: 'group' as const, id: g.id, name: g.name, color: g.color, detail: g.member_count === 1 ? trK("1 Mitglied") : trK("{0} Mitglieder", g.member_count) })),
         ...members.filter((m) => !withGrant.has(m.id)).map((m) => ({ kind: 'member' as const, id: m.id, name: m.name, detail: m.email })),
       ];
     }
@@ -723,14 +724,14 @@ export const boards = new Hono<AppEnv>()
     const boardId = uuidParam(c.req.param('id'));
     await assertBoard(boardId, user.id, 'owner');
     const { userId: target, myRole } = c.req.valid('json');
-    if (target === user.id) throw new HTTPException(400, { message: 'Wähle eine andere Person.' });
+    if (target === user.id) throw new HTTPException(400, { message: trK("Wähle eine andere Person.") });
     const [t] = await db.select({ guest: schema.user.isAnonymous, name: schema.user.name }).from(schema.user).where(eq(schema.user.id, target));
-    if (!t) throw new HTTPException(404, { message: 'Person nicht gefunden' });
-    if (t.guest) throw new HTTPException(400, { message: 'Gäste können nicht Besitzer werden.' });
+    if (!t) throw new HTTPException(404, { message: trK("Person nicht gefunden") });
+    if (t.guest) throw new HTTPException(400, { message: trK("Gäste können nicht Besitzer werden.") });
     await assertOwnerCandidate(boardId, target);
     const [b] = await db.select({ teamId: schema.board.teamId }).from(schema.board).where(eq(schema.board.id, boardId));
     if (!b?.teamId && !(await boardRole(boardId, target))) {
-      throw new HTTPException(400, { message: 'Gib das Board zuerst für diese Person frei.' });
+      throw new HTTPException(400, { message: trK("Gib das Board zuerst für diese Person frei.") });
     }
     await db.transaction(async (tx) => {
       await tx.execute(dsql`select id from ${schema.board} where ${schema.board.id} = ${boardId} for update`);
@@ -739,7 +740,7 @@ export const boards = new Hono<AppEnv>()
       if (myRole === 'none') await tx.delete(schema.boardGrant).where(and(eq(schema.boardGrant.boardId, boardId), eq(schema.boardGrant.userId, user.id), eq(schema.boardGrant.source, 'user')));
       else await grantUser(tx, boardId, user.id, myRole, user.id);
       await audit(tx, { teamId: b?.teamId, boardId, actorId: user.id, action: 'board.transfer', targetType: 'user', targetId: target, before: { role: before }, after: { myRole } });
-      await notify(tx, { userIds: [target], type: 'invited', boardId, cardId: null, actorId: user.id, text: 'Du bist jetzt Besitzer dieses Boards.' });
+      await notify(tx, { userIds: [target], type: 'invited', boardId, cardId: null, actorId: user.id, text: trK("Du bist jetzt Besitzer dieses Boards.") });
       await emitEvent(tx, { boardId, type: 'members.changed', actorId: user.id });
     });
     return c.json({ ok: true });
@@ -771,7 +772,7 @@ async function ensureNotLastOwner(tx: Tx, boardId: string, userId: string, newRo
     .from(schema.boardAccess)
     .where(and(eq(schema.boardAccess.boardId, boardId), eq(schema.boardAccess.role, 'owner')));
   if (owners.length === 1 && owners[0]!.userId === userId) {
-    throw new HTTPException(409, { message: 'Ein Board braucht mindestens einen Besitzer.' });
+    throw new HTTPException(409, { message: trK("Ein Board braucht mindestens einen Besitzer.") });
   }
 }
 
@@ -780,7 +781,7 @@ async function assertOwnerCandidate(boardId: string, userId: string | null) {
   const [b] = await db.select({ teamId: schema.board.teamId }).from(schema.board).where(eq(schema.board.id, boardId));
   if (!b?.teamId) return;
   if (!userId || !(await teamRole(db, b.teamId, userId))) {
-    throw new HTTPException(400, { message: 'Besitzer können nur Mitglieder des Teams werden. Externe Personen erhalten höchstens „Bearbeiter“.' });
+    throw new HTTPException(400, { message: trK("Besitzer können nur Mitglieder des Teams werden. Externe Personen erhalten höchstens „Bearbeiter“.") });
   }
 }
 

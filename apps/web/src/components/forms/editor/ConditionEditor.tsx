@@ -1,3 +1,4 @@
+import { trK } from '../../../locale';
 import { Plus, Trash2 } from 'lucide-react';
 import { describeFormCondition, formOpLabel, opsForType, type FormAtom, type FormCondition, type FormGroup, type FormOp } from '@kaba/shared';
 import { Button, cx } from '../../ui/ui';
@@ -10,7 +11,7 @@ const sel = 'min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] p
  * `refs` sind nur frühere Fragen (R03) – Vorwärtsbezüge sind damit gar nicht wählbar.
  */
 export function ConditionEditor({ def, refs, value, onChange, label }: { def: Def; refs: Ref[]; value: FormCondition | null | undefined; onChange: (c: FormCondition | null) => void; label: string }) {
-  if (!refs.length) return <p className="text-xs text-[var(--ink-soft)]">Bedingungen können sich nur auf Fragen beziehen, die davor stehen. Hier gibt es noch keine.</p>;
+  if (!refs.length) return <p className="text-xs text-[var(--ink-soft)]">{trK("Bedingungen können sich nur auf Fragen beziehen, die davor stehen. Hier gibt es noch keine.")}</p>;
   const c = value ?? null;
   if (!c || !c.items.length)
     return (
@@ -22,7 +23,7 @@ export function ConditionEditor({ def, refs, value, onChange, label }: { def: De
     <div className="flex flex-col gap-2 rounded-lg border border-[var(--line)] p-2">
       <GroupEditor refs={refs} g={c} onChange={(g) => onChange(g.items.length ? g : null)} depth={0} />
       <p className="rounded-md bg-[var(--column)] p-2 text-xs">
-        <span className="font-medium">Zusammenfassung:</span> {describeFormCondition(def, c)}
+        <span className="font-medium">{trK("Zusammenfassung:")}</span> {describeFormCondition(def, c)}
       </p>
     </div>
   );
@@ -39,9 +40,9 @@ function GroupEditor({ refs, g, onChange, depth }: { refs: Ref[]; g: FormGroup; 
   return (
     <div className={cx('flex flex-col gap-2', depth > 0 && 'rounded-md border border-dashed border-[var(--line)] p-2')}>
       <label className="flex items-center gap-2 text-sm">
-        <select className={sel} value={g.mode} onChange={(e) => onChange({ ...g, mode: e.target.value as 'all' | 'any' })} aria-label="Verknüpfung">
-          <option value="all">Alle treffen zu</option>
-          <option value="any">Mindestens eine trifft zu</option>
+        <select className={sel} value={g.mode} onChange={(e) => onChange({ ...g, mode: e.target.value as 'all' | 'any' })} aria-label={trK("Verknüpfung")}>
+          <option value="all">{trK("Alle treffen zu")}</option>
+          <option value="any">{trK("Mindestens eine trifft zu")}</option>
         </select>
       </label>
       {g.items.map((it, i) =>
@@ -54,12 +55,12 @@ function GroupEditor({ refs, g, onChange, depth }: { refs: Ref[]; g: FormGroup; 
       <div className="flex flex-wrap gap-2">
         {g.items.length < 10 && (
           <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...g, items: [...g.items, newAtom(refs[refs.length - 1]!)] })}>
-            <Plus size={14} /> Bedingung
+            <Plus size={14} /> {trK("Bedingung")}
           </Button>
         )}
         {depth === 0 && g.items.length < 10 && (
           <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...g, items: [...g.items, { mode: g.mode === 'all' ? 'any' : 'all', items: [newAtom(refs[refs.length - 1]!)] }] })}>
-            <Plus size={14} /> Gruppe
+            <Plus size={14} /> {trK("Gruppe")}
           </Button>
         )}
       </div>
@@ -78,7 +79,7 @@ function AtomEditor({ refs, a, onChange }: { refs: Ref[]; a: FormAtom; onChange:
     if (ref.q && (ref.q.type === 'choice' || ref.q.type === 'multichoice')) {
       const cur = Array.isArray(a.value) ? (a.value as string[]) : typeof a.value === 'string' ? [a.value] : [];
       valueEl = multi ? (
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Werte">
+        <div className="flex flex-wrap gap-1" role="group" aria-label={trK("Werte")}>
           {ref.q.options?.map((o) => (
             <label key={o.id} className="flex min-h-9 items-center gap-1.5 rounded-md border border-[var(--line)] px-2 text-sm">
               <input type="checkbox" checked={cur.includes(o.id)} onChange={(e) => onChange({ ...a, value: e.target.checked ? [...cur, o.id] : cur.filter((x) => x !== o.id) })} />
@@ -87,7 +88,7 @@ function AtomEditor({ refs, a, onChange }: { refs: Ref[]; a: FormAtom; onChange:
           ))}
         </div>
       ) : (
-        <select className={sel} aria-label="Wert" value={cur[0] ?? ''} onChange={(e) => onChange({ ...a, value: e.target.value })}>
+        <select className={sel} aria-label={trK("Wert")} value={cur[0] ?? ''} onChange={(e) => onChange({ ...a, value: e.target.value })}>
           {ref.q.options?.map((o) => (
             <option key={o.id} value={o.id}>
               {o.label}
@@ -97,9 +98,9 @@ function AtomEditor({ refs, a, onChange }: { refs: Ref[]; a: FormAtom; onChange:
       );
     } else if (t === 'yesno' || t === 'confirm')
       valueEl = (
-        <select className={sel} aria-label="Wert" value={a.value ? '1' : '0'} onChange={(e) => onChange({ ...a, value: e.target.value === '1' })}>
-          <option value="1">Ja</option>
-          <option value="0">Nein</option>
+        <select className={sel} aria-label={trK("Wert")} value={a.value ? '1' : '0'} onChange={(e) => onChange({ ...a, value: e.target.value === '1' })}>
+          <option value="1">{trK("Ja")}</option>
+          <option value="0">{trK("Nein")}</option>
         </select>
       );
     else {
@@ -124,34 +125,34 @@ function AtomEditor({ refs, a, onChange }: { refs: Ref[]; a: FormAtom; onChange:
         const [lo, hi] = Array.isArray(a.value) ? a.value : [null, null];
         valueEl = (
           <span className="flex items-center gap-1 text-sm">
-            {one(lo, (x) => onChange({ ...a, value: [x ?? '', hi ?? ''] as [string | number, string | number] }), 'Von')} und{' '}
-            {one(hi, (x) => onChange({ ...a, value: [lo ?? '', x ?? ''] as [string | number, string | number] }), 'Bis')}
+            {one(lo, (x) => onChange({ ...a, value: [x ?? '', hi ?? ''] as [string | number, string | number] }), trK("Von"))} {trK("und")}{' '}
+            {one(hi, (x) => onChange({ ...a, value: [lo ?? '', x ?? ''] as [string | number, string | number] }), trK("Bis"))}
           </span>
         );
-      } else valueEl = one(a.value, (x) => onChange({ ...a, value: x }), 'Wert');
+      } else valueEl = one(a.value, (x) => onChange({ ...a, value: x }), trK("Wert"));
     }
   }
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <select
         className={cx(sel, 'max-w-56')}
-        aria-label="Frage"
+        aria-label={trK("Frage")}
         value={a.q}
         onChange={(e) => {
           const r = refs.find((x) => x.id === e.target.value)!;
           onChange(newAtom(r));
         }}
       >
-        {!ref && <option value={a.q}>Unbekannte Frage</option>}
+        {!ref && <option value={a.q}>{trK("Unbekannte Frage")}</option>}
         {refs.map((r) => (
           <option key={r.id} value={r.id}>
-            {r.type === 'section' ? `Anzahl in „${r.label}“` : r.label}
+            {r.type === 'section' ? trK("Anzahl in „{0}“", r.label) : r.label}
           </option>
         ))}
       </select>
       <select
         className={sel}
-        aria-label="Vergleich"
+        aria-label={trK("Vergleich")}
         value={a.op}
         onChange={(e) => {
           const op = e.target.value as FormOp;
@@ -172,7 +173,7 @@ function AtomEditor({ refs, a, onChange }: { refs: Ref[]; a: FormAtom; onChange:
         ))}
       </select>
       {valueEl}
-      <button type="button" className="inline-flex size-10 items-center justify-center rounded-md text-[var(--ink-soft)] hover:text-rose-600 sm:size-9" aria-label="Bedingung entfernen" onClick={() => onChange(null)}>
+      <button type="button" className="inline-flex size-10 items-center justify-center rounded-md text-[var(--ink-soft)] hover:text-rose-600 sm:size-9" aria-label={trK("Bedingung entfernen")} onClick={() => onChange(null)}>
         <Trash2 size={15} />
       </button>
     </div>

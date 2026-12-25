@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /**
  * Teams, Gruppen und Freigaben (Entwicklerbericht „Teams, Gruppen, Berechtigungen“).
  *
@@ -12,9 +13,9 @@ export const TEAM_ROLES = ['member', 'admin', 'owner'] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
 
 export const TEAM_ROLE_LABELS: Record<TeamRole, string> = {
-  member: 'Mitglied',
+  member: trK("Mitglied"),
   admin: 'Administrator',
-  owner: 'Besitzer',
+  owner: trK("Besitzer"),
 };
 
 export function teamRoleAtLeast(role: TeamRole | null | undefined, min: TeamRole): boolean {
@@ -26,9 +27,9 @@ export const GRANT_SOURCES = ['user', 'group', 'link'] as const;
 export type GrantSource = (typeof GRANT_SOURCES)[number];
 
 export const GRANT_SOURCE_LABELS: Record<GrantSource, string> = {
-  user: 'Direkt',
-  group: 'Gruppe',
-  link: 'Gastlink',
+  user: trK("Direkt"),
+  group: trK("Gruppe"),
+  link: trK("Gastlink"),
 };
 
 /** Gruppen und Links vergeben höchstens „Bearbeiter“ */
@@ -113,11 +114,11 @@ export const PROTOCOL_CATEGORIES = ['mitglieder', 'gruppen', 'freigaben', 'struk
 export type ProtocolCategory = (typeof PROTOCOL_CATEGORIES)[number];
 
 export const PROTOCOL_CATEGORY_LABELS: Record<ProtocolCategory, string> = {
-  mitglieder: 'Mitglieder und Einladungen',
-  gruppen: 'Gruppen',
-  freigaben: 'Boards und Freigaben',
-  struktur: 'Bereiche und Ordner',
-  sicherheit: 'Sperren und Notfälle',
+  mitglieder: trK("Mitglieder und Einladungen"),
+  gruppen: trK("Gruppen"),
+  freigaben: trK("Boards und Freigaben"),
+  struktur: trK("Bereiche und Ordner"),
+  sicherheit: trK("Sperren und Notfälle"),
   team: 'Team',
 };
 

@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ChevronLeft, ChevronRight, Download, Loader2, Maximize, Minus, Plus, RotateCw, X } from 'lucide-react';
@@ -110,15 +111,15 @@ export function AttachmentPreview({
                   <Dialog.Title className="truncate text-sm font-semibold">{it.filename}</Dialog.Title>
                   <p className="text-xs text-[var(--ink-soft)]">
                     {formatSize(it.size)}
-                    {many && ` · Datei ${index! + 1} von ${items.length}`}
+                    {many && (" " + trK("· Datei {0} von {1}", index! + 1, items.length))}
                   </p>
                 </div>
                 {many && (
                   <>
-                    <IconButton label="Vorherige Datei (←)" onClick={() => go(-1)} className="size-11 sm:size-10">
+                    <IconButton label={trK("Vorherige Datei (←)")} onClick={() => go(-1)} className="size-11 sm:size-10">
                       <ChevronLeft size={20} />
                     </IconButton>
-                    <IconButton label="Nächste Datei (→)" onClick={() => go(1)} className="size-11 sm:size-10">
+                    <IconButton label={trK("Nächste Datei (→)")} onClick={() => go(1)} className="size-11 sm:size-10">
                       <ChevronRight size={20} />
                     </IconButton>
                   </>
@@ -126,13 +127,13 @@ export function AttachmentPreview({
                 <a
                   href={downloadUrl(it)}
                   className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-[var(--ink-soft)] hover:bg-black/5 hover:text-[var(--ink)] sm:size-10 dark:hover:bg-white/10"
-                  aria-label={`${it.filename} herunterladen`}
-                  title="Herunterladen"
+                  aria-label={trK("{0} herunterladen", it.filename)}
+                  title={trK("Herunterladen")}
                 >
                   <Download size={19} />
                 </a>
                 <Dialog.Close asChild>
-                  <IconButton label="Vorschau schließen (Esc)" className="size-11 sm:size-10">
+                  <IconButton label={trK("Vorschau schließen (Esc)")} className="size-11 sm:size-10">
                     <X size={20} />
                   </IconButton>
                 </Dialog.Close>
@@ -155,7 +156,7 @@ function PreviewBody({ it }: { it: PreviewItem }) {
   if (kind === 'office') return <OfficeView it={it} />;
   if (kind === 'video' || kind === 'audio') return <MediaPlayer it={it} kind={kind} />;
   if (kind === 'text') return <TextView it={it} />;
-  return <NoPreview it={it} text="Für diesen Dateityp ist keine Vorschau verfügbar." />;
+  return <NoPreview it={it} text={trK("Für diesen Dateityp ist keine Vorschau verfügbar.")} />;
 }
 
 function NoPreview({ it, text, onRetry }: { it: PreviewItem; text: string; onRetry?: () => void }) {
@@ -166,17 +167,17 @@ function NoPreview({ it, text, onRetry }: { it: PreviewItem; text: string; onRet
       </span>
       <p className="max-w-full truncate font-medium">{it.filename}</p>
       <p className="text-sm text-[var(--ink-soft)]">
-        {it.mime || 'Unbekannter Typ'} · {formatSize(it.size)}
+        {it.mime || trK("Unbekannter Typ")} · {formatSize(it.size)}
       </p>
       <p className="text-sm">{text}</p>
       <div className="flex flex-wrap justify-center gap-2">
         {onRetry && (
           <button type="button" onClick={onRetry} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-black/5 px-3.5 text-sm font-medium hover:bg-black/10 sm:min-h-10 dark:bg-white/10">
-            <RotateCw size={16} aria-hidden /> Erneut versuchen
+            <RotateCw size={16} aria-hidden /> {trK("Erneut versuchen")}
           </button>
         )}
         <a href={downloadUrl(it)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-medium text-on-accent hover:brightness-110 sm:min-h-10">
-          <Download size={16} aria-hidden /> Herunterladen
+          <Download size={16} aria-hidden /> {trK("Herunterladen")}
         </a>
       </div>
     </div>
@@ -185,7 +186,7 @@ function NoPreview({ it, text, onRetry }: { it: PreviewItem; text: string; onRet
 
 function Toolbar({ children }: { children: React.ReactNode }) {
   return (
-    <div className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--panel)]/95 p-1 shadow-lg" role="toolbar" aria-label="Ansicht">
+    <div className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--panel)]/95 p-1 shadow-lg" role="toolbar" aria-label={trK("Ansicht")}>
       {children}
     </div>
   );
@@ -260,7 +261,7 @@ function ImageView({ it }: { it: PreviewItem }) {
         ref={box}
         tabIndex={0}
         role="region"
-        aria-label="Bild"
+        aria-label={trK("Bild")}
         onKeyDown={(e) => {
           if (e.key === '+' || e.key === '=') step(1.25);
           else if (e.key === '-') step(0.8);
@@ -295,14 +296,14 @@ function ImageView({ it }: { it: PreviewItem }) {
       </div>
       {state === 'loading' && (
         <div className="absolute inset-0 flex items-center justify-center text-[var(--ink-soft)]" role="status">
-          <Loader2 className="animate-spin" aria-hidden /> <span className="sr-only">Bild wird geladen …</span>
+          <Loader2 className="animate-spin" aria-hidden /> <span className="sr-only">{trK("Bild wird geladen …")}</span>
         </div>
       )}
       {state === 'error' && (
         <div className="absolute inset-0">
           <NoPreview
             it={it}
-            text="Das Bild konnte nicht geladen werden. Vielleicht wurde es gelöscht oder du hast keinen Zugriff mehr."
+            text={trK("Das Bild konnte nicht geladen werden. Vielleicht wurde es gelöscht oder du hast keinen Zugriff mehr.")}
             onRetry={() => {
               setState('loading');
               setAttempt((a) => a + 1);
@@ -312,19 +313,19 @@ function ImageView({ it }: { it: PreviewItem }) {
       )}
       {state === 'ok' && (
         <Toolbar>
-          <ToolBtn label="Verkleinern (−)" onClick={() => step(0.8)}>
+          <ToolBtn label={trK("Verkleinern (−)")} onClick={() => step(0.8)}>
             <Minus size={17} />
           </ToolBtn>
           <span className="min-w-12 text-center text-xs tabular-nums" aria-live="polite">
             {Math.round(scale * 100)} %
           </span>
-          <ToolBtn label="Vergrößern (+)" onClick={() => step(1.25)}>
+          <ToolBtn label={trK("Vergrößern (+)")} onClick={() => step(1.25)}>
             <Plus size={17} />
           </ToolBtn>
-          <ToolBtn label="Originalgröße (1)" onClick={() => setZoom(1)}>
+          <ToolBtn label={trK("Originalgröße (1)")} onClick={() => setZoom(1)}>
             1:1
           </ToolBtn>
-          <ToolBtn label="An Fenster anpassen (0)" onClick={() => setZoom('fit')} disabled={zoom === 'fit'}>
+          <ToolBtn label={trK("An Fenster anpassen (0)")} onClick={() => setZoom('fit')} disabled={zoom === 'fit'}>
             <Maximize size={16} />
           </ToolBtn>
         </Toolbar>
@@ -412,7 +413,7 @@ function PdfView({ it, data, onRetry }: { it: PreviewItem; /** Bereits geladenes
     return (
       <NoPreview
         it={it}
-        text={data ? 'Die Vorschau des Dokuments konnte nicht angezeigt werden.' : 'Die PDF-Datei konnte nicht angezeigt werden.'}
+        text={data ? trK("Die Vorschau des Dokuments konnte nicht angezeigt werden.") : trK("Die PDF-Datei konnte nicht angezeigt werden.")}
         onRetry={onRetry ?? (() => setAttempt((a) => a + 1))}
       />
     );
@@ -422,7 +423,7 @@ function PdfView({ it, data, onRetry }: { it: PreviewItem; /** Bereits geladenes
         ref={box}
         tabIndex={0}
         role="region"
-        aria-label={doc ? `PDF, Seite ${page} von ${doc.numPages}` : 'PDF wird geladen'}
+        aria-label={doc ? trK("PDF, Seite {0} von {1}", page, doc.numPages) : trK("PDF wird geladen")}
         onKeyDown={(e) => {
           if (!doc) return;
           if (e.key === 'PageDown' || e.key === 'ArrowDown' && e.altKey) setPage((p) => Math.min(doc.numPages, p + 1));
@@ -440,25 +441,25 @@ function PdfView({ it, data, onRetry }: { it: PreviewItem; /** Bereits geladenes
       </div>
       {(!doc || rendering) && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[var(--ink-soft)]" role="status">
-          <Loader2 className="animate-spin" aria-hidden /> <span className="sr-only">PDF wird geladen …</span>
+          <Loader2 className="animate-spin" aria-hidden /> <span className="sr-only">{trK("PDF wird geladen …")}</span>
         </div>
       )}
       {doc && (
         <Toolbar>
-          <ToolBtn label="Vorherige Seite (Bild ↑)" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>
+          <ToolBtn label={trK("Vorherige Seite (Bild ↑)")} onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>
             <ChevronLeft size={17} />
           </ToolBtn>
           <span className="min-w-20 text-center text-xs tabular-nums" aria-live="polite">
-            Seite {page} von {doc.numPages}
+            {trK("Seite")} {page} {trK("von")} {doc.numPages}
           </span>
-          <ToolBtn label="Nächste Seite (Bild ↓)" onClick={() => setPage((p) => Math.min(doc.numPages, p + 1))} disabled={page >= doc.numPages}>
+          <ToolBtn label={trK("Nächste Seite (Bild ↓)")} onClick={() => setPage((p) => Math.min(doc.numPages, p + 1))} disabled={page >= doc.numPages}>
             <ChevronRight size={17} />
           </ToolBtn>
           <span className="mx-1 h-5 w-px bg-[var(--line)]" aria-hidden />
-          <ToolBtn label="Verkleinern (−)" onClick={() => setZoom((z) => Math.max(0.5, z / 1.25))}>
+          <ToolBtn label={trK("Verkleinern (−)")} onClick={() => setZoom((z) => Math.max(0.5, z / 1.25))}>
             <Minus size={17} />
           </ToolBtn>
-          <ToolBtn label="Vergrößern (+)" onClick={() => setZoom((z) => Math.min(4, z * 1.25))}>
+          <ToolBtn label={trK("Vergrößern (+)")} onClick={() => setZoom((z) => Math.min(4, z * 1.25))}>
             <Plus size={17} />
           </ToolBtn>
         </Toolbar>
@@ -484,9 +485,9 @@ function OfficeView({ it }: { it: PreviewItem }) {
           .then((j: { error?: string }) => j.error)
           .catch(() => undefined);
         // 501 = auf diesem Server nicht eingerichtet, 413 = zu groß: erneut versuchen hilft nicht
-        return { error: msg || 'Die Vorschau konnte nicht erstellt werden.', retry: r.status !== 501 && r.status !== 413 };
+        return { error: msg || trK("Die Vorschau konnte nicht erstellt werden."), retry: r.status !== 501 && r.status !== 413 };
       })
-      .catch(() => ({ error: 'Die Vorschau konnte nicht geladen werden. Prüfe deine Verbindung.', retry: true }))
+      .catch(() => ({ error: trK("Die Vorschau konnte nicht geladen werden. Prüfe deine Verbindung."), retry: true }))
       .then((s) => alive && setState(s));
     return () => {
       alive = false;
@@ -496,8 +497,8 @@ function OfficeView({ it }: { it: PreviewItem }) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-[var(--ink-soft)]" role="status">
         <Loader2 className="animate-spin" aria-hidden />
-        <p className="text-sm">Dokument wird für die Vorschau aufbereitet …</p>
-        <p className="text-xs">Beim ersten Öffnen kann das einige Sekunden dauern.</p>
+        <p className="text-sm">{trK("Dokument wird für die Vorschau aufbereitet …")}</p>
+        <p className="text-xs">{trK("Beim ersten Öffnen kann das einige Sekunden dauern.")}</p>
       </div>
     );
   if ('error' in state) return <NoPreview it={it} text={state.error} onRetry={state.retry ? () => setAttempt((a) => a + 1) : undefined} />;
@@ -515,8 +516,8 @@ function MediaPlayer({ it, kind }: { it: PreviewItem; kind: 'video' | 'audio' })
         it={it}
         text={
           kind === 'video'
-            ? 'Dieses Video kann dein Browser nicht abspielen (Format oder Codec wird nicht unterstützt). Lade es herunter, um es mit einer anderen App zu öffnen.'
-            : 'Diese Audiodatei kann dein Browser nicht abspielen. Lade sie herunter, um sie mit einer anderen App zu öffnen.'
+            ? trK("Dieses Video kann dein Browser nicht abspielen (Format oder Codec wird nicht unterstützt). Lade es herunter, um es mit einer anderen App zu öffnen.")
+            : trK("Diese Audiodatei kann dein Browser nicht abspielen. Lade sie herunter, um sie mit einer anderen App zu öffnen.")
         }
         onRetry={() => {
           setError(false);
@@ -569,8 +570,8 @@ function TextView({ it }: { it: PreviewItem }) {
       alive = false;
     };
   }, [it.url, attempt, tooBig]);
-  if (tooBig) return <NoPreview it={it} text="Die Textdatei ist zu groß für die Vorschau (über 512 KB)." />;
-  if (error) return <NoPreview it={it} text="Die Datei konnte nicht geladen werden." onRetry={() => setAttempt((a) => a + 1)} />;
+  if (tooBig) return <NoPreview it={it} text={trK("Die Textdatei ist zu groß für die Vorschau (über 512 KB).")} />;
+  if (error) return <NoPreview it={it} text={trK("Die Datei konnte nicht geladen werden.")} onRetry={() => setAttempt((a) => a + 1)} />;
   if (text === null)
     return (
       <div className="flex h-full items-center justify-center text-[var(--ink-soft)]" role="status">
@@ -580,7 +581,7 @@ function TextView({ it }: { it: PreviewItem }) {
   const delim = delimitedKind({ mime: it.mime, filename: it.typeName ?? it.filename });
   if (delim) return <TableText text={text} delimiter={delim === '\t' ? '\t' : detectDelimiter(text)} />;
   return (
-    <div className="absolute inset-0 overflow-auto p-4" tabIndex={0} role="region" aria-label="Textinhalt">
+    <div className="absolute inset-0 overflow-auto p-4" tabIndex={0} role="region" aria-label={trK("Textinhalt")}>
       {/* React maskiert den Inhalt – er wird nie als HTML ausgeführt */}
       <pre className="mx-auto max-w-4xl rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 text-sm leading-relaxed break-words whitespace-pre-wrap">{text}</pre>
     </div>
@@ -597,7 +598,7 @@ function TableText({ text, delimiter }: { text: string; delimiter: string }) {
   const cols = Math.max(0, ...rows.slice(0, TABLE_ROWS).map((r) => r.length));
   return (
     <>
-      <div className="absolute inset-0 overflow-auto p-4 pb-20" tabIndex={0} role="region" aria-label={raw ? 'Textinhalt' : 'Tabelle'}>
+      <div className="absolute inset-0 overflow-auto p-4 pb-20" tabIndex={0} role="region" aria-label={raw ? trK("Textinhalt") : trK("Tabelle")}>
         {raw || cols < 2 ? (
           <pre className="mx-auto max-w-4xl rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 text-sm leading-relaxed break-words whitespace-pre-wrap">{text}</pre>
         ) : (
@@ -624,12 +625,12 @@ function TableText({ text, delimiter }: { text: string; delimiter: string }) {
             </tbody>
           </table>
         )}
-        {!raw && rows.length > TABLE_ROWS && <p className="mt-2 text-xs text-[var(--ink-soft)]">Die ersten {TABLE_ROWS - 1} von {rows.length - 1} Zeilen – die ganze Datei bekommst du über „Herunterladen“.</p>}
+        {!raw && rows.length > TABLE_ROWS && <p className="mt-2 text-xs text-[var(--ink-soft)]">{trK("Die ersten")} {TABLE_ROWS - 1} {trK("von")} {rows.length - 1} {trK("Zeilen – die ganze Datei bekommst du über „Herunterladen“.")}</p>}
       </div>
       {cols >= 2 && (
         <Toolbar>
-          <ToolBtn label={raw ? 'Als Tabelle zeigen' : 'Als Text zeigen'} onClick={() => setRaw((r) => !r)}>
-            {raw ? 'Tabelle' : 'Text'}
+          <ToolBtn label={raw ? trK("Als Tabelle zeigen") : trK("Als Text zeigen")} onClick={() => setRaw((r) => !r)}>
+            {raw ? trK("Tabelle") : trK("Text")}
           </ToolBtn>
         </Toolbar>
       )}

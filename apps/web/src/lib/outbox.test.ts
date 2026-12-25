@@ -62,6 +62,9 @@ describe('Outbox (0.44)', () => {
     await ob.flush();
     const s = ob.getSnapshot();
     expect(s.map((o) => o.status)).toEqual(['conflict', 'conflict']);
+    expect(s[1]?.blockedByPrevious).toBe(true);
+    // Retrying must still release dependent edits if the UI language has changed.
+    s[1]!.message = 'An earlier change to this card was not applied.';
     expect(f.cards.get('k1')!.title).toBe('Alt');
     await ob.retry('u1', 9);
     expect(ob.getSnapshot()).toEqual([]);

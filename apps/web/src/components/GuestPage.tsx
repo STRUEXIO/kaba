@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ShareLinkPreview } from '@kaba/shared';
@@ -12,8 +13,8 @@ import { input, Shell, translate } from './LoginPage';
 
 const RIGHTS = {
   viewer: 'ansehen',
-  commenter: 'ansehen und kommentieren',
-  editor: 'ansehen, Karten anlegen und bearbeiten',
+  commenter: trK("ansehen und kommentieren"),
+  editor: trK("ansehen, Karten anlegen und bearbeiten"),
 } as const;
 
 /** Ziel eines Gastlinks: /g/<token> */
@@ -58,14 +59,14 @@ export function GuestPage() {
 
   if (info.isError)
     return (
-      <Shell title="Gastzugang">
+      <Shell title={trK("Gastzugang")}>
         <p className="text-sm">{info.error.message}</p>
         <Button variant="primary" onClick={() => navigate('/')}>
-          Zur Startseite
+          {trK("Zur Startseite")}
         </Button>
       </Shell>
     );
-  if (!info.data || memberOf) return <Shell title="Gastzugang">Lade …</Shell>;
+  if (!info.data || memberOf) return <Shell title={trK("Gastzugang")}>{trK("Lade …")}</Shell>;
   const p = info.data;
   const needsName = p.role !== 'viewer';
   const errorBox = error && (
@@ -75,27 +76,26 @@ export function GuestPage() {
   );
   const intro = (
     <p className="text-sm">
-      Du kannst das Board <strong>„{p.boardTitle}“</strong> {RIGHTS[p.role]}.
+      {trK("Du kannst das Board")} <strong>„{p.boardTitle}“</strong> {RIGHTS[p.role]}.
     </p>
   );
 
   if (p.me)
     return (
-      <Shell title="Gastzugang" brand={p.brand}>
+      <Shell title={trK("Gastzugang")} brand={p.brand}>
         {intro}
         <p className="text-sm text-[var(--ink-soft)]">
-          {p.me.isGuest ? `Du bist als Gast „${p.me.name}“ unterwegs.` : `Angemeldet als ${p.me.name}.`} Das Board erscheint danach in deiner
-          Übersicht.
+          {p.me.isGuest ? trK("Du bist als Gast „{0}“ unterwegs.", p.me.name) : trK("Angemeldet als {0}.", p.me.name)} {trK("Das Board erscheint danach in deiner Übersicht.")}
         </p>
         <Button variant="primary" className="min-h-12" disabled={busy} onClick={() => run(() => open())}>
-          Board öffnen
+          {trK("Board öffnen")}
         </Button>
         {errorBox}
       </Shell>
     );
 
   return (
-    <Shell title="Gastzugang" brand={p.brand}>
+    <Shell title={trK("Gastzugang")} brand={p.brand}>
       {intro}
       {mode === 'guest' ? (
         <form
@@ -106,7 +106,7 @@ export function GuestPage() {
           }}
         >
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            {needsName ? 'Dein Name' : 'Dein Name (freiwillig)'}
+            {needsName ? trK("Dein Name") : trK("Dein Name (freiwillig)")}
             <input
               className={input}
               autoComplete="name"
@@ -114,20 +114,20 @@ export function GuestPage() {
               required={needsName}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={needsName ? 'Vor- und Nachname' : 'Gast'}
+              placeholder={needsName ? trK("Vor- und Nachname") : trK("Gast")}
               autoFocus
             />
           </label>
           <p className="text-xs text-[var(--ink-soft)]">
-            {needsName ? 'Die anderen sehen deinen Namen bei deinen Änderungen und Kommentaren. ' : ''}
-            Kein Konto, keine E-Mail nötig. Dieses Gerät bleibt angemeldet.
+            {needsName ? (trK("Die anderen sehen deinen Namen bei deinen Änderungen und Kommentaren.") + " ") : ''}
+            {trK("Kein Konto, keine E-Mail nötig. Dieses Gerät bleibt angemeldet.")}
           </p>
           {errorBox}
           <Button type="submit" variant="primary" className="min-h-12" disabled={busy || (needsName && !name.trim())}>
-            Board öffnen
+            {trK("Board öffnen")}
           </Button>
           <button type="button" className="min-h-11 text-sm text-accent-fg underline-offset-2 hover:underline" onClick={() => (setError(null), setMode('account'))}>
-            Ich habe ein Konto – anmelden
+            {trK("Ich habe ein Konto – anmelden")}
           </button>
         </form>
       ) : (
@@ -157,17 +157,17 @@ export function GuestPage() {
                 })
               }
             >
-              Mit Passkey anmelden
+              {trK("Mit Passkey anmelden")}
             </Button>
           )}
-          <input className={input} type="email" placeholder="E-Mail" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          <PasswordInput className={input} placeholder="Passwort" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input className={input} type="email" placeholder={trK("E-Mail")} autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <PasswordInput className={input} placeholder={trK("Passwort")} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           {errorBox}
           <Button type="submit" variant="primary" className="min-h-12" disabled={busy}>
-            Anmelden und öffnen
+            {trK("Anmelden und öffnen")}
           </Button>
           <button type="button" className="min-h-11 text-sm text-accent-fg underline-offset-2 hover:underline" onClick={() => (setError(null), setMode('guest'))}>
-            Ohne Konto als Gast weiter
+            {trK("Ohne Konto als Gast weiter")}
           </button>
         </form>
       )}

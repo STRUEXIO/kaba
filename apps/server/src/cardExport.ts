@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Karten-Export als CSV (Z01): ein berechtigter Datenabruf (cardQuery), konfigurierbare Spalten,
  * eindeutige Datumswerte, lesbare Auswahlwerte, stabile Karten-ID, Schutz vor Tabellenformeln.
@@ -128,7 +129,7 @@ export async function cardTable(boardId: string, cards: CardSummary[], fields: s
   const header = use.map((k) => {
     if (k.startsWith('f:')) return fieldDefs.find((f) => `f:${f.id}` === k)?.name ?? k;
     const l = label.get(k)!;
-    return ['completedAt', 'createdAt', 'updatedAt', 'archivedAt'].includes(k) ? `${l} (${tz})` : ['start', 'due'].includes(k) ? `${l} (Datum bzw. ${tz})` : l;
+    return ['completedAt', 'createdAt', 'updatedAt', 'archivedAt'].includes(k) ? `${l} (${tz})` : ['start', 'due'].includes(k) ? trK("{0} (Datum bzw. {1})", l, tz) : l;
   });
   const value = (c: CardSummary, k: string): unknown => {
     switch (k) {
@@ -141,7 +142,7 @@ export async function cardTable(boardId: string, cards: CardSummary[], fields: s
       case 'column':
         return colName.get(c.columnId) ?? '';
       case 'status':
-        return c.archivedAt ? 'Archiviert' : isDone(c) ? 'Erledigt' : 'Offen';
+        return c.archivedAt ? trK("Archiviert") : isDone(c) ? trK("Erledigt") : trK("Offen");
       case 'completedAt':
         return stamp(c.completedAt, tz);
       case 'assignees':

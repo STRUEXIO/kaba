@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { and, eq, like, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import type { IdentityProviderInput, IdentityProviderView, LoginProvider } from '@kaba/shared';
@@ -20,7 +21,7 @@ export async function identityProviders(q: Q = db): Promise<StoredProvider[]> {
   if (!providers.some((p) => p.id === 'oidc')) {
     const [row] = await q.select().from(schema.instanceSetting).where(eq(schema.instanceSetting.key, 'oidc'));
     const old = row?.value as unknown as StoredOidc | undefined;
-    if (old?.issuer && old.clientId) providers.unshift({ id: 'oidc', version: 0, label: old.label || 'Mit Single Sign-on anmelden',
+    if (old?.issuer && old.clientId) providers.unshift({ id: 'oidc', version: 0, label: old.label || trK("Mit Single Sign-on anmelden"),
       issuer: old.issuer, clientId: old.clientId, secret: old.clientSecretEnc, scopes: old.scopes || 'openid profile email',
       teamId: null, enabled: old.enabled, hidePassword: old.hidePassword });
   }
@@ -60,16 +61,16 @@ export async function checkDiscovery(issuer: string): Promise<{ ok: boolean; mes
   try {
     const u = new URL(issuer);
     if ((u.protocol !== 'https:' && !(u.protocol === 'http:' && u.hostname === 'localhost')) || u.username || u.password || u.search || u.hash)
-      return { ok: false, message: 'Bitte eine HTTPS-Adresse ohne Zugangsdaten, Abfrage oder Fragment eingeben.' };
+      return { ok: false, message: trK("Bitte eine HTTPS-Adresse ohne Zugangsdaten, Abfrage oder Fragment eingeben.") };
     const res = await fetch(discoveryUrlOf(issuer), { signal: AbortSignal.timeout(8000), headers: { accept: 'application/json' } });
-    if (!res.ok) return { ok: false, message: `Der Anmeldedienst antwortet mit ${res.status}.` };
+    if (!res.ok) return { ok: false, message: trK("Der Anmeldedienst antwortet mit {0}.", res.status) };
     const d = await res.json() as Record<string, unknown>;
     if (![d.issuer, d.authorization_endpoint, d.token_endpoint, d.jwks_uri].every((v) => typeof v === 'string' && v.length > 0))
-      return { ok: false, message: 'OIDC-Aussteller, Anmelde-Endpunkte oder Signaturschlüssel fehlen.' };
+      return { ok: false, message: trK("OIDC-Aussteller, Anmelde-Endpunkte oder Signaturschlüssel fehlen.") };
     if (!issuer.endsWith('/.well-known/openid-configuration') && d.issuer !== issuer)
-      return { ok: false, message: 'Der Issuer stimmt nicht exakt mit dem Aussteller im Discovery-Dokument überein.' };
-    return { ok: true, message: `Gefunden: ${d.issuer}` };
-  } catch { return { ok: false, message: 'Der Anmeldedienst ist nicht erreichbar oder liefert kein gültiges Discovery-Dokument.' }; }
+      return { ok: false, message: trK("Der Issuer stimmt nicht exakt mit dem Aussteller im Discovery-Dokument überein.") };
+    return { ok: true, message: trK("Gefunden: {0}", d.issuer) };
+  } catch { return { ok: false, message: trK("Der Anmeldedienst ist nicht erreichbar oder liefert kein gültiges Discovery-Dokument.") }; }
 }
 
 export async function saveProvider(input: IdentityProviderInput, actorId: string) {
@@ -80,14 +81,14 @@ export async function saveProvider(input: IdentityProviderInput, actorId: string
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('kaba.identity'))`);
     const all = await identityProviders(tx), old = all.find((p) => p.id === input.id);
-    if ((old?.version ?? 0) !== input.expectedVersion) throw new HTTPException(409, { message: 'Der Anbieter wurde inzwischen geändert. Bitte lade die Einstellungen neu.' });
-    if (!old && (input.id === 'oidc' || all.length >= 30)) throw new HTTPException(400, { message: 'Neue Anbieter benötigen eine neue Kennung; höchstens 30 Anbieter sind möglich.' });
+    if ((old?.version ?? 0) !== input.expectedVersion) throw new HTTPException(409, { message: trK("Der Anbieter wurde inzwischen geändert. Bitte lade die Einstellungen neu.") });
+    if (!old && (input.id === 'oidc' || all.length >= 30)) throw new HTTPException(400, { message: trK("Neue Anbieter benötigen eine neue Kennung; höchstens 30 Anbieter sind möglich.") });
     if (old && (old.issuer !== input.issuer || old.clientId !== input.clientId || old.teamId !== input.teamId))
-      throw new HTTPException(400, { message: 'Issuer, Client-ID und Team bleiben fest. Lege für einen Wechsel einen neuen Anbieter an.' });
+      throw new HTTPException(400, { message: trK("Issuer, Client-ID und Team bleiben fest. Lege für einen Wechsel einen neuen Anbieter an.") });
     if (input.enabled && input.teamId && !(await tx.select({ id: schema.team.id }).from(schema.team).where(eq(schema.team.id, input.teamId))).length)
-      throw new HTTPException(400, { message: 'Dieses Team gibt es nicht mehr.' });
+      throw new HTTPException(400, { message: trK("Dieses Team gibt es nicht mehr.") });
     const plain = input.clientSecret || (old ? providerSecret(old) : null);
-    if ((input.enabled || !old) && !plain) throw new HTTPException(400, { message: 'Bitte ein Client-Secret eingeben.' });
+    if ((input.enabled || !old) && !plain) throw new HTTPException(400, { message: trK("Bitte ein Client-Secret eingeben.") });
     const row: StoredProvider = { id: input.id, version: (old?.version ?? 0) + 1, label: input.label,
       issuer: input.issuer, clientId: input.clientId, teamId: input.teamId, enabled: input.enabled,
       scopes: input.scopes, hidePassword: input.hidePassword,

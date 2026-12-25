@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useState } from 'react';
 import { MOBILE_REDIRECT } from '@kaba/shared';
 import { api } from '../lib/api';
@@ -30,16 +31,16 @@ export function AppLinkPage() {
 
   if (!params)
     return (
-      <Shell title="KaBa-App verbinden">
-        <p className="text-sm">Dieser Link ist unvollständig. Bitte starte die Anmeldung erneut in der KaBa-App.</p>
+      <Shell title={trK("KaBa-App verbinden")}>
+        <p className="text-sm">{trK("Dieser Link ist unvollständig. Bitte starte die Anmeldung erneut in der KaBa-App.")}</p>
       </Shell>
     );
   if (!me) return null;
   if (me.isGuest)
     return (
-      <Shell title="KaBa-App verbinden">
-        <p className="text-sm">Mit einem Gastzugang kann die App nicht verbunden werden. Bitte melde dich mit einem eigenen Konto an.</p>
-        <Button onClick={() => void signOut(location.pathname + location.search)}>Abmelden</Button>
+      <Shell title={trK("KaBa-App verbinden")}>
+        <p className="text-sm">{trK("Mit einem Gastzugang kann die App nicht verbunden werden. Bitte melde dich mit einem eigenen Konto an.")}</p>
+        <Button onClick={() => void signOut(location.pathname + location.search)}>{trK("Abmelden")}</Button>
       </Shell>
     );
 
@@ -61,18 +62,18 @@ export function AppLinkPage() {
   const host = location.host;
   if (state === 'done')
     return (
-      <Shell title="KaBa-App verbinden">
-        <p className="text-sm">Die App wurde verbunden. Du kannst dieses Fenster schließen und zur KaBa-App zurückkehren.</p>
+      <Shell title={trK("KaBa-App verbinden")}>
+        <p className="text-sm">{trK("Die App wurde verbunden. Du kannst dieses Fenster schließen und zur KaBa-App zurückkehren.")}</p>
       </Shell>
     );
 
   return (
-    <Shell title="KaBa-App verbinden">
+    <Shell title={trK("KaBa-App verbinden")}>
       <p className="text-sm">
-        Die KaBa-App auf deinem Gerät möchte dein Konto <strong>{me.name}</strong> ({me.email}) auf <strong>{cfg?.instanceName ?? 'KaBa'}</strong> ({host}) verwenden.
+        {trK("Die KaBa-App auf deinem Gerät möchte dein Konto")} <strong>{me.name}</strong> ({me.email}{trK(") auf")} <strong>{cfg?.instanceName ?? 'KaBa'}</strong> ({host}{trK(") verwenden.")}
       </p>
       <p className="text-sm text-[var(--ink-soft)]">
-        Verbinde nur, wenn du die Anmeldung gerade selbst in der App gestartet hast. Du kannst die App jederzeit im Profil unter „Angemeldete Apps“ wieder abmelden.
+        {trK("Verbinde nur, wenn du die Anmeldung gerade selbst in der App gestartet hast. Du kannst die App jederzeit im Profil unter „Angemeldete Apps“ wieder abmelden.")}
       </p>
       {error && (
         <p role="alert" className="rounded-lg bg-rose-50 p-2.5 text-sm text-rose-700 dark:bg-rose-950 dark:text-rose-200">
@@ -80,13 +81,13 @@ export function AppLinkPage() {
         </p>
       )}
       <Button variant="primary" className="min-h-12" disabled={state === 'busy'} onClick={() => void connect()}>
-        App verbinden
+        {trK("App verbinden")}
       </Button>
       <Button className="min-h-11" disabled={state === 'busy'} onClick={() => void signOut(location.pathname + location.search)}>
-        Anderes Konto verwenden
+        {trK("Anderes Konto verwenden")}
       </Button>
       <Button variant="ghost" className="min-h-11" onClick={() => (location.href = back({ error: 'cancelled', state: params.state }))}>
-        Abbrechen
+        {trK("Abbrechen")}
       </Button>
     </Shell>
   );

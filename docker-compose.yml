@@ -1,7 +1,7 @@
 # Release image for Docker Compose and Portainer. See README.md.
 services:
   app:
-    image: ${KABA_IMAGE:-ghcr.io/struexio/kaba:0.108.3}
+    image: ${KABA_IMAGE:-ghcr.io/struexio/kaba:0.109.0}
     restart: unless-stopped
     environment:
       # Public KaBa URL used for login cookies and links.

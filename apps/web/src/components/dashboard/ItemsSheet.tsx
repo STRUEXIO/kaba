@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useState } from 'react';
 import { DASH_SET_TEXT, formatNumberOf, type DashCard, type DashFilter, type DashSet, type Widget } from '@kaba/shared';
 import { api } from '../../lib/api';
@@ -57,18 +58,18 @@ export function ItemsSheet({ req, onClose }: { req: ItemsRequest | null; onClose
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [req]);
   return (
-    <Sheet open={!!req} onOpenChange={(o) => !o && onClose()} title={req ? (req.kind === 'metric' ? `${req.title}${req.group !== null ? `: ${req.group}` : ''}` : req.kind === 'group' ? `${req.title}: ${req.label}` : `${req.title}: ${DASH_SET_TEXT[req.set]}`) : 'Treffer'} side="center">
+    <Sheet open={!!req} onOpenChange={(o) => !o && onClose()} title={req ? (req.kind === 'metric' ? `${req.title}${req.group !== null ? `: ${req.group}` : ''}` : req.kind === 'group' ? `${req.title}: ${req.label}` : `${req.title}: ${DASH_SET_TEXT[req.set]}`) : trK("Treffer")} side="center">
       <div className="flex flex-col gap-2 p-4">
         <p className="text-sm text-[var(--ink-soft)]" role="status" aria-live="polite">
-          {error ? '' : total === null ? 'Lädt …' : total === 1 ? '1 Karte' : `${total} Karten`}
-          {withValue !== null && total !== null && withValue < total ? ` · ${total - withValue} ohne Wert (zählen nicht mit)` : ''}
+          {error ? '' : total === null ? trK("Lädt …") : total === 1 ? trK("1 Karte") : trK("{0} Karten", total)}
+          {withValue !== null && total !== null && withValue < total ? (" " + trK("· {0} ohne Wert (zählen nicht mit)", total - withValue)) : ''}
         </p>
         {error && (
           <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950 dark:text-rose-200">
             {error}
           </p>
         )}
-        {total === 0 && <Empty>Keine passenden Aufgaben.</Empty>}
+        {total === 0 && <Empty>{trK("Keine passenden Aufgaben.")}</Empty>}
         <ul>
           {items.map((c) => (
             <CardRow
@@ -77,7 +78,7 @@ export function ItemsSheet({ req, onClose }: { req: ItemsRequest | null; onClose
               extra={
                 req?.kind === 'metric'
                   ? c.value === null || c.value === undefined || c.value === ''
-                    ? 'ohne Wert'
+                    ? trK("ohne Wert")
                     : field && typeof c.value === 'number'
                       ? formatNumberOf({ id: '', name: field.name, type: field.type as 'number', options: [], config: field.config as null }, c.value)
                       : String(c.value)
@@ -88,7 +89,7 @@ export function ItemsSheet({ req, onClose }: { req: ItemsRequest | null; onClose
         </ul>
         {total !== null && items.length < total && (
           <Button className="self-start" disabled={busy} onClick={() => void load(items.length)}>
-            Weitere laden ({total - items.length})
+            {trK("Weitere laden (")}{total - items.length})
           </Button>
         )}
       </div>

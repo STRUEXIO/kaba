@@ -1,3 +1,5 @@
+import { currentLanguage } from '@kaba/shared';
+import { trK } from '../locale.js';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { dashboardCalendarSchema, planAddDays, planLocal, type DashFilter, type Widget } from '@kaba/shared';
@@ -39,8 +41,8 @@ planning.onError((err, c) => {
     return c.json(
       {
         code: 'invalid_input',
-        message: 'Bitte die Eingaben prüfen.',
-        error: 'Bitte die Eingaben prüfen.',
+        message: trK("Bitte die Eingaben prüfen."),
+        error: trK("Bitte die Eingaben prüfen."),
         issues: err.issues.map((i) => ({ path: i.path, message: i.message })),
       },
       400,
@@ -57,11 +59,11 @@ planning.get('/me/planning/oauth/callback', async (c) => {
       c.req.query('code') ?? '',
     );
     return c.html(
-      '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kalender verbunden</title><body><h1>Kalenderkonto verbunden</h1><p>Du kannst dieses Fenster schließen und in der App die gewünschten Kalender einschalten.</p></body></html>',
+      `<!doctype html><html lang="${currentLanguage()}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${trK("Kalender verbunden")}</title><body><h1>${trK("Kalenderkonto verbunden")}</h1><p>${trK("Du kannst dieses Fenster schließen und in der App die gewünschten Kalender einschalten.")}</p></body></html>`,
     );
   } catch {
     return c.html(
-      '<!doctype html><html lang="de"><meta charset="utf-8"><title>Kalenderverbindung</title><body><h1>Kalender konnte nicht verbunden werden</h1><p>Die Anmeldung wurde abgebrochen, ist abgelaufen oder das Konto ist bereits verbunden. Bitte zur App zurückkehren und erneut versuchen.</p></body></html>',
+      `<!doctype html><html lang="${currentLanguage()}"><meta charset="utf-8"><title>${trK("Kalenderverbindung")}</title><body><h1>${trK("Kalender konnte nicht verbunden werden")}</h1><p>${trK("Die Anmeldung wurde abgebrochen, ist abgelaufen oder das Konto ist bereits verbunden. Bitte zur App zurückkehren und erneut versuchen.")}</p></body></html>`,
       400,
     );
   }
@@ -74,7 +76,7 @@ planning.use('/me/planning/*', async (c, next) => {
     if (origin && origin !== new URL(plannerUrl).origin)
       planningFail(
         'invalid_origin',
-        'Diese Anfrage kommt nicht von dieser App.',
+        trK("Diese Anfrage kommt nicht von dieser App."),
         403,
       );
     if (
@@ -93,7 +95,7 @@ const range = z
   .refine(
     (r) =>
       r.to > r.from && Date.parse(r.to) - Date.parse(r.from) <= 8 * 86400000,
-    'Bitte höchstens eine Woche auswählen.',
+    trK("Bitte höchstens eine Woche auswählen."),
   );
 function validRange(input: unknown) {
   const r = range.parse(input),
@@ -101,7 +103,7 @@ function validRange(input: unknown) {
   if (r.from < planAddDays(today, -365) || r.to > planAddDays(today, 366))
     planningFail(
       'range_limit',
-      'Bitte einen Zeitraum innerhalb eines Jahres wählen.',
+      trK("Bitte einen Zeitraum innerhalb eines Jahres wählen."),
     );
   return r;
 }
@@ -113,7 +115,7 @@ planning.get('/me/planning', async (c) => {
 planning.post('/me/planning/overview', async (c) => {
   const b = dashboardCalendarSchema.extend({ zone: planZone }).parse(await c.req.json());
   c.header('cache-control', 'no-store');
-  if (b.widget.type !== 'calendar') planningFail('invalid_input', 'Nur für den Kalender.');
+  if (b.widget.type !== 'calendar') planningFail('invalid_input', trK("Nur für den Kalender."));
   try {
     return c.json(await calendarPlanningFor(plannerUser(c), b.filter as DashFilter,
       b.widget as Extract<Widget, { type: 'calendar' }>, b.anchor, b.zone));
@@ -139,7 +141,7 @@ planning.post('/me/planning/preview', async (c) =>
 planning.put('/me/planning/blocks/:id', async (c) => {
   const b = blockInput.parse(await c.req.json());
   if (b.id !== c.req.param('id'))
-    planningFail('invalid_input', 'Blockkennung stimmt nicht überein.');
+    planningFail('invalid_input', trK("Blockkennung stimmt nicht überein."));
   return c.json(await service.saveBlock(plannerUser(c), b));
 });
 planning.delete('/me/planning/blocks/:id', async (c) => {

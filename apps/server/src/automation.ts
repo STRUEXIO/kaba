@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, sql as dsql } from 'drizzle-orm';
 import {
   AUTOMATION_JOB_TOLERANCE_MIN,
@@ -81,9 +82,9 @@ function budgetOf(tx: object, cardId: string) {
 
 export async function boardBlocked(tx: Tx, boardId: string): Promise<string> {
   const [b] = await tx.select({ archivedAt: schema.board.archivedAt, lock: schema.board.ownerMissingSince }).from(schema.board).where(eq(schema.board.id, boardId));
-  if (!b) return 'Das Board gibt es nicht mehr.';
-  if (b.lock) return 'Board gesperrt (Notfallsperre) – Regeln führen nichts aus, bis ein neuer Besitzer bestimmt ist.';
-  if (b.archivedAt) return 'Board archiviert – Regeln führen nichts aus.';
+  if (!b) return trK("Das Board gibt es nicht mehr.");
+  if (b.lock) return trK("Board gesperrt (Notfallsperre) – Regeln führen nichts aus, bis ein neuer Besitzer bestimmt ist.");
+  if (b.archivedAt) return trK("Board archiviert – Regeln führen nichts aus.");
   return '';
 }
 
@@ -422,7 +423,7 @@ async function runEventRule(ctx: Ctx, a: AutomationRow, cardId: string, eventTyp
   // Verweise fehlen (Spalte, Label, Feld gelöscht …): nicht still „falsch“, sondern als Fehler zeigen
   const problems = ruleProblems({ trigger: a.trigger, when: ruleWhen(a), actions: a.actions }, refs);
   if (problems.length) {
-    const message = `Regel muss repariert werden: ${problems[0]}`;
+    const message = trK("Regel muss repariert werden: {0}", problems[0]);
     await ctx.tx.update(schema.automation).set({ lastError: message, lastRunAt: new Date() }).where(eq(schema.automation.id, a.id));
     await ctx.tx.insert(schema.automationRun).values({ automationId: a.id, cardId, ok: false, result: 'failed', message, event: eventType, revision: a.revision });
     return 'problem';
@@ -460,7 +461,7 @@ async function applyRule(ctx: Ctx, a: AutomationRow, cardId: string, eventType: 
         cardId,
         ok: false,
         result: 'aborted',
-        message: `Abgebrochen: mehr als ${MAX_RUNS_PER_ORIGIN} Regelläufe durch eine Änderung – Regeln lösen sich vermutlich gegenseitig aus.`,
+        message: trK("Abgebrochen: mehr als {0} Regelläufe durch eine Änderung – Regeln lösen sich vermutlich gegenseitig aus.", MAX_RUNS_PER_ORIGIN),
         event: eventType,
         revision: a.revision,
       });
@@ -496,7 +497,7 @@ async function applyRule(ctx: Ctx, a: AutomationRow, cardId: string, eventType: 
       }
       await sp
         .update(schema.automationRun)
-        .set({ result: done.length ? 'changed' : 'unchanged', message: [...(done.length ? [`Geändert: ${done.join('; ')}`] : ['Keine Änderung nötig']), ...notes].join(' · ').slice(0, 1000) })
+        .set({ result: done.length ? 'changed' : 'unchanged', message: [...(done.length ? [trK("Geändert: {0}", done.join('; '))] : [trK("Keine Änderung nötig")]), ...notes].join(' · ').slice(0, 1000) })
         .where(eq(schema.automationRun.id, runId));
       // 0.61: den resultierenden Terminbereich prüfen (nicht einen Zwischenstand); nichts automatisch korrigieren
       if (dates) {
@@ -505,7 +506,7 @@ async function applyRule(ctx: Ctx, a: AutomationRow, cardId: string, eventType: 
           .from(schema.card)
           .where(eq(schema.card.id, cardId));
         if (c && startAfterDueAnyZone(c.s?.toISOString() ?? null, c.st, c.d?.toISOString() ?? null, c.dt))
-          throw new AutomationError('Der Start läge nach der Frist – die Regel hat nichts geändert.');
+          throw new AutomationError(trK("Der Start läge nach der Frist – die Regel hat nichts geändert."));
       }
       await logActivity(sp, cardId, null, 'automation', { name: a.name, automationId: a.id, actions: done });
       await sp
@@ -515,8 +516,8 @@ async function applyRule(ctx: Ctx, a: AutomationRow, cardId: string, eventType: 
     });
   } catch (err) {
     if (err instanceof SkipRun) return 'skipped';
-    const message = err instanceof AutomationError ? err.message : 'Interner Fehler';
-    if (!(err instanceof AutomationError)) console.error(`Automation „${a.name}“`, err);
+    const message = err instanceof AutomationError ? err.message : trK("Interner Fehler");
+    if (!(err instanceof AutomationError)) console.error(trK("Automation „{0}“", a.name), err);
     // „Wartet auf Datum“ ist kein Fehler der Regel, sondern ein Zustand dieser Karte
     if (!(err instanceof WaitingError)) await ctx.tx.update(schema.automation).set({ lastError: message, lastRunAt: new Date() }).where(eq(schema.automation.id, a.id));
     await ctx.tx
@@ -734,30 +735,30 @@ async function execute(
   // 0.81: Schreibgeschützte Spalte – Regeln ändern die Karte nicht (Nachrichten und Folgekarten gehen)
   if (action.type !== 'notify' && action.type !== 'createCard') {
     const [colRow] = await tx.select({ locked: schema.column.locked, title: schema.column.title }).from(schema.column).where(eq(schema.column.id, card.columnId));
-    if (colRow?.locked) throw new AutomationError(`Die Karte liegt in „${colRow.title}“ und ist schreibgeschützt.`);
+    if (colRow?.locked) throw new AutomationError(trK("Die Karte liegt in „{0}“ und ist schreibgeschützt.", colRow.title));
   }
 
   switch (action.type) {
     case 'calcField': {
       const f = fields.get(action.fieldId);
-      if (!f || !['number', 'currency'].includes(f.type)) throw new AutomationError('Das Zahlenfeld gibt es nicht mehr.');
+      if (!f || !['number', 'currency'].includes(f.type)) throw new AutomationError(trK("Das Zahlenfeld gibt es nicht mehr."));
       const custom = (card.custom ?? {}) as Record<string, unknown>;
       const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
       const cur = num(custom[f.id]) ?? 0;
       let operand: number | null = action.value;
       if (action.fromFieldId) {
         const g = fields.get(action.fromFieldId);
-        if (!g) throw new AutomationError('Das Feld für den Wert gibt es nicht mehr.');
+        if (!g) throw new AutomationError(trK("Das Feld für den Wert gibt es nicht mehr."));
         operand = num(custom[g.id]);
-        if (operand === null) return { ...no, note: `„${g.name}“ ist leer – nichts gerechnet.` };
+        if (operand === null) return { ...no, note: trK("„{0}“ ist leer – nichts gerechnet.", g.name) };
       }
-      if (operand === null || !Number.isFinite(operand)) throw new AutomationError('Kein Wert zum Rechnen.');
+      if (operand === null || !Number.isFinite(operand)) throw new AutomationError(trK("Kein Wert zum Rechnen."));
       // 0.85 (N02): exakt dezimal wie berechnete Felder, kaufmännisch gerundet (Beträge auf den Cent)
-      if (Math.abs(cur) > 1e12 || Math.abs(operand) > 1e12) throw new AutomationError('Die Zahl ist zu groß zum Rechnen.');
+      if (Math.abs(cur) > 1e12 || Math.abs(operand) > 1e12) throw new AutomationError(trK("Die Zahl ist zu groß zum Rechnen."));
       const raw = action.op === 'set' ? operand : decimalCalc(cur, action.op === 'add' ? '+' : action.op === 'sub' ? '-' : '*', operand);
-      if (raw === null || !Number.isFinite(raw)) throw new AutomationError('Das Ergebnis lässt sich nicht berechnen.');
+      if (raw === null || !Number.isFinite(raw)) throw new AutomationError(trK("Das Ergebnis lässt sich nicht berechnen."));
       const next = roundDecimal(raw, f.type === 'currency' ? 2 : FORMULA_PRECISION);
-      if (Math.abs(next) > 1e12) throw new AutomationError('Das Ergebnis ist zu groß.');
+      if (Math.abs(next) > 1e12) throw new AutomationError(trK("Das Ergebnis ist zu groß."));
       if (num(custom[f.id]) === next) return no;
       await tx.execute(dsql`update card set custom = jsonb_set(custom, ${`{${f.id}}`}::text[], ${JSON.stringify(next)}::jsonb, true), updated_at = now() where id = ${cardId}`);
       await logActivity(tx, cardId, null, 'field', { fieldId: f.id, name: f.name, type: f.type, from: custom[f.id] ?? null, to: next, via });
@@ -771,7 +772,7 @@ async function execute(
         .select()
         .from(schema.column)
         .where(and(eq(schema.column.id, action.columnId), eq(schema.column.boardId, card.boardId)));
-      if (!target) throw new AutomationError('Zielspalte gibt es nicht mehr.');
+      if (!target) throw new AutomationError(trK("Zielspalte gibt es nicht mehr."));
       // 0.79: Verbindliche Spaltenregeln gelten auch für Regeln (ohne Übergehen) – mit der auslösenden Person
       const [fromCol] = await tx.select().from(schema.column).where(eq(schema.column.id, card.columnId));
       try {
@@ -829,7 +830,7 @@ async function execute(
         .select({ id: schema.boardAccess.userId })
         .from(schema.boardAccess)
         .where(and(eq(schema.boardAccess.boardId, card.boardId), eq(schema.boardAccess.userId, userId)));
-      if (!m) throw new AutomationError('Die Person ist nicht mehr im Board.');
+      if (!m) throw new AutomationError(trK("Die Person ist nicht mehr im Board."));
       const added = await tx.insert(schema.cardAssignee).values({ cardId, userId }).onConflictDoNothing().returning();
       if (!added.length) return no;
       await logActivity(tx, cardId, null, 'assigned', { userId, via });
@@ -850,7 +851,7 @@ async function execute(
         .select()
         .from(schema.label)
         .where(and(eq(schema.label.id, action.labelId), eq(schema.label.boardId, card.boardId)));
-      if (!label) throw new AutomationError('Das Label gibt es nicht mehr.');
+      if (!label) throw new AutomationError(trK("Das Label gibt es nicht mehr."));
       if (action.type === 'addLabel') {
         const r = await tx.insert(schema.cardLabel).values({ cardId, labelId: label.id }).onConflictDoNothing().returning();
         return { changed: r.length > 0, follow: [] };
@@ -894,7 +895,7 @@ async function execute(
       if (!r.changed) return no;
       if (action.type === 'setDate' && action.which === 'field') {
         const f = fields.get(action.fieldId ?? '');
-        if (!f || f.type !== 'date') throw new AutomationError('Das Datumsfeld gibt es nicht mehr.');
+        if (!f || f.type !== 'date') throw new AutomationError(trK("Das Datumsfeld gibt es nicht mehr."));
         const date = r.value!.iso.slice(0, 10);
         await tx.execute(dsql`update card set custom = jsonb_set(custom, ${`{${f.id}}`}::text[], ${JSON.stringify(date)}::jsonb, true), updated_at = now() where id = ${cardId}`);
         return { changed: true, follow: [] };
@@ -948,10 +949,10 @@ async function execute(
     case 'notify': {
       // 0.63: Empfänger zum Ausführungszeitpunkt auflösen, nur mit Boardzugriff, je Person einmal
       const people = await notifyRecipients(tx, card, action.recipients);
-      if (!people.length) return { ...no, note: `Nachricht an niemanden: ${emptyReason(action.recipients)}` };
+      if (!people.length) return { ...no, note: trK("Nachricht an niemanden: {0}", emptyReason(action.recipients)) };
       // Auch die auslösende Person, falls sie Empfänger ist: actorId null
       await notify(tx, { userIds: people, type: 'automation', boardId: card.boardId, cardId, actorId: null, text: action.text });
-      return { changed: true, follow: [], note: `Nachricht an ${people.length === 1 ? '1 Person' : `${people.length} Personen`}` };
+      return { changed: true, follow: [], note: trK("Nachricht an {0}", people.length === 1 ? trK("1 Person") : trK("{0} Personen", people.length)) };
     }
     case 'labels': {
       const ids = [...new Set([...action.add, ...action.remove])];
@@ -961,7 +962,7 @@ async function execute(
             .from(schema.label)
             .where(and(inArray(schema.label.id, ids), eq(schema.label.boardId, card.boardId)))
         : [];
-      if (valid.length !== ids.length) throw new AutomationError('Ein Label gibt es nicht mehr.');
+      if (valid.length !== ids.length) throw new AutomationError(trK("Ein Label gibt es nicht mehr."));
       let changed = false;
       // Entfernen geht vor Hinzufügen nur, wenn ein Label in beiden Listen stünde – das verhindert der Editor
       for (const labelId of action.add) {
@@ -981,14 +982,14 @@ async function execute(
     case 'clearField':
     case 'fieldOptions': {
       const f = fields.get(action.fieldId);
-      if (!f) throw new AutomationError('Das eigene Feld gibt es nicht mehr.');
+      if (!f) throw new AutomationError(trK("Das eigene Feld gibt es nicht mehr."));
       const cur = ((card.custom ?? {}) as Record<string, unknown>)[f.id];
       let next: unknown;
       try {
         if (action.type === 'clearField') next = null;
         else if (action.type === 'setField') next = normalizeFieldValue(f as CustomField, action.value);
         else {
-          if (f.type !== 'multiselect') throw new AutomationError(`„${f.name}“ ist keine Mehrfachauswahl mehr.`);
+          if (f.type !== 'multiselect') throw new AutomationError(trK("„{0}“ ist keine Mehrfachauswahl mehr.", f.name));
           const have = Array.isArray(cur) ? cur.map(String) : [];
           next = normalizeFieldValue(f as CustomField, [...have.filter((o) => !action.remove.includes(o)), ...action.add.filter((o) => !have.includes(o))]);
         }
@@ -1001,7 +1002,7 @@ async function execute(
           .select({ id: schema.boardAccess.userId })
           .from(schema.boardAccess)
           .where(and(eq(schema.boardAccess.boardId, card.boardId), eq(schema.boardAccess.userId, String(next))));
-        if (!m) throw new AutomationError('Die Person ist nicht mehr im Board.');
+        if (!m) throw new AutomationError(trK("Die Person ist nicht mehr im Board."));
       }
       if (stable(cur ?? null) === stable(next ?? null)) return no;
       if (next === null || next === undefined) await tx.execute(dsql`update card set custom = custom - ${f.id}, updated_at = now() where id = ${cardId}`);
@@ -1037,20 +1038,20 @@ async function createFollowCard(
   const { tx } = ctx;
   const target = action.boardId ?? card.boardId;
   if (target !== card.boardId) {
-    if (!rule.createdBy) throw new AutomationError('Folgekarten in andere Boards brauchen eine Person, die die Regel angelegt hat.');
+    if (!rule.createdBy) throw new AutomationError(trK("Folgekarten in andere Boards brauchen eine Person, die die Regel angelegt hat."));
     const [acc] = await tx
       .select({ role: schema.boardAccess.role })
       .from(schema.boardAccess)
       .where(and(eq(schema.boardAccess.boardId, target), eq(schema.boardAccess.userId, rule.createdBy)));
-    if (!acc || (acc.role !== 'owner' && acc.role !== 'editor')) throw new AutomationError('Kein Bearbeitungsrecht mehr im Ziel-Board – die Regel muss angepasst werden.');
+    if (!acc || (acc.role !== 'owner' && acc.role !== 'editor')) throw new AutomationError(trK("Kein Bearbeitungsrecht mehr im Ziel-Board – die Regel muss angepasst werden."));
     const blocked = await boardBlocked(tx, target);
-    if (blocked) throw new AutomationError(`Ziel-Board: ${blocked}`);
+    if (blocked) throw new AutomationError(trK("Ziel-Board: {0}", blocked));
   }
   const [col] = await tx.select().from(schema.column).where(and(eq(schema.column.id, action.columnId), eq(schema.column.boardId, target)));
-  if (!col) throw new AutomationError('Die Zielspalte der Folgekarte gibt es nicht mehr.');
+  if (!col) throw new AutomationError(trK("Die Zielspalte der Folgekarte gibt es nicht mehr."));
   const { insertCard, finishCardCreate } = await import('./cardCreate.js');
   const [srcBoard] = await tx.select({ title: schema.board.title }).from(schema.board).where(eq(schema.board.id, card.boardId));
-  const title = action.title.replaceAll('{titel}', card.title).replaceAll('{Titel}', card.title).slice(0, 500);
+  const title = action.title.replaceAll('{titel}', card.title).replaceAll(trK("{Titel}"), card.title).slice(0, 500);
   const newId = await insertCard(tx, {
     boardId: target,
     columnId: col.id,
@@ -1096,8 +1097,8 @@ async function createFollowCard(
     if (ok.length) await tx.insert(schema.cardAssignee).values(ok.map((userId) => ({ cardId: newId, userId }))).onConflictDoNothing();
   }
   await finishCardCreate(tx, { boardId: target, cardId: newId, columnId: col.id, actorId: null });
-  await logActivity(tx, card.id, null, 'automation', { name: rule.name, automationId: rule.id, actions: [`Folgekarte „${title}“ angelegt`] });
-  return { changed: true, follow: [], note: `Folgekarte „${title}“` };
+  await logActivity(tx, card.id, null, 'automation', { name: rule.name, automationId: rule.id, actions: [trK("Folgekarte „{0}“ angelegt", title)] });
+  return { changed: true, follow: [], note: trK("Folgekarte „{0}“", title) };
 }
 
 /* ---------- Überfällig: Hintergrundprüfung ---------- */
@@ -1274,7 +1275,7 @@ export async function runAutomationJobs(now = new Date(), limit = 200): Promise<
       });
       if (!had) break;
     } catch (err) {
-      console.error('Zeitjob', err);
+      console.error(trK("Zeitjob"), err);
       const p = picked as { automationId: string; cardId: string; kind: 'date' | 'recheck' } | null;
       if (!p) break;
       const key = and(eq(schema.automationJob.automationId, p.automationId), eq(schema.automationJob.cardId, p.cardId), eq(schema.automationJob.kind, p.kind));
@@ -1333,7 +1334,7 @@ async function runJob(tx: Tx, job: JobRow, now: Date): Promise<void> {
         result: 'missed',
         event: 'dateReached',
         revision: a.revision,
-        message: 'Verpasst – zum geplanten Zeitpunkt lief der Server nicht. Nicht nachgeholt.',
+        message: trK("Verpasst – zum geplanten Zeitpunkt lief der Server nicht. Nicht nachgeholt."),
       })
       .onConflictDoNothing();
     await advanceJob(tx, job, a, now, 'missed');
@@ -1436,12 +1437,12 @@ export async function notifyRecipients(q: Tx | typeof db, card: { id: string; bo
 function emptyReason(r: NotifyRecipients | undefined): string {
   const rec = r ?? { assignees: true, users: [], groups: [] };
   const parts = [
-    ...(rec.assignees ? ['niemand zuständig'] : []),
-    ...(rec.owner ? ['keine Hauptverantwortung'] : []),
-    ...(rec.watchers ? ['niemand beobachtet die Karte'] : []),
-    ...(rec.users.length || rec.groups.length ? ['die gewählten Personen/Gruppen haben keinen Zugriff (mehr)'] : []),
+    ...(rec.assignees ? [trK("niemand zuständig")] : []),
+    ...(rec.owner ? [trK("keine Hauptverantwortung")] : []),
+    ...(rec.watchers ? [trK("niemand beobachtet die Karte")] : []),
+    ...(rec.users.length || rec.groups.length ? [trK("die gewählten Personen/Gruppen haben keinen Zugriff (mehr)")] : []),
   ];
-  return parts.join(', ') || 'keine Empfänger gewählt';
+  return parts.join(', ') || trK("keine Empfänger gewählt");
 }
 
 /* ---------- Knopf an der Karte (0.63) ---------- */
@@ -1462,10 +1463,10 @@ export async function applyRuleManually(
   await lockCard(tx, cardId);
   const refs = (ctx.refs = await boardRefs(tx, a.boardId));
   const problems = ruleProblems({ trigger: a.trigger, when: ruleWhen(a), actions: a.actions }, refs);
-  if (problems.length) return { status: 'problem', message: `Regel muss repariert werden: ${problems[0]}` };
+  if (problems.length) return { status: 'problem', message: trK("Regel muss repariert werden: {0}", problems[0]) };
   const state = await automationCardState(tx, cardId);
-  if (!state || state.boardId !== a.boardId) return { status: 'problem', message: 'Karte nicht gefunden.' };
-  if (state.archived) return { status: 'notMet', message: 'Die Karte ist archiviert.', open: [] };
+  if (!state || state.boardId !== a.boardId) return { status: 'problem', message: trK("Karte nicht gefunden.") };
+  if (state.archived) return { status: 'notMet', message: trK("Die Karte ist archiviert."), open: [] };
   const details: PredicateResult[] = [];
   if (!evaluateGroup(ruleWhen(a), await withPeople(tx, forRule(state, a), ruleWhen(a), cardId, a.boardId, actorId), refs.fields, details)) return { status: 'notMet', open: details.filter((d) => !d.ok).map((d) => d.predicate) };
   const res = await applyRule(ctx, a, cardId, 'manual', opId ? `manual:${opId}` : null);

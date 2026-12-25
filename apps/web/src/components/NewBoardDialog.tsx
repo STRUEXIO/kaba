@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../locale';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -54,7 +55,7 @@ const CAT_ICON: Record<TemplateCategory | 'eigene', ReactNode> = {
 };
 
 const plural = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`;
-const norm = (s: string) => s.toLocaleLowerCase('de-DE');
+const norm = (s: string) => s.toLocaleLowerCase(uiRegion());
 
 /**
  * Neues Board (0.29): breiter Dialog mit „Leer starten“, „Importieren“ und dem Vorlagenkatalog nach Bereichen.
@@ -110,20 +111,20 @@ export function NewBoardDialog({ open, onClose, target, initialImport }: { open:
       active ? 'bg-accent-soft font-semibold' : 'hover:bg-black/[0.04] dark:hover:bg-white/5',
     );
   const cats: Cat[] = ['alle', ...TEMPLATE_CATEGORIES.map(([c]) => c), ...(counts.get('eigene') ? (['eigene'] as const) : [])];
-  const catLabel = (c: Cat) => (c === 'alle' ? 'Alle Vorlagen' : TEMPLATE_CATEGORY_LABELS[c]);
-  const heading = view.kind === 'import' ? 'Importieren' : view.kind === 'detail' ? (detail?.id === 'builtin:empty' ? 'Leer starten' : 'Vorlage') : 'Neues Board';
+  const catLabel = (c: Cat) => (c === 'alle' ? trK("Alle Vorlagen") : TEMPLATE_CATEGORY_LABELS[c]);
+  const heading = view.kind === 'import' ? trK("Importieren") : view.kind === 'detail' ? (detail?.id === 'builtin:empty' ? trK("Leer starten") : trK("Vorlage")) : trK("Neues Board");
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Neues Board" side="wide" bare>
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Neues Board")} side="wide" bare>
       <div className="pt-safe flex items-center gap-2 border-b border-[var(--line)] px-3 py-2 sm:px-4">
         {view.kind !== 'browse' && (
-          <IconButton label="Zurück zur Übersicht" onClick={() => setView({ kind: 'browse' })}>
+          <IconButton label={trK("Zurück zur Übersicht")} onClick={() => setView({ kind: 'browse' })}>
             <ArrowLeft size={20} />
           </IconButton>
         )}
         <h2 className="flex-1 truncate px-1 text-base font-semibold">{heading}</h2>
         <Dialog.Close asChild>
-          <IconButton label="Schließen">
+          <IconButton label={trK("Schließen")}>
             <X size={20} />
           </IconButton>
         </Dialog.Close>
@@ -131,14 +132,14 @@ export function NewBoardDialog({ open, onClose, target, initialImport }: { open:
 
       <div className="flex min-h-0 flex-1">
         {/* Seitenleiste (ab Tablet) */}
-        <nav aria-label="Vorlagen und Wege" className="hidden w-64 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] p-3 md:flex">
+        <nav aria-label={trK("Vorlagen und Wege")} className="hidden w-64 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] p-3 md:flex">
           <button type="button" className={navItem(view.kind === 'detail' && view.id === 'builtin:empty')} onClick={() => setView({ kind: 'detail', id: 'builtin:empty' })}>
-            <Plus size={16} /> Leer starten
+            <Plus size={16} /> {trK("Leer starten")}
           </button>
           <button type="button" className={navItem(view.kind === 'import')} onClick={() => setView({ kind: 'import' })}>
-            <Upload size={16} /> Importieren
+            <Upload size={16} /> {trK("Importieren")}
           </button>
-          <p className="mt-4 mb-1 px-2.5 text-[11px] font-semibold tracking-wider text-[var(--ink-soft)] uppercase">Vorlagen</p>
+          <p className="mt-4 mb-1 px-2.5 text-[11px] font-semibold tracking-wider text-[var(--ink-soft)] uppercase">{trK("Vorlagen")}</p>
           {cats.map((c) => (
             <button
               key={c}
@@ -160,10 +161,10 @@ export function NewBoardDialog({ open, onClose, target, initialImport }: { open:
               {/* Handy: Wege und Bereiche oben */}
               <div className="grid grid-cols-2 gap-2 md:hidden">
                 <Button onClick={() => setView({ kind: 'detail', id: 'builtin:empty' })}>
-                  <Plus size={16} /> Leer starten
+                  <Plus size={16} /> {trK("Leer starten")}
                 </Button>
                 <Button onClick={() => setView({ kind: 'import' })}>
-                  <Upload size={16} /> Importieren
+                  <Upload size={16} /> {trK("Importieren")}
                 </Button>
               </div>
               <div className="relative">
@@ -172,12 +173,12 @@ export function NewBoardDialog({ open, onClose, target, initialImport }: { open:
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Vorlagen durchsuchen …"
-                  aria-label="Vorlagen durchsuchen"
+                  placeholder={trK("Vorlagen durchsuchen …")}
+                  aria-label={trK("Vorlagen durchsuchen")}
                   className={cx(fieldClass, 'pl-9')}
                 />
               </div>
-              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 md:hidden" role="group" aria-label="Bereiche">
+              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 md:hidden" role="group" aria-label={trK("Bereiche")}>
                 {cats.map((c) => (
                   <button
                     key={c}
@@ -194,10 +195,10 @@ export function NewBoardDialog({ open, onClose, target, initialImport }: { open:
                 ))}
               </div>
               <h3 className="text-lg font-semibold" aria-live="polite">
-                {q ? `${plural(shown.length, 'Treffer', 'Treffer')} für „${query.trim()}“` : catLabel(cat)}
+                {q ? trK("{0} für „{1}“", plural(shown.length, trK("Treffer"), trK("Treffer")), query.trim()) : catLabel(cat)}
               </h3>
               {!templates ? (
-                <p className="text-sm text-[var(--ink-soft)]">Vorlagen werden geladen …</p>
+                <p className="text-sm text-[var(--ink-soft)]">{trK("Vorlagen werden geladen …")}</p>
               ) : shown.length ? (
                 <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {shown.map((t) => (
@@ -208,8 +209,8 @@ export function NewBoardDialog({ open, onClose, target, initialImport }: { open:
                 </ul>
               ) : (
                 <p className="text-sm text-[var(--ink-soft)]">
-                  Keine passende Vorlage. Du kannst <button type="button" className="text-accent-fg underline" onClick={() => setView({ kind: 'detail', id: 'builtin:empty' })}>leer starten</button>{' '}
-                  oder deine Aufgaben <button type="button" className="text-accent-fg underline" onClick={() => setView({ kind: 'import' })}>als Text einfügen</button>.
+                  {trK("Keine passende Vorlage. Du kannst")} <button type="button" className="text-accent-fg underline" onClick={() => setView({ kind: 'detail', id: 'builtin:empty' })}>{trK("leer starten")}</button>{' '}
+                  {trK("oder deine Aufgaben")} <button type="button" className="text-accent-fg underline" onClick={() => setView({ kind: 'import' })}>{trK("als Text einfügen")}</button>.
                 </p>
               )}
             </div>
@@ -228,7 +229,7 @@ export function NewBoardDialog({ open, onClose, target, initialImport }: { open:
               }}
             />
           )}
-          {view.kind === 'detail' && !detail && <p className="p-5 text-sm text-[var(--ink-soft)]">Vorlage wird geladen …</p>}
+          {view.kind === 'detail' && !detail && <p className="p-5 text-sm text-[var(--ink-soft)]">{trK("Vorlage wird geladen …")}</p>}
 
           {view.kind === 'import' && (
             <div className="p-4 sm:p-5">
@@ -252,18 +253,18 @@ function TemplateTile({ t, onOpen }: { t: BoardTemplateSummary; onOpen: () => vo
       <span className="flex flex-1 flex-col gap-1 p-3">
         <span className="flex items-center gap-1.5 font-semibold">
           <span className="min-w-0 truncate">{t.name}</span>
-          {!t.builtIn && <span className="shrink-0 rounded bg-black/5 px-1.5 text-[11px] font-normal dark:bg-white/10">{t.shared ? 'Für alle' : 'Eigene'}</span>}
-          {t.recommended && <span className="shrink-0 rounded bg-accent-soft px-1.5 text-[11px] font-medium">Empfohlen zum Start</span>}
+          {!t.builtIn && <span className="shrink-0 rounded bg-black/5 px-1.5 text-[11px] font-normal dark:bg-white/10">{t.shared ? trK("Für alle") : trK("Eigene")}</span>}
+          {t.recommended && <span className="shrink-0 rounded bg-accent-soft px-1.5 text-[11px] font-medium">{trK("Empfohlen zum Start")}</span>}
           {t.governed.length > 0 && (
-            <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-black/5 px-1.5 text-[11px] font-normal dark:bg-white/10" title="Mit verbindlichen Regeln (Vier-Augen-Prinzip, Freigaben)">
-              <Lock size={11} aria-hidden /> Geregelt
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-black/5 px-1.5 text-[11px] font-normal dark:bg-white/10" title={trK("Mit verbindlichen Regeln (Vier-Augen-Prinzip, Freigaben)")}>
+              <Lock size={11} aria-hidden /> {trK("Geregelt")}
             </span>
           )}
         </span>
         <span className="line-clamp-2 text-sm text-[var(--ink-soft)]">{t.summary}</span>
         <span className="mt-auto pt-1 text-xs text-[var(--ink-soft)]">
-          {plural(t.columns.length, 'Spalte', 'Spalten')}
-          {t.automationCount > 0 && ` · ${plural(t.automationCount, 'Automation', 'Automationen')}`}
+          {plural(t.columns.length, trK("Spalte"), trK("Spalten"))}
+          {t.automationCount > 0 && ` · ${plural(t.automationCount, 'Automation', trK("Automationen"))}`}
         </span>
       </span>
     </button>
@@ -282,12 +283,12 @@ function TemplateDetail({ t, open, target, onClose, onDeleted }: { t: BoardTempl
   const ruleCols = t.preview.columns.filter((c) => c.wipLimit != null || c.entryRule || c.exitRule).length;
   const brings: [string, string][] = [
     ...(t.preview.labels.length ? [['Labels', t.preview.labels.map((l) => l.name).join(', ')] as [string, string]] : []),
-    ...(ruleCols ? [['Spaltenregeln', `${plural(ruleCols, 'Spalte', 'Spalten')} mit Regel oder Begrenzung`] as [string, string]] : []),
-    ...(t.preview.fields.length ? [['Eigene Felder', t.preview.fields.join(', ')] as [string, string]] : []),
-    ...(t.preview.cardTemplates.length ? [['Kartenvorlagen', t.preview.cardTemplates.join(', ')] as [string, string]] : []),
-    ...(t.preview.views.length ? [['Gespeicherte Ansichten', t.preview.views.join(', ')] as [string, string]] : []),
-    ...(t.preview.overview.length ? [['Boardübersicht', t.preview.overview.join(', ')] as [string, string]] : []),
-    ...(t.preview.forms.length ? [['Formularentwurf', `${t.preview.forms.join(', ')} (unveröffentlicht – du entscheidest, ob und wann es online geht)`] as [string, string]] : []),
+    ...(ruleCols ? [[trK("Spaltenregeln"), trK("{0} mit Regel oder Begrenzung", plural(ruleCols, trK("Spalte"), trK("Spalten")))] as [string, string]] : []),
+    ...(t.preview.fields.length ? [[trK("Eigene Felder"), t.preview.fields.join(', ')] as [string, string]] : []),
+    ...(t.preview.cardTemplates.length ? [[trK("Kartenvorlagen"), t.preview.cardTemplates.join(', ')] as [string, string]] : []),
+    ...(t.preview.views.length ? [[trK("Gespeicherte Ansichten"), t.preview.views.join(', ')] as [string, string]] : []),
+    ...(t.preview.overview.length ? [[trK("Boardübersicht"), t.preview.overview.join(', ')] as [string, string]] : []),
+    ...(t.preview.forms.length ? [[trK("Formularentwurf"), trK("{0} (unveröffentlicht – du entscheidest, ob und wann es online geht)", t.preview.forms.join(', '))] as [string, string]] : []),
   ];
 
   return (
@@ -295,17 +296,17 @@ function TemplateDetail({ t, open, target, onClose, onDeleted }: { t: BoardTempl
       {/* Erklärung */}
       <div className="flex flex-col gap-3 lg:col-start-2 lg:row-start-1">
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-black/[0.04] px-2.5 py-0.5 text-xs dark:bg-white/10">
-          {CAT_ICON[t.category]} {empty ? 'Ohne Vorlage' : TEMPLATE_CATEGORY_LABELS[t.category]}
+          {CAT_ICON[t.category]} {empty ? trK("Ohne Vorlage") : TEMPLATE_CATEGORY_LABELS[t.category]}
         </span>
         <h3 className="text-xl font-semibold">{t.name}</h3>
         <p className="text-sm leading-relaxed">{t.description}</p>
         <dl className="grid grid-cols-3 gap-2">
-          <Stat label="Spalten" value={t.columns.length} />
-          <Stat label="Beispielkarten" value={t.cardCount} />
-          <Stat label="Automationen" value={t.automationCount} />
+          <Stat label={trK("Spalten")} value={t.columns.length} />
+          <Stat label={trK("Beispielkarten")} value={t.cardCount} />
+          <Stat label={trK("Automationen")} value={t.automationCount} />
         </dl>
         {t.tags.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5" aria-label="Merkmale">
+          <ul className="flex flex-wrap gap-1.5" aria-label={trK("Merkmale")}>
             {t.tags.map((x) => (
               <li key={x} className="rounded-full px-2.5 py-0.5 text-xs" style={{ background: `color-mix(in oklab, ${t.color ?? 'var(--color-accent)'} 16%, transparent)` }}>
                 {x}
@@ -314,13 +315,13 @@ function TemplateDetail({ t, open, target, onClose, onDeleted }: { t: BoardTempl
           </ul>
         )}
         {t.recommended && (
-          <p className="rounded-lg bg-accent-soft p-3 text-sm">Empfohlen zum Start: keine Pflichtschritte, keine Felder – Spalten, Labels und Regeln kannst du später jederzeit ergänzen.</p>
+          <p className="rounded-lg bg-accent-soft p-3 text-sm">{trK("Empfohlen zum Start: keine Pflichtschritte, keine Felder – Spalten, Labels und Regeln kannst du später jederzeit ergänzen.")}</p>
         )}
         {/* 0.86: geregelter Ablauf – wer beteiligt sein muss, was gesperrt wird, wonach gefragt wird */}
         {t.governed.length > 0 && (
           <div className="flex flex-col gap-1.5 rounded-lg border border-[var(--line)] p-3 text-sm">
             <h4 className="inline-flex items-center gap-1.5 font-semibold">
-              <Lock size={14} aria-hidden /> Geregelter Ablauf
+              <Lock size={14} aria-hidden /> {trK("Geregelter Ablauf")}
             </h4>
             <ul className="list-disc pl-5 text-[var(--ink-soft)]">
               {t.governed.map((x, i) => (
@@ -331,18 +332,18 @@ function TemplateDetail({ t, open, target, onClose, onDeleted }: { t: BoardTempl
         )}
         {t.adjust.length > 0 && (
           <div className="flex flex-col gap-1.5 text-sm">
-            <h4 className="font-semibold">Vor dem Start prüfen und anpassen</h4>
+            <h4 className="font-semibold">{trK("Vor dem Start prüfen und anpassen")}</h4>
             <ul className="list-disc pl-5 text-[var(--ink-soft)]">
               {t.adjust.map((x, i) => (
                 <li key={i}>{x}</li>
               ))}
             </ul>
-            <p className="text-xs text-[var(--ink-soft)]">Das sind Vorschläge der Vorlage – nach dem Anlegen in den Feldern, Spaltenregeln und Automationen änderbar.</p>
+            <p className="text-xs text-[var(--ink-soft)]">{trK("Das sind Vorschläge der Vorlage – nach dem Anlegen in den Feldern, Spaltenregeln und Automationen änderbar.")}</p>
           </div>
         )}
         {(brings.length > 0 || t.preview.automations.length > 0) && (
           <div className="flex flex-col gap-1.5 text-sm">
-            <h4 className="font-semibold">Was die Vorlage mitbringt</h4>
+            <h4 className="font-semibold">{trK("Was die Vorlage mitbringt")}</h4>
             <dl className="flex flex-col gap-1">
               {brings.map(([k, v]) => (
                 <div key={k}>
@@ -353,7 +354,7 @@ function TemplateDetail({ t, open, target, onClose, onDeleted }: { t: BoardTempl
             </dl>
             {t.preview.automations.length > 0 && (
               <>
-                <p className="font-medium">Automationen:</p>
+                <p className="font-medium">{trK("Automationen:")}</p>
                 <ul className="list-disc pl-5 text-[var(--ink-soft)]">
                   {t.preview.automations.map((a, i) => (
                     <li key={i}>{a}</li>
@@ -366,10 +367,10 @@ function TemplateDetail({ t, open, target, onClose, onDeleted }: { t: BoardTempl
       </div>
 
       {/* Vorschau */}
-      <section aria-label="Vorschau" className="flex min-w-0 flex-col gap-2 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <section aria-label={trK("Vorschau")} className="flex min-w-0 flex-col gap-2 lg:col-start-1 lg:row-span-2 lg:row-start-1">
         <div className="flex items-center gap-2">
-          <h4 className="flex-1 text-sm font-semibold">Vorschau</h4>
-          <div role="group" aria-label="Darstellung der Vorschau" className="inline-flex rounded-lg bg-black/[0.04] p-0.5 dark:bg-white/5">
+          <h4 className="flex-1 text-sm font-semibold">{trK("Vorschau")}</h4>
+          <div role="group" aria-label={trK("Darstellung der Vorschau")} className="inline-flex rounded-lg bg-black/[0.04] p-0.5 dark:bg-white/5">
             {(['board', 'list'] as const).map((m) => (
               <button
                 key={m}
@@ -378,13 +379,13 @@ function TemplateDetail({ t, open, target, onClose, onDeleted }: { t: BoardTempl
                 onClick={() => setMode(m)}
                 className={cx('min-h-9 rounded-md px-3 text-sm', mode === m ? 'bg-[var(--panel)] font-medium shadow-sm' : 'text-[var(--ink-soft)]')}
               >
-                {m === 'board' ? 'Board' : 'Liste'}
+                {m === 'board' ? 'Board' : trK("Liste")}
               </button>
             ))}
           </div>
         </div>
         <div className="rounded-xl p-3" style={{ background: `color-mix(in oklab, ${t.color ?? 'var(--color-accent)'} 9%, var(--panel))` }}>
-          <BoardPreview preview={t.preview} mode={mode} empty={empty ? 'Leere Spalten – die Karten legst du selbst an.' : 'Diese Vorlage hat keine Beispielkarten.'} />
+          <BoardPreview preview={t.preview} mode={mode} empty={empty ? trK("Leere Spalten – die Karten legst du selbst an.") : trK("Diese Vorlage hat keine Beispielkarten.")} />
         </div>
       </section>
 
@@ -413,14 +414,14 @@ function TemplateDetail({ t, open, target, onClose, onDeleted }: { t: BoardTempl
         }}
       >
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Name des Boards
-          <input autoFocus required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={empty ? 'z. B. Sommerakademie 2027' : t.name} className={fieldClass} />
+          {trK("Name des Boards")}
+          <input autoFocus required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={empty ? trK("z. B. Sommerakademie 2027") : t.name} className={fieldClass} />
         </label>
         <TargetFields t={tgt} idPrefix="new-board" />
         {t.cardCount > 0 && (
           <label className="flex min-h-11 items-center gap-3 text-sm">
             <input type="checkbox" checked={withCards} onChange={(e) => setWithCards(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-            Mit den {plural(t.cardCount, 'Beispielkarte', 'Beispielkarten')}
+            {trK("Mit den")} {plural(t.cardCount, trK("Beispielkarte"), trK("Beispielkarten"))}
           </label>
         )}
         {t.setup && withCards && t.cardCount > 0 && (
@@ -428,32 +429,32 @@ function TemplateDetail({ t, open, target, onClose, onDeleted }: { t: BoardTempl
             {t.setup.label} (optional)
             <input type="date" value={setupDate} onChange={(e) => setSetupDate(e.target.value)} className={fieldClass} aria-describedby="nb-setup-help" />
             <span id="nb-setup-help" className="text-xs font-normal text-[var(--ink-soft)]">
-              {t.setup.help} Ohne Datum bleiben die Karten ohne Frist.
+              {t.setup.help} {trK("Ohne Datum bleiben die Karten ohne Frist.")}
             </span>
           </label>
         )}
         <Button type="submit" variant="primary" disabled={busy || !title.trim()}>
-          {busy ? 'Lege an …' : empty ? 'Leeres Board anlegen' : 'Mit dieser Vorlage starten'}
+          {busy ? trK("Lege an …") : empty ? trK("Leeres Board anlegen") : trK("Mit dieser Vorlage starten")}
         </Button>
         <p className="text-xs text-[var(--ink-soft)]">
-          Spalten, Labels und Regeln kannst du danach jederzeit ändern. Das Board ist zunächst nur für dich sichtbar – freigeben kannst du es im Board.
+          {trK("Spalten, Labels und Regeln kannst du danach jederzeit ändern. Das Board ist zunächst nur für dich sichtbar – freigeben kannst du es im Board.")}
         </p>
         {!t.builtIn && (t.createdBy === me?.id || me?.isAdmin) && (
           <button
             type="button"
             className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm text-rose-600 hover:underline"
             onClick={async () => {
-              if (!window.confirm(`Vorlage „${t.name}“ löschen?`)) return;
+              if (!window.confirm(trK("Vorlage „{0}“ löschen?", t.name))) return;
               try {
                 await api.del(`/api/templates/${t.id}`);
-                toast.info('Vorlage gelöscht.');
+                toast.info(trK("Vorlage gelöscht."));
                 onDeleted();
               } catch (err) {
                 toast.error((err as Error).message);
               }
             }}
           >
-            <Trash2 size={15} /> Vorlage löschen
+            <Trash2 size={15} /> {trK("Vorlage löschen")}
           </button>
         )}
       </form>

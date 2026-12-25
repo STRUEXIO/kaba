@@ -1,3 +1,4 @@
+import { trK } from '../src/locale';
 import type { MobileConfig } from '@kaba/shared/native';
 import * as WebBrowser from 'expo-web-browser';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -68,7 +69,7 @@ export default function AddConnection() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof AuthError || e instanceof ConnectionError ? e.message : 'Die Anmeldung ist fehlgeschlagen. Bitte versuche es erneut.');
+      setError(e instanceof AuthError || e instanceof ConnectionError ? e.message : trK("Die Anmeldung ist fehlgeschlagen. Bitte versuche es erneut."));
     } finally {
       setBusy(null);
     }
@@ -90,23 +91,23 @@ export default function AddConnection() {
       const back = parseBrowserReturn(res.url, start.state);
       if (!back.ok) {
         if (back.reason === 'cancelled') return;
-        throw new AuthError('Die Rückmeldung des Browsers passt nicht zu dieser Anmeldung. Bitte erneut versuchen.', 0);
+        throw new AuthError(trK("Die Rückmeldung des Browsers passt nicht zu dieser Anmeldung. Bitte erneut versuchen."), 0);
       }
       await finish(await exchangeCode((u, i) => fetch(u, i), target.baseUrl, back.code, start.verifier, deviceLabel()));
     });
 
   const auth = target?.config.auth;
-  const browserLabel = auth?.oidc ? auth.oidc.label : auth?.passkeys ? 'Im Browser anmelden (auch mit Passkey)' : 'Im Browser anmelden';
+  const browserLabel = auth?.oidc ? auth.oidc.label : auth?.passkeys ? trK("Im Browser anmelden (auch mit Passkey)") : trK("Im Browser anmelden");
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: existing ? 'Erneut anmelden' : step === 'address' ? 'Server hinzufügen' : (target?.config.instanceName ?? 'Anmelden') }} />
+      <Stack.Screen options={{ title: existing ? trK("Erneut anmelden") : step === 'address' ? trK("Server hinzufügen") : (target?.config.instanceName ?? trK("Anmelden")) }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 20 }} contentInsetAdjustmentBehavior="automatic">
         {step === 'address' && (
           <>
             <Field
               t={t}
-              label="Adresse des KaBa-Servers"
+              label={trK("Adresse des KaBa-Servers")}
               placeholder="kanban.firma.de"
               value={address}
               onChangeText={setAddress}
@@ -124,49 +125,49 @@ export default function AddConnection() {
                 {error}
               </Notice>
             )}
-            <Button t={t} title="Weiter" busy={busy === 'probe'} disabled={!address.trim()} onPress={() => void probe(address, 'confirm')} />
+            <Button t={t} title={trK("Weiter")} busy={busy === 'probe'} disabled={!address.trim()} onPress={() => void probe(address, 'confirm')} />
             <Text style={{ color: t.inkSoft, fontSize: 14, lineHeight: 20 }}>
-              Die App prüft zuerst, ob dort KaBa läuft. Dabei werden keine Zugangsdaten übertragen.
+              {trK("Die App prüft zuerst, ob dort KaBa läuft. Dabei werden keine Zugangsdaten übertragen.")}
             </Text>
           </>
         )}
 
         {step === 'confirm' && target && (
           <>
-            <Group t={t} title="Gefundener Server" footer="Prüfe die Adresse. Logo und Name allein beweisen nicht, dass es der richtige Server ist.">
+            <Group t={t} title={trK("Gefundener Server")} footer="Prüfe die Adresse. Logo und Name allein beweisen nicht, dass es der richtige Server ist.">
               <Row t={t} title={target.config.instanceName} subtitle={target.host} />
               <Row t={t} title="KaBa-Version" right={<Text style={{ color: t.inkSoft }}>{target.config.serverVersion}</Text>} last />
             </Group>
             {target.publicUrlDiffers && (
               <Notice t={t} kind="warn">
-                Dieser Server ist unter {hostOf(target.config.publicUrl)} eingerichtet. Die Anmeldung im Browser läuft über diese Adresse.
+                {trK("Dieser Server ist unter")} {hostOf(target.config.publicUrl)} {trK("eingerichtet. Die Anmeldung im Browser läuft über diese Adresse.")}
               </Notice>
             )}
-            <Button t={t} title="Mit diesem Server verbinden" onPress={() => setStep('login')} />
-            <Button t={t} kind="plain" title="Andere Adresse eingeben" onPress={() => setStep('address')} />
+            <Button t={t} title={trK("Mit diesem Server verbinden")} onPress={() => setStep('login')} />
+            <Button t={t} kind="plain" title={trK("Andere Adresse eingeben")} onPress={() => setStep('address')} />
           </>
         )}
 
-        {step === 'login' && !target && busy === 'probe' && <Notice t={t}>Server wird geprüft …</Notice>}
+        {step === 'login' && !target && busy === 'probe' && <Notice t={t}>{trK("Server wird geprüft …")}</Notice>}
         {step === 'login' && !target && error && (
           <>
             <Notice t={t} kind="error">
               {error}
             </Notice>
-            {existing && <Button t={t} title="Erneut versuchen" onPress={() => void probe(existing.baseUrl, 'login')} />}
+            {existing && <Button t={t} title={trK("Erneut versuchen")} onPress={() => void probe(existing.baseUrl, 'login')} />}
           </>
         )}
 
         {step === 'login' && target && auth && (
           <>
             <Text style={{ color: t.inkSoft, fontSize: 15 }}>
-              {existing ? `Bitte melde dich erneut als ${existing.account.email} an.` : `Anmelden bei ${target.config.instanceName} (${target.host})`}
+              {existing ? trK("Bitte melde dich erneut als {0} an.", existing.account.email) : trK("Anmelden bei {0} ({1})", target.config.instanceName, target.host)}
             </Text>
             {auth.password && (
               <View style={{ gap: 14 }}>
                 <Field
                   t={t}
-                  label="E-Mail"
+                  label={trK("E-Mail")}
                   value={email}
                   onChangeText={setEmail}
                   autoCapitalize="none"
@@ -181,7 +182,7 @@ export default function AddConnection() {
                 <Field
                   ref={passwordRef}
                   t={t}
-                  label="Passwort"
+                  label={trK("Passwort")}
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry
@@ -190,7 +191,7 @@ export default function AddConnection() {
                   returnKeyType="go"
                   onSubmitEditing={loginPassword}
                 />
-                <Button t={t} title="Anmelden" busy={busy === 'password'} disabled={!email.trim() || !password || !!busy} onPress={loginPassword} />
+                <Button t={t} title={trK("Anmelden")} busy={busy === 'password'} disabled={!email.trim() || !password || !!busy} onPress={loginPassword} />
               </View>
             )}
             {error && (
@@ -200,10 +201,10 @@ export default function AddConnection() {
             )}
             {auth.browser && (
               <View style={{ gap: 8 }}>
-                {auth.password && <Text style={{ color: t.inkSoft, textAlign: 'center' }}>oder</Text>}
+                {auth.password && <Text style={{ color: t.inkSoft, textAlign: 'center' }}>{trK("oder")}</Text>}
                 <Button t={t} kind={auth.password ? 'secondary' : 'primary'} title={browserLabel} busy={busy === 'browser'} disabled={!!busy} onPress={loginBrowser} />
                 <Text style={{ color: t.inkSoft, fontSize: 13, lineHeight: 18 }}>
-                  Öffnet die Anmeldeseite deines Servers im Browser. Danach bestätigst du dort „App verbinden“ und kommst automatisch zurück.
+                  {trK("Öffnet die Anmeldeseite deines Servers im Browser. Danach bestätigst du dort „App verbinden“ und kommst automatisch zurück.")}
                 </Text>
               </View>
             )}

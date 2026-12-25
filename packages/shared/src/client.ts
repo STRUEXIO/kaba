@@ -52,3 +52,5 @@ export * from './naturalDate.js';
 export type { IdentityProviderInput } from './schemas.js';
 
 export { SYMBOL_IDS, type SymbolId } from './symbols.js';
+
+export { parseLanguage, currentLanguage, useLanguageProvider, uiRegion, translateMessage, builtinInLanguage, type KabaLanguage } from './locale.js';

@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Archive, Check, Download, FileDown, Maximize2, Repeat } from 'lucide-react';
 import {
@@ -107,7 +108,7 @@ export function TableView({
     const targets = snapshot.cards.filter((c) => selected.has(c.id));
     bulk.mutate(async () => {
       for (const c of targets) await fn(c);
-      toast.info(`${label}: ${targets.length} ${targets.length === 1 ? 'Karte' : 'Karten'}`);
+      toast.info(`${label}: ${targets.length} ${targets.length === 1 ? trK("Karte") : trK("Karten")}`);
     });
     setSelected(new Set());
   };
@@ -115,16 +116,16 @@ export function TableView({
   return (
     <div className="flex h-full flex-col">
       {selected.size > 0 && canEdit && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] bg-accent-soft px-3 py-2 text-sm sm:px-4" role="toolbar" aria-label="Sammelaktionen">
-          <span className="font-medium">{selected.size} ausgewählt</span>
+        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] bg-accent-soft px-3 py-2 text-sm sm:px-4" role="toolbar" aria-label={trK("Sammelaktionen")}>
+          <span className="font-medium">{selected.size} {trK("ausgewählt")}</span>
           <select
-            aria-label="In Spalte verschieben"
+            aria-label={trK("In Spalte verschieben")}
             className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2"
             value=""
             onChange={(e) => {
               const colId = e.target.value;
               if (!colId) return;
-              runBulk('Verschoben', async (c) => {
+              runBulk(trK("Verschoben"), async (c) => {
                 if (c.columnId === colId) return;
                 const n = neighborsAt(snapshot.cards, colId, c.id, Number.MAX_SAFE_INTEGER);
                 const last = snapshot.cards.filter((x) => x.columnId === colId && x.id !== c.id).sort(byPosition).at(-1);
@@ -132,7 +133,7 @@ export function TableView({
               });
             }}
           >
-            <option value="">Spalte …</option>
+            <option value="">{trK("Spalte …")}</option>
             {columns.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}
@@ -140,55 +141,55 @@ export function TableView({
             ))}
           </select>
           <select
-            aria-label="Priorität setzen"
+            aria-label={trK("Priorität setzen")}
             className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2"
             value=""
             onChange={(e) => {
               if (e.target.value === '') return;
               const p = Number(e.target.value);
-              runBulk('Priorität gesetzt', (c) => api.patch(`/api/cards/${c.id}`, { priority: p }));
+              runBulk(trK("Priorität gesetzt"), (c) => api.patch(`/api/cards/${c.id}`, { priority: p }));
             }}
           >
-            <option value="">Priorität …</option>
+            <option value="">{trK("Priorität …")}</option>
             {PRIORITIES.map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}
               </option>
             ))}
           </select>
-          <Button size="sm" onClick={() => runBulk('Erledigt', (c) => api.patch(`/api/cards/${c.id}`, { completed: true, expectedVersion: c.version }))}>
-            <Check size={15} /> Erledigt
+          <Button size="sm" onClick={() => runBulk(trK("Erledigt"), (c) => api.patch(`/api/cards/${c.id}`, { completed: true, expectedVersion: c.version }))}>
+            <Check size={15} /> {trK("Erledigt")}
           </Button>
           <Button
             size="sm"
             onClick={() => {
-              if (window.confirm(`${selected.size} Karten archivieren?`)) runBulk('Archiviert', (c) => api.del(`/api/cards/${c.id}`));
+              if (window.confirm(trK("{0} Karten archivieren?", selected.size))) runBulk(trK("Archiviert"), (c) => api.del(`/api/cards/${c.id}`));
             }}
           >
-            <Archive size={15} /> Archivieren
+            <Archive size={15} /> {trK("Archivieren")}
           </Button>
           {onExport && (
             <Button size="sm" onClick={() => onExport([...selected])}>
-              <FileDown size={15} /> Exportieren
+              <FileDown size={15} /> {trK("Exportieren")}
             </Button>
           )}
           <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
-            Auswahl aufheben
+            {trK("Auswahl aufheben")}
           </Button>
         </div>
       )}
       {selected.size === 0 && (
         <div className="flex items-center gap-2 px-3 py-1.5 text-xs text-[var(--ink-soft)] sm:px-4">
           <span>
-            {rows.length} {rows.length === 1 ? 'Karte' : 'Karten'}
+            {rows.length} {rows.length === 1 ? trK("Karte") : trK("Karten")}
           </span>
           {onExport && (
             <button type="button" onClick={() => onExport(null)} className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg px-2 hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10">
-              <FileDown size={14} /> Karten exportieren
+              <FileDown size={14} /> {trK("Karten exportieren")}
             </button>
           )}
           <a href={`/api/boards/${boardId}/time.csv`} className={cx(!onExport && 'ml-auto', 'inline-flex min-h-9 items-center gap-1 rounded-lg px-2 hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10')} download>
-            <Download size={14} /> Zeiten als CSV
+            <Download size={14} /> {trK("Zeiten als CSV")}
           </a>
         </div>
       )}
@@ -200,31 +201,31 @@ export function TableView({
                 <th scope="col" className="sticky left-0 z-20 w-10 bg-[var(--surface)] px-2">
                   <input
                     type="checkbox"
-                    aria-label="Alle auswählen"
+                    aria-label={trK("Alle auswählen")}
                     checked={allSelected}
                     onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())}
                     className="size-4 accent-[var(--color-accent)]"
                   />
                 </th>
               )}
-              {head('title', 'Titel', cx('sticky z-20 min-w-40 bg-[var(--surface)] sm:min-w-56', canEdit ? 'left-10' : 'left-0'))}
-              {head('column', 'Spalte')}
+              {head('title', trK("Titel"), cx('sticky z-20 min-w-40 bg-[var(--surface)] sm:min-w-56', canEdit ? 'left-10' : 'left-0'))}
+              {head('column', trK("Spalte"))}
               <th scope="col" className="px-2 py-2 text-left font-semibold">
-                Zuständig
+                {trK("Zuständig")}
               </th>
-              {head('due', 'Fällig')}
-              {head('priority', 'Priorität')}
+              {head('due', trK("Fällig"))}
+              {head('priority', trK("Priorität"))}
               <th scope="col" className="px-2 py-2 text-left font-semibold">
                 Labels
               </th>
               <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">
-                Checkliste
+                {trK("Checkliste")}
               </th>
               <th scope="col" className="px-2 py-2 text-left font-semibold">
-                Zeit
+                {trK("Zeit")}
               </th>
               {snapshot.fields.map((f) => head(`field:${f.id}`, f.name))}
-              {head('updated', 'Geändert')}
+              {head('updated', trK("Geändert"))}
             </tr>
           </thead>
           <tbody>
@@ -238,7 +239,7 @@ export function TableView({
                     <td className={cx('sticky left-0 z-[5] border-b border-[var(--line)] px-2', rowBg)}>
                       <input
                         type="checkbox"
-                        aria-label={`„${c.title}“ auswählen`}
+                        aria-label={trK("„{0}“ auswählen", c.title)}
                         checked={isSel}
                         onChange={(e) =>
                           setSelected((s) => {
@@ -254,13 +255,13 @@ export function TableView({
                   )}
                   <td className={cx('sticky z-[5] border-b border-[var(--line)] px-1 py-1', canEdit ? 'left-10' : 'left-0', rowBg)}>
                     <div className="flex items-center gap-1">
-                      {c.completedAt && <Check size={14} className="shrink-0 text-emerald-600" aria-label="Erledigt" />}
+                      {c.completedAt && <Check size={14} className="shrink-0 text-emerald-600" aria-label={trK("Erledigt")} />}
                       {canEdit ? (
                         <input
                           className={cx(cellInput, c.completedAt && 'line-through opacity-70')}
                           defaultValue={c.title}
                           key={c.title}
-                          aria-label="Titel"
+                          aria-label={trK("Titel")}
                           onBlur={(e) => {
                             const t = e.target.value.trim();
                             if (t && t !== c.title) update.mutate({ id: c.id, patch: { title: t, expectedVersion: c.version } });
@@ -271,9 +272,9 @@ export function TableView({
                       ) : (
                         <span className="px-1.5">{c.title}</span>
                       )}
-                      {c.recurrence && <Repeat size={13} className="shrink-0 text-[var(--ink-soft)]" aria-label="Wiederkehrend" />}
+                      {c.recurrence && <Repeat size={13} className="shrink-0 text-[var(--ink-soft)]" aria-label={trK("Wiederkehrend")} />}
                       <button
-                        aria-label={`„${c.title}“ öffnen`}
+                        aria-label={trK("„{0}“ öffnen", c.title)}
                         onClick={() => onOpenCard(c.id)}
                         data-card-id={c.id}
                         className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10"
@@ -287,7 +288,7 @@ export function TableView({
                       className={cx(cellInput, 'min-w-28')}
                       value={c.columnId}
                       disabled={!canEdit}
-                      aria-label="Spalte"
+                      aria-label={trK("Spalte")}
                       onChange={(e) => {
                         const colId = e.target.value;
                         const last = snapshot.cards.filter((x) => x.columnId === colId && x.id !== c.id).sort(byPosition).at(-1);
@@ -311,7 +312,7 @@ export function TableView({
                   <td className="border-b border-[var(--line)] px-1 py-1">
                     <input
                       type="date"
-                      aria-label="Fällig"
+                      aria-label={trK("Fällig")}
                       disabled={!canEdit}
                       value={c.dueAt ? calendarDate(c.dueAt, c.dueHasTime) : ''}
                       onChange={(e) => {
@@ -330,7 +331,7 @@ export function TableView({
                       className={cx(cellInput, 'min-w-24')}
                       value={c.priority}
                       disabled={!canEdit}
-                      aria-label="Priorität"
+                      aria-label={trK("Priorität")}
                       onChange={(e) => update.mutate({ id: c.id, patch: { priority: Number(e.target.value) } })}
                     >
                       {PRIORITIES.map((p) => (
@@ -363,7 +364,7 @@ export function TableView({
                     </td>
                   ))}
                   <td className="border-b border-[var(--line)] px-2 py-1 text-xs whitespace-nowrap text-[var(--ink-soft)]">
-                    {new Date(c.updatedAt).toLocaleDateString('de-DE')}
+                    {new Date(c.updatedAt).toLocaleDateString(uiRegion())}
                   </td>
                 </tr>
               );
@@ -377,7 +378,7 @@ export function TableView({
               <tfoot className="sticky bottom-0 bg-[var(--surface)] text-xs font-semibold">
                 <tr>
                   {canEdit && <td className="sticky left-0 bg-[var(--surface)]" />}
-                  <td className={cx('sticky bg-[var(--surface)] px-2 py-2', canEdit ? 'left-10' : 'left-0')}>Auswertung</td>
+                  <td className={cx('sticky bg-[var(--surface)] px-2 py-2', canEdit ? 'left-10' : 'left-0')}>{trK("Auswertung")}</td>
                   <td colSpan={7} />
                   {foot.map((t, i) => (
                     <td key={snapshot.fields[i]!.id} className="px-2 py-2 whitespace-nowrap tabular-nums">
@@ -390,7 +391,7 @@ export function TableView({
             );
           })()}
         </table>
-        {rows.length === 0 && <p className="p-6 text-sm text-[var(--ink-soft)]">Keine Karten.</p>}
+        {rows.length === 0 && <p className="p-6 text-sm text-[var(--ink-soft)]">{trK("Keine Karten.")}</p>}
       </div>
     </div>
   );

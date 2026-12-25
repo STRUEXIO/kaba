@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * 0.66: Wiederkehrende Karten als Serie (Prüfbericht 0.63, Paket 3).
  *
@@ -152,7 +153,7 @@ export async function applyLegacyRecurrence(tx: Tx, cardId: string, rec: Recurre
   const [card] = await tx.select().from(schema.card).where(eq(schema.card.id, cardId));
   if (!card) return;
   if (!rec) {
-    if (card.seriesId) await endSeries(tx, card.seriesId, 'Wiederholung ausgeschaltet');
+    if (card.seriesId) await endSeries(tx, card.seriesId, trK("Wiederholung ausgeschaltet"));
     return;
   }
   const rule = ruleFromLegacy(card, rec);
@@ -210,20 +211,20 @@ export async function updateSeriesRule(tx: Tx, s: Series, rule: SeriesRule): Pro
 async function blockReason(tx: Tx, s: Series, actorId: string | null): Promise<{ reason: string; column?: never } | { reason: ''; column: { id: string; title: string } }> {
   const { boardBlocked } = await import('./automation.js');
   const b = await boardBlocked(tx, s.boardId);
-  if (b) return { reason: b.replace('Regeln führen nichts aus', 'Serie pausiert') };
+  if (b) return { reason: b.replace(trK("Regeln führen nichts aus"), trK("Serie pausiert")) };
   const cols = await tx
     .select({ id: schema.column.id, title: schema.column.title })
     .from(schema.column)
     .where(eq(schema.column.boardId, s.boardId))
     .orderBy(asc(schema.column.position));
   const col = s.rule.targetColumnId ? cols.find((c) => c.id === s.rule.targetColumnId) : cols[0];
-  if (!col) return { reason: s.rule.targetColumnId ? 'Die Zielspalte der Serie gibt es nicht mehr.' : 'Das Board hat keine Spalte.' };
+  if (!col) return { reason: s.rule.targetColumnId ? trK("Die Zielspalte der Serie gibt es nicht mehr.") : trK("Das Board hat keine Spalte.") };
   if (actorId) {
     const [m] = await tx
       .select({ role: schema.boardAccess.role })
       .from(schema.boardAccess)
       .where(and(eq(schema.boardAccess.boardId, s.boardId), eq(schema.boardAccess.userId, actorId)));
-    if (!m || !roleAtLeast(m.role as Role, 'editor')) return { reason: 'Die Person, in deren Namen die Serie Karten anlegt, darf das Board nicht mehr bearbeiten.' };
+    if (!m || !roleAtLeast(m.role as Role, 'editor')) return { reason: trK("Die Person, in deren Namen die Serie Karten anlegt, darf das Board nicht mehr bearbeiten.") };
   }
   return { reason: '', column: col };
 }
@@ -402,7 +403,7 @@ export async function onSeriesCardCompleted(
   if (await openCardsOf(tx, s.id, card.id)) return null;
   const next = nextAfterCompletion(s, card, opts.now);
   if (!next) {
-    await endSeries(tx, s.id, 'Alle Termine erzeugt');
+    await endSeries(tx, s.id, trK("Alle Termine erzeugt"));
     return null;
   }
   return spawnOccurrence(tx, s, next, actorId, { sourceCardId: card.id, fireCreated: opts.fireCreated, key: followKey(s, next, card.id) });
@@ -415,12 +416,12 @@ export async function skipCard(tx: Tx, s: Series, card: Card, actorId: string | 
   await tx.update(schema.cardSeries).set({ rule: { ...s.rule, skips }, version: s.version + 1, updatedAt: new Date() }).where(eq(schema.cardSeries.id, s.id));
   s.rule = { ...s.rule, skips };
   await tx.update(schema.card).set({ archivedAt: new Date(), recurrence: null, version: card.version + 1, updatedAt: new Date() }).where(eq(schema.card.id, card.id));
-  await logActivity(tx, card.id, actorId, 'archived', { reason: 'Vorkommen ausgelassen' });
+  await logActivity(tx, card.id, actorId, 'archived', { reason: trK("Vorkommen ausgelassen") });
   if (s.status !== 'active' || s.rule.mode === 'calendar') return null;
   if (await openCardsOf(tx, s.id, card.id)) return null;
   const next = nextAfterCompletion(s, card);
   if (!next) {
-    await endSeries(tx, s.id, 'Alle Termine erzeugt');
+    await endSeries(tx, s.id, trK("Alle Termine erzeugt"));
     return null;
   }
   return spawnOccurrence(tx, s, next, actorId, { sourceCardId: card.id, key: followKey(s, next, card.id) });
@@ -455,7 +456,7 @@ export async function continueSeries(tx: Tx, s: Series, actorId: string | null):
   if (await openCardsOf(tx, s.id)) return null;
   const next = nextAfterCompletion(s, null);
   if (!next) {
-    await endSeries(tx, s.id, 'Alle Termine erzeugt');
+    await endSeries(tx, s.id, trK("Alle Termine erzeugt"));
     return null;
   }
   return spawnOccurrence(tx, s, next, actorId, { key: followKey(s, next, null) });
@@ -509,7 +510,7 @@ export async function runSeriesPlanner(now = new Date()): Promise<number> {
         if (s.status !== 'active') return;
         const plan = plannedDates(s, now);
         if (plan.done) {
-          await endSeries(tx, s.id, 'Alle Termine erzeugt');
+          await endSeries(tx, s.id, trK("Alle Termine erzeugt"));
           return;
         }
         // Verpasste Termine (Ausfall) nach Strategie überspringen: Schlüssel weiterrücken, nichts anlegen
@@ -530,10 +531,10 @@ export async function runSeriesPlanner(now = new Date()): Promise<number> {
         }
         // Planer-Stand nach dem Überspringen weiterführen
         await tx.update(schema.cardSeries).set({ lastKey: s.lastKey }).where(eq(schema.cardSeries.id, s.id));
-        if (!seriesDates(s.rule, { after: s.lastKey, limit: 1 }).length) await endSeries(tx, s.id, 'Alle Termine erzeugt');
+        if (!seriesDates(s.rule, { after: s.lastKey, limit: 1 }).length) await endSeries(tx, s.id, trK("Alle Termine erzeugt"));
       });
     } catch (e) {
-      console.error('Serienplaner', id, e);
+      console.error(trK("Serienplaner"), id, e);
     }
   }
   return created;

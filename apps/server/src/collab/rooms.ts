@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Beschreibung gemeinsam bearbeiten (0.48). Je Karte ein Raum mit einem Y.Doc im Speicher dieses
  * Servers (eine Instanz – siehe CLAUDE.md). Änderungen gehen sofort an alle anderen im Raum; gespeichert
@@ -167,13 +168,13 @@ export async function join(peer: Peer, cardId: string, docId: string | null, sv:
   try {
     boardId = (await assertCard(cardId, peer.userId, 'editor')).boardId;
   } catch {
-    peer.send({ type: 'y-error', cardId, message: 'Du kannst diese Beschreibung nicht bearbeiten.', fatal: true });
+    peer.send({ type: 'y-error', cardId, message: trK("Du kannst diese Beschreibung nicht bearbeiten."), fatal: true });
     return null;
   }
   const room = await roomFor(cardId, boardId);
   if (room.members.has(peer)) leaveRoom(room, peer, false);
   if (room.members.size >= MAX_MEMBERS) {
-    peer.send({ type: 'y-error', cardId, message: 'Zu viele Personen bearbeiten diese Beschreibung gerade.', fatal: true });
+    peer.send({ type: 'y-error', cardId, message: trK("Zu viele Personen bearbeiten diese Beschreibung gerade."), fatal: true });
     return null;
   }
   room.members.set(peer, { seq: 0, savedSeq: 0, clientIds: new Set(), checkedAt: Date.now() });
@@ -190,7 +191,7 @@ async function stillAllowed(room: Room, peer: Peer, m: Member): Promise<boolean>
     m.checkedAt = Date.now();
     return true;
   } catch {
-    peer.send({ type: 'y-error', cardId: room.cardId, message: 'Du kannst diese Beschreibung nicht mehr bearbeiten.', fatal: true });
+    peer.send({ type: 'y-error', cardId: room.cardId, message: trK("Du kannst diese Beschreibung nicht mehr bearbeiten."), fatal: true });
     leaveRoom(room, peer, true);
     return false;
   }
@@ -202,11 +203,11 @@ export async function update(peer: Peer, cardId: string, data: string, seq: numb
   if (!room || !m || room.waiting.includes(peer)) return;
   if (!(await stillAllowed(room, peer, m))) return;
   const u = unb64(data);
-  if (!u) return peer.send({ type: 'y-error', cardId, message: 'Die Änderung ist zu groß.', fatal: false });
+  if (!u) return peer.send({ type: 'y-error', cardId, message: trK("Die Änderung ist zu groß."), fatal: false });
   try {
     Y.applyUpdate(room.doc, u, peer);
   } catch {
-    return peer.send({ type: 'y-error', cardId, message: 'Die Änderung war ungültig.', fatal: true });
+    return peer.send({ type: 'y-error', cardId, message: trK("Die Änderung war ungültig."), fatal: true });
   }
   if (Number.isFinite(seq)) m.seq = Math.max(m.seq, seq);
   if (!room.seeded) {
@@ -215,7 +216,7 @@ export async function update(peer: Peer, cardId: string, data: string, seq: numb
     room.seeded = true;
     room.seeder = null;
     for (const p of room.waiting.splice(0)) welcome(room, p, null, null);
-    room.saving = room.saving.then(() => persist(room, false)).then(() => undefined).catch((err) => console.error('Beschreibung ablegen', err));
+    room.saving = room.saving.then(() => persist(room, false)).then(() => undefined).catch((err) => console.error(trK("Beschreibung ablegen"), err));
     return;
   }
   others(room, peer, { type: 'y-update', cardId, update: data });
@@ -250,7 +251,7 @@ export function save(room: Room): Promise<void> {
   room.saving = room.saving
     .then(() => persist(room, true))
     .then(() => undefined)
-    .catch((err) => console.error('Beschreibung speichern', err));
+    .catch((err) => console.error(trK("Beschreibung speichern"), err));
   return room.saving;
 }
 
@@ -276,12 +277,12 @@ async function persist(room: Room, withDescription: boolean): Promise<boolean> {
   try {
     html = docToHtml(room.doc);
   } catch (err) {
-    console.error('Beschreibung umwandeln', err);
-    failed(room, 'Die Beschreibung konnte nicht gespeichert werden. Deine Änderungen sind noch nicht gesichert.', false);
+    console.error(trK("Beschreibung umwandeln"), err);
+    failed(room, trK("Die Beschreibung konnte nicht gespeichert werden. Deine Änderungen sind noch nicht gesichert."), false);
     return false;
   }
   if (html && html.length > MAX_HTML) {
-    failed(room, 'Die Beschreibung ist zu lang (höchstens 100 000 Zeichen) – die letzten Änderungen sind nicht gespeichert. Kürze den Text, dann wird wieder gespeichert.', false);
+    failed(room, trK("Die Beschreibung ist zu lang (höchstens 100 000 Zeichen) – die letzten Änderungen sind nicht gespeichert. Kürze den Text, dann wird wieder gespeichert."), false);
     return false;
   }
   const state = Y.encodeStateAsUpdate(room.doc);
@@ -308,8 +309,8 @@ async function persist(room: Room, withDescription: boolean): Promise<boolean> {
       return false;
     });
   } catch (err) {
-    console.error('Beschreibung speichern', err);
-    failed(room, 'Speichern ist gerade fehlgeschlagen – KaBa versucht es erneut. Deine Änderungen sind noch nicht gesichert.', true);
+    console.error(trK("Beschreibung speichern"), err);
+    failed(room, trK("Speichern ist gerade fehlgeschlagen – KaBa versucht es erneut. Deine Änderungen sind noch nicht gesichert."), true);
     return false;
   }
   if (stale) {

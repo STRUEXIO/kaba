@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /**
  * 0.79: Verbindliche Spaltenregeln („Hineinnehmen/Weitergeben nur, wenn …“) und Personenangaben für
  * Bedingungen („die auslösende Person …“). Auswertung über die gemeinsamen Bausteine in
@@ -126,7 +127,7 @@ async function evaluateGates(
     const problems = gateProblems(gate, refs);
     const res = problems.length ? { ok: false, unmet: [] as string[] } : checkGate(gate, state, refs.fields, names);
     if (res.ok) continue;
-    const message = problems.length ? `Die Spaltenregel von „${col.title}“ muss repariert werden: ${problems[0]}` : gateMessage(gate, side, col.title, res.unmet);
+    const message = problems.length ? trK("Die Spaltenregel von „{0}“ muss repariert werden: {1}", col.title, problems[0]) : gateMessage(gate, side, col.title, res.unmet);
     const items = problems.length ? [] : gateUnmetItems(gate, state, refs.fields, names);
     out.push({ side, col, gate, problems, unmet: problems.length ? problems : res.unmet, items, message, canOverride: !input.automation && gate.ownerOverride && isOwner });
   }
@@ -187,19 +188,19 @@ export async function cardHints(q: Q, cardId: string, actorId: string, toColumnI
       const d = a.data as { fieldId?: string; type?: string; decision?: string; reason?: string };
       if (!d.fieldId || seen.has(d.fieldId) || !fieldIds.includes(d.fieldId)) continue;
       seen.add(d.fieldId);
-      if (d.type === 'approval' && d.decision === 'expired') expired.set(d.fieldId, d.reason ? `Freigabe verfallen: ${d.reason}` : 'Freigabe verfallen');
+      if (d.type === 'approval' && d.decision === 'expired') expired.set(d.fieldId, d.reason ? trK("Freigabe verfallen: {0}", d.reason) : trK("Freigabe verfallen"));
     }
   }
   return failures.map((f) => {
     const items = f.items.map((x) => (x.target?.kind === 'field' && expired.has(x.target.fieldId) ? { ...x, note: expired.get(x.target.fieldId)! } : x));
-    const cond = items.map((x) => x.text).join(' und ') || f.unmet.join(' und ');
+    const cond = items.map((x) => x.text).join(trK(" und ")) || f.unmet.join(trK(" und "));
     const text = f.problems.length
-      ? `Die Spaltenregel von „${f.col.title}“ muss repariert werden.`
+      ? trK("Die Spaltenregel von „{0}“ muss repariert werden.", f.col.title)
       : f.gate.message
         ? `„${f.col.title}“: ${f.gate.message}`
         : f.side === 'exit'
-          ? `Weiter aus „${f.col.title}“ erst, wenn ${cond}`
-          : `Nach „${f.col.title}“ erst, wenn ${cond}`;
+          ? trK("Weiter aus „{0}“ erst, wenn {1}", f.col.title, cond)
+          : trK("Nach „{0}“ erst, wenn {1}", f.col.title, cond);
     return {
       kind: f.side === 'exit' ? 'exitGate' : 'entryGate',
       text,

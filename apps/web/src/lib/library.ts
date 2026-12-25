@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../locale';
 import { useQuery } from '@tanstack/react-query';
 import { LIBRARY_BULK_MAX, type LibraryBulk, type LibraryFile, type LibraryListing, type LibraryVersion, type MediaKind } from '@kaba/shared';
 import type { PreviewItem } from '../components/card/AttachmentPreview';
@@ -87,8 +88,8 @@ export function libraryPreviewItem(f: LibraryFile): PreviewItem {
   };
 }
 
-export const sizeText = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`);
-export const dateText = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
+export const sizeText = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString(uiRegion(), { maximumFractionDigits: 1 })} MB`);
+export const dateText = (iso: string) => new Date(iso).toLocaleDateString(uiRegion(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** 0.55: Sammelaktion für mehrere Dateien (in Paketen zu LIBRARY_BULK_MAX) */
 export async function bulkLibrary(scope: LibraryScope, action: LibraryBulk['action'], fileIds: string[], folderId?: string | null): Promise<void> {
@@ -129,7 +130,7 @@ export const ZIP_MAX_BYTES = 3.5 * 1024 ** 3;
 export function versionPreviewItem(v: LibraryVersion): PreviewItem {
   return {
     id: v.id,
-    filename: `${v.name} (Fassung ${v.version})`,
+    filename: trK("{0} (Fassung {1})", v.name, v.version),
     typeName: v.name,
     mime: v.mime,
     size: v.size,

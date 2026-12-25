@@ -1,3 +1,4 @@
+import { trK } from '../../../src/locale';
 import { formatDue, type BoardSnapshot, type CardSummary, type Column } from '@kaba/shared/native';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -88,7 +89,7 @@ export default function BoardScreen() {
               keyExtractor={(c) => c.id}
               contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: 12, gap: 8 }}
               refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={t.inkSoft} />}
-              ListEmptyComponent={<Text style={{ color: t.inkSoft, textAlign: 'center', paddingVertical: 24 }}>Keine Karten</Text>}
+              ListEmptyComponent={<Text style={{ color: t.inkSoft, textAlign: 'center', paddingVertical: 24 }}>{trK("Keine Karten")}</Text>}
               renderItem={({ item }) => <CardTile t={t} card={item} labelColors={item.labelIds.map((l) => labels.get(l)).filter((l) => !!l).map((l) => LABEL_HEX[l!.color] ?? t.inkSoft)} />}
             />
           </View>
@@ -100,11 +101,11 @@ export default function BoardScreen() {
 
 function CardTile({ t, card, labelColors }: { t: Theme; card: CardSummary; labelColors: string[] }) {
   const due = card.dueAt ? formatDue(card.dueAt, card.dueHasTime) : null;
-  const meta = [due && `Fällig ${due}`, card.checklistTotal ? `☑ ${card.checklistDone}/${card.checklistTotal}` : null, card.commentCount ? `💬 ${card.commentCount}` : null].filter(Boolean).join('   ');
+  const meta = [due && trK("Fällig {0}", due), card.checklistTotal ? `☑ ${card.checklistDone}/${card.checklistTotal}` : null, card.commentCount ? `💬 ${card.commentCount}` : null].filter(Boolean).join('   ');
   return (
     <View
       accessible
-      accessibilityLabel={[card.title, card.completedAt ? 'erledigt' : null, due ? `fällig ${due}` : null].filter(Boolean).join(', ')}
+      accessibilityLabel={[card.title, card.completedAt ? trK('erledigt') : null, due ? trK("fällig {0}", due) : null].filter(Boolean).join(', ')}
       style={{ backgroundColor: t.panel, borderRadius: 10, padding: 12, gap: 8, shadowColor: '#000', shadowOpacity: t.dark ? 0 : 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 }}
     >
       {labelColors.length > 0 && (

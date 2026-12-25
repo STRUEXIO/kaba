@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /**
  * Erinnerungen, Eskalationen und Übergaben (Entwicklerbericht „Erinnerungen und Übergaben“).
  *
@@ -120,7 +121,7 @@ export interface ReminderPreview {
 export const REMINDER_STATUS_LABEL: Record<ReminderRun['status'], string> = {
   pending: 'geplant',
   done: 'gesendet',
-  skipped: 'übersprungen',
+  skipped: trK("übersprungen"),
   failed: 'fehlgeschlagen',
   cancelled: 'entfallen',
 };
@@ -219,57 +220,57 @@ export function nextRepeat(repeat: ReminderRepeat, prev: Date, occurrence: numbe
 
 export function durationText(minutes: number): string {
   const m = Math.abs(minutes);
-  if (m % 1440 === 0 && m >= 2880) return `${m / 1440} Tage`;
-  if (m % 60 === 0) return m === 60 ? '1 Stunde' : `${m / 60} Stunden`;
-  return m === 1 ? '1 Minute' : `${m} Minuten`;
+  if (m % 1440 === 0 && m >= 2880) return trK("{0} Tage", m / 1440);
+  if (m % 60 === 0) return m === 60 ? trK("1 Stunde") : trK("{0} Stunden", m / 60);
+  return m === 1 ? trK("1 Minute") : trK("{0} Minuten", m);
 }
 
 const ANCHOR: Record<ReminderTrigger['type'], string> = {
-  due: 'Fälligkeit',
+  due: trK("Fälligkeit"),
   start: 'Start',
-  fixed: 'Termin',
-  column: 'Spaltenwechsel',
+  fixed: trK("Termin"),
+  column: trK("Spaltenwechsel"),
   event: 'Ereignis',
-  ready: 'Startbereitschaft',
+  ready: trK("Startbereitschaft"),
 };
 
 export const EVENT_LABEL: Record<ReminderEvent, string> = {
-  completed: 'Aufgabe erledigt',
-  reopened: 'Aufgabe wieder geöffnet',
-  blocked: 'Aufgabe blockiert',
-  unblocked: 'Blockierung aufgehoben',
-  assigned: 'Zuständigkeit geändert',
+  completed: trK("Aufgabe erledigt"),
+  reopened: trK("Aufgabe wieder geöffnet"),
+  blocked: trK("Aufgabe blockiert"),
+  unblocked: trK("Blockierung aufgehoben"),
+  assigned: trK("Zuständigkeit geändert"),
 };
 
 /** „24 Stunden vor Fälligkeit“, „1 Kalendertag danach, 09:00 Uhr“ … */
 export function offsetText(trigger: ReminderTrigger, o: ReminderOffset, columnName?: string): string {
-  if (trigger.type === 'fixed') return `Am ${formatDateDe(trigger.date)} um ${trigger.time} Uhr`;
+  if (trigger.type === 'fixed') return trK("Am {0} um {1} Uhr", formatDateDe(trigger.date), trigger.time);
   const anchor =
     trigger.type === 'column'
-      ? `Wechsel nach „${columnName ?? 'Spalte'}“`
+      ? trK("Wechsel nach „{0}“", columnName ?? trK("Spalte"))
       : trigger.type === 'event'
         ? `„${EVENT_LABEL[trigger.event]}“`
         : trigger.type === 'ready'
-          ? 'Startbereitschaft'
+          ? trK("Startbereitschaft")
           : ANCHOR[trigger.type];
   const event = trigger.type === 'column' || trigger.type === 'event' || trigger.type === 'ready';
   if (o.mode === 'at') {
-    if (trigger.type === 'due') return 'Bei Fälligkeit';
-    if (trigger.type === 'start') return 'Zum Start';
-    return `Sofort bei ${anchor}`;
+    if (trigger.type === 'due') return trK("Bei Fälligkeit");
+    if (trigger.type === 'start') return trK("Zum Start");
+    return trK("Sofort bei {0}", anchor);
   }
   if (o.mode === 'duration') {
-    if (o.minutes === 0) return event ? `Sofort bei ${anchor}` : `Bei ${anchor}`;
-    return `${durationText(o.minutes)} ${o.minutes < 0 ? 'vor' : 'nach'} ${event ? anchor : anchor === 'Fälligkeit' ? 'Fälligkeit' : anchor}`;
+    if (o.minutes === 0) return event ? trK("Sofort bei {0}", anchor) : trK("Bei {0}", anchor);
+    return `${durationText(o.minutes)} ${o.minutes < 0 ? trK("vor") : trK("nach")} ${event ? anchor : anchor === 'Fälligkeit' ? trK("Fälligkeit") : anchor}`;
   }
   const d = Math.abs(o.days);
   if (o.mode === 'workdays') {
-    const where = o.holidays ? ` (ohne Wochenenden und Feiertage in ${HOLIDAY_REGION_NAME[o.holidays]})` : ' (ohne Wochenenden)';
-    const day0 = o.days === 0 ? `Am Tag ${trigger.type === 'due' ? 'der Fälligkeit' : 'des Starts'} bzw. nächsten Arbeitstag` : `${d === 1 ? '1 Arbeitstag' : `${d} Arbeitstage`} ${o.days < 0 ? 'davor' : 'danach'}`;
-    return `${day0}, ${o.time} Uhr${o.days === 0 ? '' : where}`;
+    const where = o.holidays ? (" " + trK("(ohne Wochenenden und Feiertage in {0})", HOLIDAY_REGION_NAME[o.holidays])) : (" " + trK("(ohne Wochenenden)"));
+    const day0 = o.days === 0 ? trK("Am Tag {0} bzw. nächsten Arbeitstag", trigger.type === 'due' ? trK("der Fälligkeit") : trK("des Starts")) : `${d === 1 ? trK("1 Arbeitstag") : trK("{0} Arbeitstage", d)} ${o.days < 0 ? trK("davor") : trK("danach")}`;
+    return trK("{0}, {1} Uhr{2}", day0, o.time, o.days === 0 ? '' : where);
   }
-  const day = o.days === 0 ? `Am Tag ${trigger.type === 'due' ? 'der Fälligkeit' : 'des Starts'}` : `${d === 1 ? '1 Kalendertag' : `${d} Kalendertage`} ${o.days < 0 ? 'davor' : 'danach'}`;
-  return `${day}, ${o.time} Uhr`;
+  const day = o.days === 0 ? trK("Am Tag {0}", trigger.type === 'due' ? trK("der Fälligkeit") : trK("des Starts")) : `${d === 1 ? trK("1 Kalendertag") : trK("{0} Kalendertage", d)} ${o.days < 0 ? trK("davor") : trK("danach")}`;
+  return trK("{0}, {1} Uhr", day, o.time);
 }
 
 export function formatDateDe(date: string): string {
@@ -279,35 +280,35 @@ export function formatDateDe(date: string): string {
 
 /** „An alle Zuständigen, Hauptverantwortliche und Gestaltung“ */
 export function recipientsText(r: ReminderRecipients, names: { users?: Record<string, string>; groups?: Record<string, string> } = {}, personal = false): string {
-  if (personal) return 'Nur an mich';
+  if (personal) return trK("Nur an mich");
   const parts: string[] = [];
-  if (r.assignees) parts.push('alle Zuständigen');
-  if (r.owner) parts.push('Hauptverantwortliche');
-  if (r.watchers) parts.push('Beobachtende');
+  if (r.assignees) parts.push(trK("alle Zuständigen"));
+  if (r.owner) parts.push(trK("Hauptverantwortliche"));
+  if (r.watchers) parts.push(trK("Beobachtende"));
   if (r.me) parts.push('mich');
-  for (const g of r.groups) parts.push(names.groups?.[g] ? `Gruppe „${names.groups[g]}“` : 'eine gelöschte Gruppe');
-  for (const u of r.users) parts.push(names.users?.[u] ?? 'eine Person ohne Zugriff');
-  if (!parts.length) return 'Keine Empfänger gewählt';
-  return `An ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts[parts.length - 1]}` : parts[0]}`;
+  for (const g of r.groups) parts.push(names.groups?.[g] ? trK("Gruppe „{0}“", names.groups[g]) : trK("eine gelöschte Gruppe"));
+  for (const u of r.users) parts.push(names.users?.[u] ?? trK("eine Person ohne Zugriff"));
+  if (!parts.length) return trK("Keine Empfänger gewählt");
+  return trK("An {0}", parts.length > 1 ? trK("{0} und {1}", parts.slice(0, -1).join(', '), parts[parts.length - 1]) : parts[0]);
 }
 
 export const SCOPE_LABEL: Record<ReminderScope, string> = {
-  board: 'Boardstandard',
-  card: 'Eigene Kartenregel',
-  personal: 'Nur für mich',
+  board: trK("Boardstandard"),
+  card: trK("Eigene Kartenregel"),
+  personal: trK("Nur für mich"),
 };
 
 /** Vorlagen (U02) – Ausgangspunkt für eine neue Regel */
 export const REMINDER_TEMPLATES: { key: string; label: string; trigger: ReminderTrigger; stages: ReminderStage[] }[] = [
   {
     key: 'before-due',
-    label: 'Vor Frist erinnern',
+    label: trK("Vor Frist erinnern"),
     trigger: { type: 'due' },
     stages: [{ offset: { mode: 'duration', minutes: -1440 }, recipients: { assignees: true, users: [], groups: [] } }],
   },
   {
     key: 'overdue',
-    label: 'Bei Überfälligkeit eskalieren',
+    label: trK("Bei Überfälligkeit eskalieren"),
     trigger: { type: 'due' },
     stages: [
       { offset: { mode: 'at' }, recipients: { assignees: true, owner: true, users: [], groups: [] } },
@@ -316,13 +317,13 @@ export const REMINDER_TEMPLATES: { key: string; label: string; trigger: Reminder
   },
   {
     key: 'column',
-    label: 'Bei Spaltenwechsel',
+    label: trK("Bei Spaltenwechsel"),
     trigger: { type: 'column', columnId: '' },
     stages: [{ offset: { mode: 'at' }, recipients: { assignees: true, users: [], groups: [] } }],
   },
   {
     key: 'ready',
-    label: 'Wenn Aufgabe startbereit',
+    label: trK("Wenn Aufgabe startbereit"),
     trigger: { type: 'ready' },
     stages: [{ offset: { mode: 'at' }, recipients: { assignees: true, users: [], groups: [] } }],
   },

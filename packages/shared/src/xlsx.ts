@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Excel-Dateien (.xlsx) direkt lesen (0.47) – ohne Zusatzpaket, im Browser und in Node gleich.
  * Eine .xlsx ist ein ZIP mit XML-Dateien; gelesen werden nur Zellwerte (Text, Zahlen, Wahrheitswerte,
@@ -34,13 +35,13 @@ function zipEntries(b: Uint8Array): Map<string, ZipEntry> {
       break;
     }
   }
-  if (eocd < 0) throw new XlsxError('Das ist keine Excel-Datei (.xlsx).');
+  if (eocd < 0) throw new XlsxError(trK("Das ist keine Excel-Datei (.xlsx)."));
   const count = v.getUint16(eocd + 10, true);
   let p = v.getUint32(eocd + 16, true);
   const out = new Map<string, ZipEntry>();
   const dec = new TextDecoder();
   for (let i = 0; i < count; i++) {
-    if (p + 46 > b.length || v.getUint32(p, true) !== 0x02014b50) throw new XlsxError('Die Excel-Datei ist beschädigt.');
+    if (p + 46 > b.length || v.getUint32(p, true) !== 0x02014b50) throw new XlsxError(trK("Die Excel-Datei ist beschädigt."));
     const method = v.getUint16(p + 10, true);
     const size = v.getUint32(p + 20, true);
     const nameLen = v.getUint16(p + 28, true);
@@ -48,7 +49,7 @@ function zipEntries(b: Uint8Array): Map<string, ZipEntry> {
     const comment = v.getUint16(p + 32, true);
     const local = v.getUint32(p + 42, true);
     const name = dec.decode(b.subarray(p + 46, p + 46 + nameLen));
-    if (local + 30 > b.length || v.getUint32(local, true) !== 0x04034b50) throw new XlsxError('Die Excel-Datei ist beschädigt.');
+    if (local + 30 > b.length || v.getUint32(local, true) !== 0x04034b50) throw new XlsxError(trK("Die Excel-Datei ist beschädigt."));
     const offset = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
     out.set(name, { name, method, offset, size });
     p += 46 + nameLen + extra + comment;
@@ -64,7 +65,7 @@ async function inflate(data: Uint8Array): Promise<Uint8Array> {
   try {
     return new Uint8Array(await new Response(ds.readable).arrayBuffer());
   } catch {
-    throw new XlsxError('Die Excel-Datei ist beschädigt.');
+    throw new XlsxError(trK("Die Excel-Datei ist beschädigt."));
   }
 }
 
@@ -72,9 +73,9 @@ async function readEntry(b: Uint8Array, entries: Map<string, ZipEntry>, name: st
   const e = entries.get(name);
   if (!e) return null;
   const raw = b.subarray(e.offset, e.offset + e.size);
-  if (e.method !== 0 && e.method !== 8) throw new XlsxError('Diese Excel-Datei ist auf eine Art gepackt, die KaBa nicht lesen kann.');
+  if (e.method !== 0 && e.method !== 8) throw new XlsxError(trK("Diese Excel-Datei ist auf eine Art gepackt, die KaBa nicht lesen kann."));
   const data = e.method === 8 ? await inflate(raw) : raw;
-  if (data.length > 80 * 1024 * 1024) throw new XlsxError('Die Excel-Datei ist zu groß.');
+  if (data.length > 80 * 1024 * 1024) throw new XlsxError(trK("Die Excel-Datei ist zu groß."));
   return new TextDecoder().decode(data);
 }
 
@@ -127,9 +128,9 @@ export async function readXlsx(input: ArrayBuffer | Uint8Array): Promise<XlsxShe
   const b = input instanceof Uint8Array ? input : new Uint8Array(input);
   const entries = zipEntries(b);
   const workbook = await readEntry(b, entries, 'xl/workbook.xml');
-  if (!workbook) throw new XlsxError('Das ist keine Excel-Arbeitsmappe (.xlsx).');
+  if (!workbook) throw new XlsxError(trK("Das ist keine Excel-Arbeitsmappe (.xlsx)."));
   const rels = (await readEntry(b, entries, 'xl/_rels/workbook.xml.rels')) ?? '';
-  const target = new Map([...rels.matchAll(/<Relationship\b[^>]*>/g)].map((m) => [attr(m[0], 'Id') ?? '', attr(m[0], 'Target') ?? '']));
+  const target = new Map([...rels.matchAll(/<Relationship\b[^>]*>/g)].map((m) => [attr(m[0], 'Id') ?? '', attr(m[0], trK("Target")) ?? '']));
   const date1904 = /date1904="(1|true)"/.test(workbook);
 
   const shared = [...((await readEntry(b, entries, 'xl/sharedStrings.xml')) ?? '').matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => texts(m[1]!));
@@ -144,7 +145,7 @@ export async function readXlsx(input: ArrayBuffer | Uint8Array): Promise<XlsxShe
 
   const sheets: XlsxSheet[] = [];
   for (const m of workbook.matchAll(/<sheet\b[^>]*>/g)) {
-    const name = attr(m[0], 'name') ?? `Blatt ${sheets.length + 1}`;
+    const name = attr(m[0], 'name') ?? trK("Blatt {0}", sheets.length + 1);
     const rid = attr(m[0], 'r:id') ?? '';
     const t = target.get(rid);
     if (!t) continue;
@@ -182,6 +183,6 @@ export async function readXlsx(input: ArrayBuffer | Uint8Array): Promise<XlsxShe
     }
     sheets.push({ name, rows });
   }
-  if (!sheets.length) throw new XlsxError('In der Excel-Datei wurde kein Tabellenblatt gefunden.');
+  if (!sheets.length) throw new XlsxError(trK("In der Excel-Datei wurde kein Tabellenblatt gefunden."));
   return sheets;
 }

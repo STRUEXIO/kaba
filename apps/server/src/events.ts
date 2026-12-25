@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { and, asc, eq, gt, sql as dsql } from 'drizzle-orm';
 import type { BoardEvent, BoardEventType, Notification } from '@kaba/shared';
 import { db, schema, sql, type Tx } from './db/index.js';
@@ -102,7 +103,7 @@ export async function startEventListener(): Promise<void> {
       try {
         fn(payload);
       } catch (err) {
-        console.error('Fehler beim Verteilen eines Ereignisses', err);
+        console.error(trK("Fehler beim Verteilen eines Ereignisses"), err);
       }
     }
   });

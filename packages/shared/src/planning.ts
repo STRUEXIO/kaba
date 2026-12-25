@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /** Persönliche Planung: Fristen, belegte Zeit und Zeitnachweise bleiben getrennt. */
 export type PlanProvider = 'google' | 'microsoft' | 'caldav' | 'ics';
 export type PlanDisplay = 'details' | 'busy' | 'hidden';
@@ -229,7 +230,7 @@ export function planMidnight(day: string, zone: string): number {
     )[0];
     if (t) return Date.parse(t);
   }
-  throw new Error('Der Kalendertag existiert in dieser Zeitzone nicht.');
+  throw new Error(trK("Der Kalendertag existiert in dieser Zeitzone nicht."));
 }
 export function defaultPlanPrefs(zone = 'Europe/Berlin'): PlanPrefs {
   return {

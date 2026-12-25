@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../locale';
 /*
  * 0.88: Mehrere Karten auf einmal – gemeinsamer Aufruf für das Einfügen ins Kartenfeld und den
  * Dialog „Karten importieren …“. Der Dialog wird über einen kleinen Zustand geöffnet, damit
@@ -34,7 +35,7 @@ export function importGateFailures(err: unknown): { items: CardImportGateFailure
   return d?.importGates ? { items: d.importGates, total: d.total ?? d.importGates.length } : null;
 }
 
-const n = (x: number, one: string, many: string) => `${x.toLocaleString('de-DE')} ${x === 1 ? one : many}`;
+const n = (x: number, one: string, many: string) => `${x.toLocaleString(uiRegion())} ${x === 1 ? one : many}`;
 
 /**
  * Importiert und meldet das Ergebnis mit „Rückgängig“. Fehler werden geworfen (der Dialog zeigt
@@ -60,16 +61,16 @@ export async function runCardImport(req: CardImportRequest, onCreated?: (card: C
       }
     }
   }
-  const extra = [res.columns ? n(res.columns, 'neue Spalte', 'neue Spalten') : '', res.labels ? n(res.labels, 'neues Label', 'neue Labels') : ''].filter(Boolean);
-  const startNote = res.droppedStarts ? ` ${n(res.droppedStarts, 'Start lag', 'Starts lagen')} nach der Frist und ${res.droppedStarts === 1 ? 'wurde' : 'wurden'} weggelassen.` : '';
-  toast.info(`${n(res.cards, 'Karte', 'Karten')} angelegt${extra.length ? ` (${extra.join(', ')})` : ''}.${startNote}`, {
-    label: 'Rückgängig',
+  const extra = [res.columns ? n(res.columns, trK("neue Spalte"), trK("neue Spalten")) : '', res.labels ? n(res.labels, trK("neues Label"), trK("neue Labels")) : ''].filter(Boolean);
+  const startNote = res.droppedStarts ? (" " + trK("{0} nach der Frist und {1} weggelassen.", n(res.droppedStarts, trK("Start lag"), trK("Starts lagen")), res.droppedStarts === 1 ? trK("wurde") : trK("wurden"))) : '';
+  toast.info(trK("{0} angelegt{1}.", n(res.cards, trK("Karte"), trK("Karten")), extra.length ? ` (${extra.join(', ')})` : '') + startNote, {
+    label: trK("Rückgängig"),
     run: () => {
       void api
         .post<{ archived: number }>(`/api/boards/${req.boardId}/import/undo`, { cardIds: res.cardIds })
         .then((r) => {
           void queryClient.invalidateQueries({ queryKey: boardKey(req.boardId) });
-          toast.info(`${n(r.archived, 'Karte', 'Karten')} archiviert.${res.columns || res.labels ? ' Neu angelegte Spalten und Labels bleiben.' : ''}`);
+          toast.info(trK("{0} archiviert.", n(r.archived, trK("Karte"), trK("Karten"))) + (res.columns || res.labels ? (" " + trK("Neu angelegte Spalten und Labels bleiben.")) : ''));
         })
         .catch((err: Error) => toast.error(err.message));
     },

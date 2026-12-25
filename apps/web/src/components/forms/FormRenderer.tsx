@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertCircle, ArrowDown, ArrowUp, FileText, Info, Loader2, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
 import {
@@ -50,7 +51,7 @@ export function FormRenderer({
   submitting,
   serverIssues,
   preview,
-  submitLabel = 'Absenden',
+  submitLabel = trK("Absenden"),
 }: {
   def: FormPublicDefinition;
   answers: FormAnswers;
@@ -83,7 +84,7 @@ export function FormRenderer({
   const change = (next: FormAnswers) => {
     const e = evaluateForm(def, next);
     const cleaned = cleanFormAnswers(def, e);
-    if (e.removed.length) setNotice('Nicht mehr benötigte Antworten wurden entfernt.');
+    if (e.removed.length) setNotice(trK("Nicht mehr benötigte Antworten wurden entfernt."));
     onChange(cleaned, e.removed);
     if (shownIssues) setShownIssues(validateForm(def, e, { pageId: step.kind === 'page' ? step.id : undefined, uploads: uploads.list }));
   };
@@ -139,14 +140,14 @@ export function FormRenderer({
     <div className="flex flex-col gap-5">
       <div ref={topRef} tabIndex={-1} className="flex flex-col gap-1 outline-none">
         <p className="text-xs font-medium text-[var(--ink-soft)]" aria-live="polite">
-          {visibleSteps > 1 && `Schritt ${idx + 1} von ${visibleSteps}`}
+          {visibleSteps > 1 && trK("Schritt {0} von {1}", idx + 1, visibleSteps)}
         </p>
         {visibleSteps > 1 && (
           <div className="h-1.5 overflow-hidden rounded-full bg-black/5 dark:bg-white/10" aria-hidden>
             <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${((idx + 1) / visibleSteps) * 100}%` }} />
           </div>
         )}
-        <h2 className="mt-2 text-xl font-semibold">{page ? page.title || def.title : 'Zusammenfassung'}</h2>
+        <h2 className="mt-2 text-xl font-semibold">{page ? page.title || def.title : trK("Zusammenfassung")}</h2>
       </div>
 
       {notice && (
@@ -158,7 +159,7 @@ export function FormRenderer({
       {issues.length > 0 && (
         <div ref={summaryRef} tabIndex={-1} role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900 outline-none dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100">
           <p className="mb-1 flex items-center gap-1.5 font-semibold">
-            <AlertCircle size={16} aria-hidden /> Bitte prüfe {issues.length === 1 ? 'diese Angabe' : `diese ${issues.length} Angaben`}:
+            <AlertCircle size={16} aria-hidden /> {trK("Bitte prüfe")} {issues.length === 1 ? trK("diese Angabe") : trK("diese {0} Angaben", issues.length)}:
           </p>
           <ul className="list-disc pl-5">
             {issues.map((i) => (
@@ -183,8 +184,8 @@ export function FormRenderer({
 
       {page && preview && ev.because[page.id] && (
         <details className="-mt-3 text-xs text-[var(--ink-soft)]">
-          <summary className="cursor-pointer">Warum sichtbar?</summary>
-          <p className="mt-1">Weil {describeFormCondition(def, ev.because[page.id])}.</p>
+          <summary className="cursor-pointer">{trK("Warum sichtbar?")}</summary>
+          <p className="mt-1">{trK("Weil")} {describeFormCondition(def, ev.because[page.id])}.</p>
         </details>
       )}
       {page && (
@@ -200,14 +201,14 @@ export function FormRenderer({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-4">
         {idx > 0 ? (
           <Button type="button" onClick={() => go(idx - 1)}>
-            Zurück
+            {trK("Zurück")}
           </Button>
         ) : (
           <span />
         )}
         {step.kind === 'page' ? (
           <Button type="button" variant="primary" onClick={next}>
-            Weiter
+            {trK("Weiter")}
           </Button>
         ) : (
           <Button type="button" variant="primary" onClick={() => void submit()} disabled={submitting}>
@@ -257,8 +258,8 @@ function Why({ ctx, id }: { ctx: Ctx; id: string }) {
   if (!ctx.preview || !c) return null;
   return (
     <details className="text-xs text-[var(--ink-soft)]">
-      <summary className="cursor-pointer">Warum sichtbar?</summary>
-      <p className="mt-1">Weil {describeFormCondition(ctx.def, c)}.</p>
+      <summary className="cursor-pointer">{trK("Warum sichtbar?")}</summary>
+      <p className="mt-1">{trK("Weil")} {describeFormCondition(ctx.def, c)}.</p>
     </details>
   );
 }
@@ -306,18 +307,18 @@ function RepeatView({ sec, ctx }: { sec: FormSection; ctx: Ctx }) {
       <Why ctx={ctx} id={sec.id} />
       {err && <p className="text-sm text-rose-700 dark:text-rose-300">{err}</p>}
       {rows.map((row, i) => (
-        <section key={row._id} aria-label={`${r.itemLabel || 'Eintrag'} ${i + 1}`} className="flex flex-col gap-3 rounded-xl border border-[var(--line)] p-3">
+        <section key={row._id} aria-label={`${r.itemLabel || trK("Eintrag")} ${i + 1}`} className="flex flex-col gap-3 rounded-xl border border-[var(--line)] p-3">
           <div className="flex items-center gap-1">
             <h4 className="flex-1 text-sm font-semibold">
-              {r.itemLabel || 'Eintrag'} {i + 1}
+              {r.itemLabel || trK("Eintrag")} {i + 1}
             </h4>
-            <button type="button" className="inline-flex size-10 items-center justify-center rounded-md hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" aria-label={`${r.itemLabel} ${i + 1} nach oben`} disabled={i === 0} onClick={() => move(i, -1)}>
+            <button type="button" className="inline-flex size-10 items-center justify-center rounded-md hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" aria-label={trK("{0} {1} nach oben", r.itemLabel, i + 1)} disabled={i === 0} onClick={() => move(i, -1)}>
               <ArrowUp size={16} />
             </button>
-            <button type="button" className="inline-flex size-10 items-center justify-center rounded-md hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" aria-label={`${r.itemLabel} ${i + 1} nach unten`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
+            <button type="button" className="inline-flex size-10 items-center justify-center rounded-md hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" aria-label={trK("{0} {1} nach unten", r.itemLabel, i + 1)} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
               <ArrowDown size={16} />
             </button>
-            <button type="button" className="inline-flex size-10 items-center justify-center rounded-md text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950" aria-label={`${r.itemLabel} ${i + 1} entfernen`} onClick={() => ctx.setRows(sec.id, rows.filter((_, j) => j !== i))}>
+            <button type="button" className="inline-flex size-10 items-center justify-center rounded-md text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950" aria-label={trK("{0} {1} entfernen", r.itemLabel, i + 1)} onClick={() => ctx.setRows(sec.id, rows.filter((_, j) => j !== i))}>
               <Trash2 size={16} />
             </button>
           </div>
@@ -344,7 +345,7 @@ function RepeatView({ sec, ctx }: { sec: FormSection; ctx: Ctx }) {
       ))}
       {rows.length < r.max && (
         <Button type="button" className="self-start" onClick={() => ctx.setRows(sec.id, [...rows, { _id: formId('r') }])}>
-          <Plus size={16} /> {r.itemLabel || 'Eintrag'} hinzufügen
+          <Plus size={16} /> {r.itemLabel || trK("Eintrag")} {trK("hinzufügen")}
         </Button>
       )}
     </fieldset>
@@ -369,7 +370,7 @@ function QuestionView({ q, k, value, onValue, ctx }: { q: FormQuestion; k: strin
   const label = (
     <>
       {q.label}
-      {req ? <span className="text-xs font-normal text-[var(--ink-soft)]"> (Pflicht)</span> : null}
+      {req ? <span className="text-xs font-normal text-[var(--ink-soft)]"> {trK("(Pflicht)")}</span> : null}
     </>
   );
   const inputProps = { id, 'aria-describedby': describedBy, 'aria-invalid': !!err || undefined, 'aria-required': req || undefined };
@@ -423,7 +424,7 @@ function QuestionView({ q, k, value, onValue, ctx }: { q: FormQuestion; k: strin
             value={typeof value === 'string' && value ? toLocalInput(value) : ''}
             onChange={(e) => onValue(e.target.value ? new Date(e.target.value).toISOString() : null)}
           />
-          <span className="text-xs text-[var(--ink-soft)]">Zeitzone: {Intl.DateTimeFormat().resolvedOptions().timeZone}</span>
+          <span className="text-xs text-[var(--ink-soft)]">{trK("Zeitzone:")} {Intl.DateTimeFormat().resolvedOptions().timeZone}</span>
         </div>
       );
       break;
@@ -433,7 +434,7 @@ function QuestionView({ q, k, value, onValue, ctx }: { q: FormQuestion; k: strin
       if (asSelect)
         control = (
           <select {...inputProps} className={fieldCls} value={typeof value === 'string' ? value : ''} onChange={(e) => onValue(e.target.value || null)}>
-            <option value="">Bitte wählen …</option>
+            <option value="">{trK("Bitte wählen …")}</option>
             {opts.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
@@ -484,7 +485,7 @@ function QuestionView({ q, k, value, onValue, ctx }: { q: FormQuestion; k: strin
           {[true, false].map((b) => (
             <label key={String(b)} className="flex min-h-11 flex-1 items-center gap-3 rounded-lg border border-[var(--line)] px-3 text-sm has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40 sm:min-h-10 sm:flex-none sm:pr-6">
               <input type="radio" name={id} className="size-5 accent-[var(--color-accent)]" checked={value === b} onChange={() => onValue(b)} />
-              {b ? 'Ja' : 'Nein'}
+              {b ? trK("Ja") : trK("Nein")}
             </label>
           ))}
         </div>
@@ -519,7 +520,7 @@ function QuestionView({ q, k, value, onValue, ctx }: { q: FormQuestion; k: strin
               <label key={n} className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--line)] px-3 text-sm has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-accent">
                 <input type="radio" name={id} className="sr-only" checked={value === n} onChange={() => onValue(n)} />
                 {n}
-                <span className="sr-only">{n === 1 ? q.lowLabel : n === 5 ? q.highLabel : ''} von 5</span>
+                <span className="sr-only">{n === 1 ? q.lowLabel : n === 5 ? q.highLabel : ''} {trK("von 5")}</span>
               </label>
             ))}
           </div>
@@ -536,7 +537,7 @@ function QuestionView({ q, k, value, onValue, ctx }: { q: FormQuestion; k: strin
       const c = ctx.ev.calc[k];
       control = (
         <output id={id} className="flex min-h-11 items-center rounded-lg bg-[var(--column)] px-3 text-sm font-semibold tabular-nums" aria-live="polite">
-          {c?.value != null ? formatAnswer(q, c.value) : c?.error === 'div0' ? 'Nicht berechenbar (Division durch 0)' : 'Noch nicht berechenbar'}
+          {c?.value != null ? formatAnswer(q, c.value) : c?.error === 'div0' ? trK("Nicht berechenbar (Division durch 0)") : trK("Noch nicht berechenbar")}
         </output>
       );
       break;
@@ -615,7 +616,7 @@ function NumberInput({ inputProps, value, currency, unit, onValue }: { inputProp
         />
         {unit && <span className="shrink-0 text-sm text-[var(--ink-soft)]">{unit}</span>}
       </div>
-      {bad && <span className="text-xs text-rose-700 dark:text-rose-300">Keine gültige Zahl – z. B. 12 oder 12,50.</span>}
+      {bad && <span className="text-xs text-rose-700 dark:text-rose-300">{trK("Keine gültige Zahl – z. B. 12 oder 12,50.")}</span>}
     </div>
   );
 }
@@ -653,11 +654,11 @@ function FileField({ q, k, value, onValue, ctx, describedBy }: { q: FormQuestion
           <div key={f.id} className="flex items-center gap-3 rounded-lg border border-[var(--line)] p-2 text-sm">
             {thumb ? <img src={thumb} alt="" className="size-12 rounded object-cover" /> : <FileText size={24} className="m-3 text-[var(--ink-soft)]" aria-hidden />}
             <span className="min-w-0 flex-1 truncate">{f.name}</span>
-            <span className="text-xs text-[var(--ink-soft)]">{f.status === 'ready' ? `${Math.ceil(f.size / 1024)} KB` : f.status === 'quarantine' ? 'wird geprüft …' : 'abgelehnt'}</span>
+            <span className="text-xs text-[var(--ink-soft)]">{f.status === 'ready' ? `${Math.ceil(f.size / 1024)} KB` : f.status === 'quarantine' ? trK("wird geprüft …") : trK("abgelehnt")}</span>
             <button
               type="button"
               className="inline-flex size-10 items-center justify-center rounded-md text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950"
-              aria-label={`${f.name} entfernen`}
+              aria-label={trK("{0} entfernen", f.name)}
               onClick={async () => {
                 await ctx.uploads.remove(f.id);
                 onValue(ids.filter((x) => x !== f.id));
@@ -670,16 +671,16 @@ function FileField({ q, k, value, onValue, ctx, describedBy }: { q: FormQuestion
       })}
       {earlier.length > 0 && (
         <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--column)] p-2.5 text-sm">
-          <p className="text-xs text-[var(--ink-soft)]">Früher hochgeladen, gehört nicht zur Antwort:</p>
+          <p className="text-xs text-[var(--ink-soft)]">{trK("Früher hochgeladen, gehört nicht zur Antwort:")}</p>
           {earlier.map((f) => (
             <div key={f.id} className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 flex-1 truncate">{f.name}</span>
               {files.length + busy.length < max && (
                 <button type="button" className="inline-flex min-h-10 items-center gap-1 rounded-md px-2 underline" onClick={() => onValue([...ids, f.id])}>
-                  Wieder verwenden
+                  {trK("Wieder verwenden")}
                 </button>
               )}
-              <button type="button" className="inline-flex size-10 items-center justify-center rounded-md text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950" aria-label={`${f.name} löschen`} onClick={() => void ctx.uploads.remove(f.id)}>
+              <button type="button" className="inline-flex size-10 items-center justify-center rounded-md text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950" aria-label={trK("{0} löschen", f.name)} onClick={() => void ctx.uploads.remove(f.id)}>
                 <Trash2 size={15} />
               </button>
             </div>
@@ -698,9 +699,9 @@ function FileField({ q, k, value, onValue, ctx, describedBy }: { q: FormQuestion
                 setBusy((x) => x.filter((y) => y !== b));
                 void start(b.file);
               }}>
-                <RotateCcw size={14} /> Wiederholen
+                <RotateCcw size={14} /> {trK("Wiederholen")}
               </button>
-              <button type="button" className="inline-flex size-10 items-center justify-center rounded-md" aria-label="Verwerfen" onClick={() => setBusy((x) => x.filter((y) => y !== b))}>
+              <button type="button" className="inline-flex size-10 items-center justify-center rounded-md" aria-label={trK("Verwerfen")} onClick={() => setBusy((x) => x.filter((y) => y !== b))}>
                 <Trash2 size={14} />
               </button>
             </>
@@ -725,17 +726,17 @@ function FileField({ q, k, value, onValue, ctx, describedBy }: { q: FormQuestion
               multiple={max > 1}
               accept={accept}
               className="sr-only"
-              aria-label={`${q.label}: Datei auswählen`}
+              aria-label={trK("{0}: Datei auswählen", q.label)}
               onChange={(e) => {
                 for (const f of [...(e.target.files ?? [])].slice(0, max - files.length)) void start(f);
                 e.target.value = '';
               }}
             />
             <span className="inline-flex items-center gap-2 font-medium">
-              <Upload size={16} aria-hidden /> Datei auswählen
+              <Upload size={16} aria-hidden /> {trK("Datei auswählen")}
             </span>
             <span className="text-xs text-[var(--ink-soft)]">
-              Bis zu {max} {max === 1 ? 'Datei' : 'Dateien'}, je höchstens {q.maxSizeMb ?? 10} MB
+              {trK("Bis zu")} {max} {max === 1 ? trK("Datei") : trK("Dateien")}{trK(", je höchstens")} {q.maxSizeMb ?? 10} MB
             </span>
           </label>
         )
@@ -752,12 +753,12 @@ export function Summary({ def, ev, uploads, onEdit }: { def: FormPublicDefinitio
       {def.pages
         .filter((p) => ev.pages.includes(p.id))
         .map((p) => (
-          <section key={p.id} aria-label={p.title || 'Angaben'} className="rounded-xl border border-[var(--line)]">
+          <section key={p.id} aria-label={p.title || trK("Angaben")} className="rounded-xl border border-[var(--line)]">
             <div className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-2">
-              <h3 className="flex-1 text-sm font-semibold">{p.title || 'Angaben'}</h3>
+              <h3 className="flex-1 text-sm font-semibold">{p.title || trK("Angaben")}</h3>
               {onEdit && (
                 <button type="button" className="min-h-10 rounded-md px-2 text-sm text-accent-fg hover:underline" onClick={() => onEdit(p.id)}>
-                  Bearbeiten<span className="sr-only">: {p.title}</span>
+                  {trK("Bearbeiten")}<span className="sr-only">: {p.title}</span>
                 </button>
               )}
             </div>
@@ -777,7 +778,7 @@ export function Summary({ def, ev, uploads, onEdit }: { def: FormPublicDefinitio
                       label={it.title}
                       value={
                         rows.length
-                          ? rows.map((r, i) => `${it.repeat!.itemLabel || 'Eintrag'} ${i + 1}: ${it.items.filter((q) => q.type !== 'info' && r[q.id] != null).map((q) => `${q.label} ${formatAnswer(q, r[q.id], names)}`).join(' · ')}`).join('\n')
+                          ? rows.map((r, i) => `${it.repeat!.itemLabel || trK("Eintrag")} ${i + 1}: ${it.items.filter((q) => q.type !== 'info' && r[q.id] != null).map((q) => `${q.label} ${formatAnswer(q, r[q.id], names)}`).join(' · ')}`).join('\n')
                           : '–'
                       }
                     />,

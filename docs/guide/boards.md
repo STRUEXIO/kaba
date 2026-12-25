@@ -10,7 +10,7 @@
 
 3. Create “Photograph bread” in Requests. Set an owner, deadline and a Photo label. Add a description with the required formats. Make a checklist for lighting, image rights and final crop. Drag the card to In progress when work starts.
 
-![Card with details](../images/card.png)
+![Card with details](../images/en/card.png)
 
 ## Work together
 

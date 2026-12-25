@@ -1,3 +1,5 @@
+import { uiRegion } from '@kaba/shared/native';
+import { trK } from '../../src/locale';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -30,7 +32,7 @@ import { newId } from '../../src/platform/device';
 const ROOT = '/api/me/planning';
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const label = (d: string) =>
-  new Date(d + 'T12:00:00Z').toLocaleDateString('de-DE', {
+  new Date(d + 'T12:00:00Z').toLocaleDateString(uiRegion(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -127,16 +129,16 @@ export default function PlanningScreen() {
       const times = planZonedTimes(draft.day, draft.time, z);
       if (!times.length)
         throw new Error(
-          'Diese Ortszeit existiert nicht. Bitte Datum und Uhrzeit prüfen.',
+          trK("Diese Ortszeit existiert nicht. Bitte Datum und Uhrzeit prüfen."),
         );
       if (times.length > 1 && !chosen) {
         Alert.alert(
-          'Doppelte Uhrzeit',
-          'Die Uhrzeit kommt zweimal vor. Welches Vorkommen möchtest du?',
+          trK("Doppelte Uhrzeit"),
+          trK("Die Uhrzeit kommt zweimal vor. Welches Vorkommen möchtest du?"),
           [
-            { text: 'Erstes Vorkommen', onPress: () => void save(times[0]) },
-            { text: 'Zweites Vorkommen', onPress: () => void save(times[1]) },
-            { text: 'Abbrechen', style: 'cancel' },
+            { text: trK("Erstes Vorkommen"), onPress: () => void save(times[0]) },
+            { text: trK("Zweites Vorkommen"), onPress: () => void save(times[1]) },
+            { text: trK("Abbrechen"), style: 'cancel' },
           ],
         );
         return;
@@ -144,7 +146,7 @@ export default function PlanningScreen() {
       const start = chosen ?? times[0]!;
       const minutes = Number(draft.minutes);
       if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440)
-        throw new Error('Dauer: 1 bis 1440 Minuten.');
+        throw new Error(trK("Dauer: 1 bis 1440 Minuten."));
       const body = {
         opId: newId(),
         id: draft.id,
@@ -174,13 +176,13 @@ export default function PlanningScreen() {
         (preview.incomplete || preview.conflicts.length)
       ) {
         Alert.alert(
-          'Zeit prüfen',
+          trK("Zeit prüfen"),
           preview.incomplete
-            ? 'Verfügbarkeit ist unvollständig.'
+            ? trK("Verfügbarkeit ist unvollständig.")
             : preview.conflicts.map((c) => c.title).join('\n'),
           [
-            { text: 'Abbrechen', style: 'cancel' },
-            { text: 'Trotzdem einplanen', onPress: () => void run(commit) },
+            { text: trK("Abbrechen"), style: 'cancel' },
+            { text: trK("Trotzdem einplanen"), onPress: () => void run(commit) },
           ],
         );
       } else await commit();
@@ -216,9 +218,9 @@ export default function PlanningScreen() {
           accessibilityRole="header"
           style={{ ...txt, fontSize: 28, fontWeight: '700' }}
         >
-          Tagesplanung
+          {trK("Tagesplanung")}
         </Text>
-        <Text style={{ color: t.inkSoft }}>Nur für dich · {z}</Text>
+        <Text style={{ color: t.inkSoft }}>{trK("Nur für dich ·")} {z}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button
             t={t}
@@ -229,7 +231,7 @@ export default function PlanningScreen() {
           <Button
             t={t}
             kind="secondary"
-            title="Heute"
+            title={trK("Heute")}
             onPress={() => setDay(planLocal(Date.now(), z).day)}
           />
           <Button
@@ -241,21 +243,21 @@ export default function PlanningScreen() {
           <Button
             t={t}
             kind="secondary"
-            title={week ? 'Tag' : 'Woche'}
+            title={week ? trK("Tag") : trK("Woche")}
             onPress={() => setWeek(!week)}
           />
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button
             t={t}
-            title="+ Zeitblock"
+            title={trK("+ Zeitblock")}
             disabled={!data}
             onPress={() => add()}
           />
           <Button
             t={t}
             kind="secondary"
-            title="Kalender & Zeiten"
+            title={trK("Kalender & Zeiten")}
             disabled={!data}
             onPress={() => setSettings(true)}
           />
@@ -271,11 +273,11 @@ export default function PlanningScreen() {
           </Notice>
         )}
         {!data && !q.error && (
-          <Text style={txt}>Tagesplanung wird geladen …</Text>
+          <Text style={txt}>{trK("Tagesplanung wird geladen …")}</Text>
         )}
         {data && !data.prefs.confirmed && (
           <Notice t={t} kind="warn">
-            Bestätige zuerst deine Arbeitszeiten unter „Kalender & Zeiten“.
+            {trK("Bestätige zuerst deine Arbeitszeiten unter „Kalender & Zeiten“.")}
           </Notice>
         )}
         {data?.warnings.map((w) => (
@@ -320,16 +322,16 @@ export default function PlanningScreen() {
                   <Text style={{ color: t.inkSoft }}>
                     {i.start
                       ? i.start === i.end ? planLocal(i.start, z).time : `${planLocal(i.start, z).time} – ${i.end ? planLocal(i.end, z).time : '?'}`
-                      : 'Ganztägig'}{' '}
+                      : trK("Ganztägig")}{' '}
                     · {i.context}
                   </Text>
-                  <Text style={{ ...txt, fontWeight: '600' }}>{i.kind === 'taskDate' ? `${i.taskDate === 'start' ? 'Start' : 'Frist'} · ` : ''}{i.title}</Text>
-                  {i.kind === 'taskDate' && <Text style={{ color: t.inkSoft }}>Datum der Aufgabe · belegt keine Arbeitszeit</Text>}
+                  <Text style={{ ...txt, fontWeight: '600' }}>{i.kind === 'taskDate' ? `${i.taskDate === 'start' ? 'Start' : trK("Frist")} · ` : ''}{i.title}</Text>
+                  {i.kind === 'taskDate' && <Text style={{ color: t.inkSoft }}>{trK("Datum der Aufgabe · belegt keine Arbeitszeit")}</Text>}
                   {i.block ? (
                     <Button
                       t={t}
                       kind="plain"
-                      title="Bearbeiten"
+                      title={trK("Bearbeiten")}
                       onPress={() => edit(i.block!)}
                     />
                   ) : i.location ? (
@@ -343,7 +345,7 @@ export default function PlanningScreen() {
                   key={g.start}
                   t={t}
                   kind="secondary"
-                  title={`+ ${planLocal(g.start, z).time} – ${planLocal(g.end, z).time} · ${g.minutes} Min. frei`}
+                  title={trK("+ {0} – {1} · {2} Min. frei", planLocal(g.start, z).time, planLocal(g.end, z).time, g.minutes)}
                   onPress={() => add(g.start)}
                 />
               ))}
@@ -355,11 +357,11 @@ export default function PlanningScreen() {
               accessibilityRole="header"
               style={{ ...txt, fontSize: 20, fontWeight: '700' }}
             >
-              Aufgaben einplanen
+              {trK("Aufgaben einplanen")}
             </Text>
             <Field
               t={t}
-              label="Aufgaben suchen"
+              label={trK("Aufgaben suchen")}
               value={search}
               onChangeText={setSearch}
             />
@@ -384,7 +386,7 @@ export default function PlanningScreen() {
                   <Button
                     t={t}
                     kind="plain"
-                    title="Einplanen"
+                    title={trK("Einplanen")}
                     onPress={() => add(undefined, c.id)}
                   />
                 </View>
@@ -404,7 +406,7 @@ export default function PlanningScreen() {
               accessibilityRole="header"
               style={{ ...txt, fontSize: 24, fontWeight: '700' }}
             >
-              Zeitblock
+              {trK("Zeitblock")}
             </Text>
             {draft && (
               <>
@@ -416,26 +418,26 @@ export default function PlanningScreen() {
                 ) : (
                   <Field
                     t={t}
-                    label="Titel"
+                    label={trK("Titel")}
                     value={draft.title}
                     onChangeText={(title) => setDraft({ ...draft, title })}
                   />
                 )}
                 <Field
                   t={t}
-                  label="Datum (JJJJ-MM-TT)"
+                  label={trK("Datum (JJJJ-MM-TT)")}
                   value={draft.day}
                   onChangeText={(day) => setDraft({ ...draft, day })}
                 />
                 <Field
                   t={t}
-                  label="Beginn (HH:MM)"
+                  label={trK("Beginn (HH:MM)")}
                   value={draft.time}
                   onChangeText={(time) => setDraft({ ...draft, time })}
                 />
                 <Field
                   t={t}
-                  label="Dauer in Minuten"
+                  label={trK("Dauer in Minuten")}
                   keyboardType="number-pad"
                   value={draft.minutes}
                   onChangeText={(minutes) => setDraft({ ...draft, minutes })}
@@ -450,7 +452,7 @@ export default function PlanningScreen() {
                           key={kind}
                           t={t}
                           kind={draft.kind === kind ? 'primary' : 'secondary'}
-                          title={['Fokus', 'Pause', 'Wegzeit', 'Sonstiges'][n]!}
+                          title={[trK("Fokus"), 'Pause', trK("Wegzeit"), trK("Sonstiges")][n]!}
                           onPress={() => setDraft({ ...draft, kind })}
                         />
                       ),
@@ -458,7 +460,7 @@ export default function PlanningScreen() {
                   </View>
                 )}
                 <Text style={{ color: t.inkSoft }}>
-                  Durchgeführt ändert weder Aufgabe noch Zeiterfassung.
+                  {trK("Durchgeführt ändert weder Aufgabe noch Zeiterfassung.")}
                 </Text>
                 <View style={{ gap: 8 }}>
                   {(
@@ -469,7 +471,7 @@ export default function PlanningScreen() {
                       t={t}
                       kind={draft.state === state ? 'primary' : 'secondary'}
                       title={
-                        ['Geplant', 'Durchgeführt', 'Ausgelassen', 'Inaktiv'][
+                        [trK("Geplant"), trK("Durchgeführt"), trK("Ausgelassen"), trK("Inaktiv")][
                           n
                         ]!
                       }
@@ -484,7 +486,7 @@ export default function PlanningScreen() {
                 )}
                 <Button
                   t={t}
-                  title="Speichern"
+                  title={trK("Speichern")}
                   busy={busy}
                   onPress={() => void save()}
                 />
@@ -492,7 +494,7 @@ export default function PlanningScreen() {
                   <Button
                     t={t}
                     kind="danger"
-                    title="Zeitblock entfernen"
+                    title={trK("Zeitblock entfernen")}
                     onPress={() =>
                       void run(async () => {
                         await api.del(`${ROOT}/blocks/${draft.id}`, {
@@ -507,7 +509,7 @@ export default function PlanningScreen() {
                 <Button
                   t={t}
                   kind="secondary"
-                  title="Schließen"
+                  title={trK("Schließen")}
                   onPress={() => setDraft(null)}
                 />
               </>
@@ -527,11 +529,10 @@ export default function PlanningScreen() {
               accessibilityRole="header"
               style={{ ...txt, fontSize: 24, fontWeight: '700' }}
             >
-              Kalender & Arbeitszeiten
+              {trK("Kalender & Arbeitszeiten")}
             </Text>
             <Text style={txt}>
-              Private und geschäftliche Kalenderkonten werden gemeinsam
-              berücksichtigt. Termine bleiben nur für dich sichtbar.
+              {trK("Private und geschäftliche Kalenderkonten werden gemeinsam berücksichtigt. Termine bleiben nur für dich sichtbar.")}
             </Text>
             {data?.connections.map((c) => (
               <View
@@ -556,7 +557,7 @@ export default function PlanningScreen() {
                     >
                       <Text style={{ ...txt, flex: 1 }}>{s.name}</Text>
                       <Switch
-                        accessibilityLabel={`${s.name} importieren`}
+                        accessibilityLabel={trK("{0} importieren", s.name)}
                         disabled={busy}
                         value={s.enabled}
                         onValueChange={(v) => void sourceSave(s, v)}
@@ -565,8 +566,8 @@ export default function PlanningScreen() {
                     <Text style={{ color: t.inkSoft }}>
                       {s.error ??
                         (s.health === 'ready'
-                          ? 'Aktuell'
-                          : 'Stand noch nicht vollständig')}
+                          ? trK("Aktuell")
+                          : trK("Stand noch nicht vollständig"))}
                     </Text>
                   </View>
                 ))}
@@ -574,20 +575,18 @@ export default function PlanningScreen() {
             ))}
             <Button
               t={t}
-              title="Kalenderkonten verbinden und verwalten"
+              title={trK("Kalenderkonten verbinden und verwalten")}
               onPress={() =>
                 void WebBrowser.openBrowserAsync(api.url('/?ort=planung'))
               }
             />
             <Text style={{ color: t.inkSoft }}>
-              Die vollständigen Kalendereinstellungen öffnen sich im Browser
-              dieser Instanz. Melde dich dort mit demselben Konto an;
-              Zugangsdaten werden nicht in Links übertragen.
+              {trK("Die vollständigen Kalendereinstellungen öffnen sich im Browser dieser Instanz. Melde dich dort mit demselben Konto an; Zugangsdaten werden nicht in Links übertragen.")}
             </Text>
             {data && !data.prefs.confirmed && (
               <Button
                 t={t}
-                title="Montag bis Freitag, 09–17 Uhr bestätigen"
+                title={trK("Montag bis Freitag, 09–17 Uhr bestätigen")}
                 busy={busy}
                 onPress={() =>
                   void run(async () => {
@@ -605,7 +604,7 @@ export default function PlanningScreen() {
             <Button
               t={t}
               kind="secondary"
-              title="Arbeitszeiten und Ausnahmen im Browser ändern"
+              title={trK("Arbeitszeiten und Ausnahmen im Browser ändern")}
               onPress={() =>
                 void WebBrowser.openBrowserAsync(api.url('/?ort=planung'))
               }
@@ -613,7 +612,7 @@ export default function PlanningScreen() {
             <Button
               t={t}
               kind="secondary"
-              title="Jetzt aktualisieren"
+              title={trK("Jetzt aktualisieren")}
               busy={busy}
               onPress={() =>
                 void run(() => api.post(ROOT + '/sync', { from, to, zone: z }))
@@ -627,7 +626,7 @@ export default function PlanningScreen() {
             <Button
               t={t}
               kind="secondary"
-              title="Schließen"
+              title={trK("Schließen")}
               onPress={() => setSettings(false)}
             />
           </ScrollView>

@@ -1,3 +1,5 @@
+import { currentLanguage } from '@kaba/shared';
+import { trK } from '../locale.js';
 /*
  * Berichts-HTML (Paket C, E03/E05): kontrolliertes HTML ohne Skripte, ohne externe Adressen.
  * Bilder kommen nur als data:-URIs aus bereits berechtigten internen Dateien. Nutzertext wird
@@ -36,7 +38,7 @@ export const plain = (html: string) => decodeEntities(html.replace(/<[^>]+>/g, '
 export function page(opts: { title: string; accent: string; landscape: boolean; body: string; compact?: boolean }): string {
   const accent = /^#[0-9a-f]{6}$/i.test(opts.accent) ? opts.accent : '#3b5bdb';
   return `<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><title>${esc(opts.title)}</title>
+<html lang="${currentLanguage()}"><head><meta charset="utf-8"><title>${esc(opts.title)}</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:">
 <style>
 @page { size: A4 ${opts.landscape ? 'landscape' : 'portrait'}; }
@@ -97,6 +99,6 @@ export function headerFooter(left: string, right: string, compact = false) {
   const base = `width:100%;font-family:Liberation Sans,Arial,sans-serif;font-size:7.5px;color:#4d5563;padding:0 ${compact ? 12 : 14}mm;display:flex;justify-content:space-between`;
   return {
     headerTemplate: `<div style="${base}"><span>${esc(left)}</span><span>${esc(right)}</span></div>`,
-    footerTemplate: `<div style="${base}"><span>Erstellt mit KaBa</span><span>Seite <span class="pageNumber"></span> von <span class="totalPages"></span></span></div>`,
+    footerTemplate: `<div style="${base}"><span>${trK("Erstellt mit KaBa")}</span><span>${trK("Seite")} <span class="pageNumber"></span> ${trK("von")} <span class="totalPages"></span></span></div>`,
   };
 }

@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Section, SectionAction } from './Section';
 import { AlertTriangle, CheckCircle2, Link2, Plus, X } from 'lucide-react';
@@ -9,19 +10,19 @@ import { openCard } from '../../lib/cardNav';
 import { toast } from '../../lib/toast';
 import { cx } from '../ui/ui';
 
-const fmtDay = (d: string) => new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' }).format(new Date(`${d}T12:00:00`));
+const fmtDay = (d: string) => new Intl.DateTimeFormat(uiRegion(), { day: 'numeric', month: 'short' }).format(new Date(`${d}T12:00:00`));
 
 function CardChip({ c, onRemove, conflict }: { c: CardSummary; onRemove?: () => void; conflict?: string }) {
   return (
     <li className={cx('flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-sm', conflict ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/40' : 'border-[var(--line)]')}>
-      {c.completedAt ? <CheckCircle2 size={16} className="shrink-0 text-emerald-600" aria-label="erledigt" /> : <Link2 size={16} className="shrink-0 text-[var(--ink-soft)]" aria-hidden />}
+      {c.completedAt ? <CheckCircle2 size={16} className="shrink-0 text-emerald-600" aria-label={trK("erledigt")} /> : <Link2 size={16} className="shrink-0 text-[var(--ink-soft)]" aria-hidden />}
       <button type="button" className={cx('min-w-0 flex-1 truncate text-left hover:underline', c.completedAt && 'text-[var(--ink-soft)] line-through')} onClick={() => openCard(c.id)}>
         {c.title}
       </button>
       {c.dueAt && <span className="shrink-0 text-xs text-[var(--ink-soft)]">{formatDue(c.dueAt, c.dueHasTime)}</span>}
       {conflict && <AlertTriangle size={15} className="shrink-0 text-amber-600" aria-label={conflict} />}
       {onRemove && (
-        <button type="button" aria-label={`Abhängigkeit zu „${c.title}“ entfernen`} onClick={onRemove} className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[var(--ink-soft)] hover:text-rose-600">
+        <button type="button" aria-label={trK("Abhängigkeit zu „{0}“ entfernen", c.title)} onClick={onRemove} className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[var(--ink-soft)] hover:text-rose-600">
           <X size={15} />
         </button>
       )}
@@ -73,33 +74,32 @@ export function Dependencies({
   return (
     <Section
       id={id}
-      title="Abhängigkeiten und Blockierung"
+      title={trK("Abhängigkeiten und Blockierung")}
       aside={
         canEdit && !adding ? (
           <SectionAction onClick={() => setAdding(true)}>
-            <Plus size={15} aria-hidden /> Wartet auf …
+            <Plus size={15} aria-hidden /> {trK("Wartet auf …")}
           </SectionAction>
         ) : undefined
       }
     >
-      {empty && !adding && <p className="text-sm text-[var(--ink-soft)]">Diese Karte wartet auf keine andere Karte.</p>}
+      {empty && !adding && <p className="text-sm text-[var(--ink-soft)]">{trK("Diese Karte wartet auf keine andere Karte.")}</p>}
       {open.length > 0 && (
-        <p className="text-xs text-[var(--ink-soft)]">Wartet noch auf {open.length === 1 ? '1 offene Karte' : `${open.length} offene Karten`}.</p>
+        <p className="text-xs text-[var(--ink-soft)]">{trK("Wartet noch auf")} {open.length === 1 ? trK("1 offene Karte") : trK("{0} offene Karten", open.length)}.</p>
       )}
       {!!card.archivedBlockers && (
         <p role="status" className="rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900 dark:bg-amber-950/50 dark:text-amber-100">
-          {card.archivedBlockers === 1 ? 'Ein Vorgänger ist archiviert, aber nicht erledigt.' : `${card.archivedBlockers} Vorgänger sind archiviert, aber nicht erledigt.`} Die
-          Abhängigkeit bleibt offen, bis er erledigt oder die Abhängigkeit aufgehoben wird.
+          {card.archivedBlockers === 1 ? trK("Ein Vorgänger ist archiviert, aber nicht erledigt.") : trK("{0} Vorgänger sind archiviert, aber nicht erledigt.", card.archivedBlockers)} {trK("Die Abhängigkeit bleibt offen, bis er erledigt oder die Abhängigkeit aufgehoben wird.")}
           {canEdit && (
             <button
               type="button"
               className="ml-1 font-semibold underline"
               onClick={() => {
-                if (!window.confirm('Abhängigkeit zu archivierten Vorgängern aufheben? Sind danach alle Vorgänger erledigt, gilt die Karte als startbereit und eine Übergabe kann gemeldet werden.')) return;
+                if (!window.confirm(trK("Abhängigkeit zu archivierten Vorgängern aufheben? Sind danach alle Vorgänger erledigt, gilt die Karte als startbereit und eine Übergabe kann gemeldet werden."))) return;
                 void save(card.dependsOn.filter((x) => byId.has(x)));
               }}
             >
-              Aufheben
+              {trK("Aufheben")}
             </button>
           )}
         </p>
@@ -107,16 +107,16 @@ export function Dependencies({
       {conflicts.map((x) => (
         <p key={x.blockerId} role="status" className="flex items-start gap-2 rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900 dark:bg-amber-950/50 dark:text-amber-100">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-          Terminkonflikt: „{byId.get(x.blockerId)?.title}“ soll erst am {fmtDay(x.blockerEnd)} fertig sein, diese Karte beginnt schon am {fmtDay(x.start)}.
+          {trK("Terminkonflikt: „")}{byId.get(x.blockerId)?.title}{trK("“ soll erst am")} {fmtDay(x.blockerEnd)} {trK("fertig sein, diese Karte beginnt schon am")} {fmtDay(x.start)}.
         </p>
       ))}
       {blockers.length > 0 && (
-        <ul className="flex flex-col gap-1.5" aria-label="Wartet auf">
+        <ul className="flex flex-col gap-1.5" aria-label={trK("Wartet auf")}>
           {blockers.map((b) => (
             <CardChip
               key={b.id}
               c={b}
-              conflict={conflicts.some((x) => x.blockerId === b.id) ? 'Terminkonflikt' : undefined}
+              conflict={conflicts.some((x) => x.blockerId === b.id) ? trK("Terminkonflikt") : undefined}
               onRemove={canEdit ? () => void save(card.dependsOn.filter((x) => x !== b.id)) : undefined}
             />
           ))}
@@ -129,8 +129,8 @@ export function Dependencies({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && setAdding(false)}
-            placeholder="Karte suchen …"
-            aria-label="Karte suchen, auf die diese Karte wartet"
+            placeholder={trK("Karte suchen …")}
+            aria-label={trK("Karte suchen, auf die diese Karte wartet")}
             className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-base sm:min-h-10 sm:text-sm"
           />
           <ul className="flex flex-col">
@@ -150,17 +150,17 @@ export function Dependencies({
                 </button>
               </li>
             ))}
-            {!candidates.length && <li className="px-2 py-2 text-sm text-[var(--ink-soft)]">Keine passende Karte.</li>}
+            {!candidates.length && <li className="px-2 py-2 text-sm text-[var(--ink-soft)]">{trK("Keine passende Karte.")}</li>}
           </ul>
           <button type="button" onClick={() => setAdding(false)} className="min-h-9 self-end px-2 text-sm text-[var(--ink-soft)]">
-            Fertig
+            {trK("Fertig")}
           </button>
         </div>
       )}
       {dependents.length > 0 && (
         <>
-          <p className="mt-1 text-xs font-medium text-[var(--ink-soft)]">Darauf warten:</p>
-          <ul className="flex flex-col gap-1.5" aria-label="Darauf warten">
+          <p className="mt-1 text-xs font-medium text-[var(--ink-soft)]">{trK("Darauf warten:")}</p>
+          <ul className="flex flex-col gap-1.5" aria-label={trK("Darauf warten")}>
             {dependents.map((d) => (
               <CardChip key={d.id} c={d} />
             ))}

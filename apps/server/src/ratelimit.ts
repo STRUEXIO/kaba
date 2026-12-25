@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Ratenlimits (D02): atomare Zähler je Schlüssel und Zeitfenster in PostgreSQL – auch bei mehreren
  * gleichzeitigen Anfragen genau. Grenzwerte über Umgebungsvariablen anpassbar.
@@ -19,7 +20,7 @@ export const RATE = {
 
 export class RateLimited extends Error {
   constructor(public retryAfter: number) {
-    super('Zu viele Anfragen');
+    super(trK("Zu viele Anfragen"));
   }
 }
 

@@ -1,3 +1,5 @@
+import { LanguagePicker } from './LanguagePicker';
+import { trK, uiRegion } from '../locale';
 import { SymbolIcon } from './ui/SymbolIcon';
 import { lazy, Suspense, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
@@ -85,15 +87,15 @@ const PlanningView=lazy(()=>import('./planning/PlanningView'));
 const sameLoc = (a: Loc, b: Loc) => locParam(a) === locParam(b);
 
 const LABELS: Record<(typeof SIMPLE)[number], string> = {
-  uebersicht: 'Übersicht',
-  planung: 'Tagesplanung',
-  favoriten: 'Favoriten',
-  zuletzt: 'Zuletzt geöffnet',
-  alle: 'Alle Boards',
-  meine: 'Meine Karten',
-  unsortiert: 'Nicht einsortiert',
-  archiv: 'Archiv',
-  suche: 'Karten suchen',
+  uebersicht: trK("Übersicht"),
+  planung: trK("Tagesplanung"),
+  favoriten: trK("Favoriten"),
+  zuletzt: trK("Zuletzt geöffnet"),
+  alle: trK("Alle Boards"),
+  meine: trK("Meine Karten"),
+  unsortiert: trK("Nicht einsortiert"),
+  archiv: trK("Archiv"),
+  suche: trK("Karten suchen"),
 };
 
 export function goToPlace(loc: string) {
@@ -140,12 +142,12 @@ export function BoardsPage() {
   // Ort existiert nicht (mehr) oder ist nicht sichtbar: zurück zu „Alle Boards“
   useEffect(() => {
     if (nav && !navQuery.isFetching && (loc.kind === 'bereich' || loc.kind === 'ordner') && !area) {
-      toast.info('Diesen Bereich bzw. Ordner gibt es nicht mehr oder du gehörst nicht mehr dazu.');
+      toast.info(trK("Diesen Bereich bzw. Ordner gibt es nicht mehr oder du gehörst nicht mehr dazu."));
       setQuery({ ort: 'alle' }, { replace: true });
     }
   }, [nav, navQuery.isFetching, loc, area]);
 
-  const placeName = loc.kind === 'bereich' ? (area?.name ?? 'Bereich') : loc.kind === 'ordner' ? (folder?.name ?? 'Ordner') : LABELS[loc.kind];
+  const placeName = loc.kind === 'bereich' ? (area?.name ?? trK("Bereich")) : loc.kind === 'ordner' ? (folder?.name ?? trK("Ordner")) : LABELS[loc.kind];
   const target =
     loc.kind === 'bereich' && area
       ? { areaId: area.id, folderId: null }
@@ -178,31 +180,32 @@ export function BoardsPage() {
     <div className="mx-auto flex min-h-full max-w-6xl flex-col px-4">
       <header className="pt-safe flex items-center gap-2 py-3">
         {cfg?.branding?.logo ? (
-          <BrandLogo logo={cfg.branding.logo} name={`Logo von ${cfg.instanceName}`} />
+          <BrandLogo logo={cfg.branding.logo} name={trK("Logo von {0}", cfg.instanceName)} />
         ) : (
           <span className="inline-flex size-9 items-center justify-center rounded-xl bg-accent text-on-accent">
             <LayoutGrid size={20} />
           </span>
         )}
         <h1 className="flex-1 truncate text-xl font-bold">{cfg?.instanceName ?? 'KaBa'}</h1>
+        <LanguagePicker />
         <InboxButton />
         {me && (
           <DropdownMenu>
             <DropdownTrigger asChild>
-              <button aria-label="Konto-Menü" className="inline-flex size-11 items-center justify-center rounded-full">
+              <button aria-label={trK("Konto-Menü")} className="inline-flex size-11 items-center justify-center rounded-full">
                 <Avatar user={me} size={32} />
               </button>
             </DropdownTrigger>
             <DropdownContent>
               <div className="px-2.5 py-2 text-xs text-[var(--ink-soft)]">
                 <span className="block font-medium text-[var(--ink)]">{me.name}</span>
-                {me.isGuest ? 'Gastzugang' : me.email}
+                {me.isGuest ? trK("Gastzugang") : me.email}
               </div>
-              <DropdownItem icon={<UserRound size={16} />} onSelect={() => navigate('/profil')}>
-                {me.isGuest ? 'Name ändern' : 'Profil & Benachrichtigungen'}
-              </DropdownItem>
               <DropdownItem onSelect={() => window.location.assign('/kaba-source.tar.gz')}>
-                Quellcode (AGPL-3.0-only)
+                {trK("Quellcode (AGPL-3.0-only)")}
+              </DropdownItem>
+              <DropdownItem icon={<UserRound size={16} />} onSelect={() => navigate('/profil')}>
+                {me.isGuest ? trK("Name ändern") : trK("Profil & Benachrichtigungen")}
               </DropdownItem>
               {!me.isGuest && (
                 <DropdownItem icon={<Users size={16} />} onSelect={() => navigate('/teams')}>
@@ -215,7 +218,7 @@ export function BoardsPage() {
                 </DropdownItem>
               )}
               <DropdownItem icon={<LogOut size={16} />} onSelect={() => void signOut()}>
-                Abmelden
+                {trK("Abmelden")}
               </DropdownItem>
             </DropdownContent>
           </DropdownMenu>
@@ -251,7 +254,7 @@ export function BoardsPage() {
                     onClick={() => setCollapsed(true)}
                     className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10"
                   >
-                    <PanelLeftClose size={16} aria-hidden /> Navigation einklappen
+                    <PanelLeftClose size={16} aria-hidden /> {trK("Navigation einklappen")}
                   </button>
                 </div>
               </aside>
@@ -263,15 +266,15 @@ export function BoardsPage() {
                   onClick={() => setCollapsed(false)}
                   className="mb-2 hidden min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-[var(--ink-soft)] hover:bg-black/5 md:inline-flex dark:hover:bg-white/10"
                 >
-                  <PanelLeftOpen size={16} aria-hidden /> Navigation einblenden
+                  <PanelLeftOpen size={16} aria-hidden /> {trK("Navigation einblenden")}
                 </button>
               )}
               {loc.kind !== 'uebersicht' && (
                 <PlaceHeader loc={loc} nav={nav} area={area} folder={folder} name={placeName} canCreate={canCreate} onCreate={() => setCreate(true)} onGo={go} />
               )}
               {loc.kind === 'alle' && !me?.isGuest && navigationPrefs.showOverview && <DashboardHint onOpen={() => go({ kind: 'uebersicht' })} />}
-              {loc.kind === 'planung' && !me?.isGuest ? (<Suspense fallback={<p>Tagesplanung wird geladen …</p>}><PlanningView /></Suspense>) : loc.kind === 'uebersicht' && !me?.isGuest ? (
-                <Suspense fallback={<p className="p-2 text-sm text-[var(--ink-soft)]">Lade …</p>}>
+              {loc.kind === 'planung' && !me?.isGuest ? (<Suspense fallback={<p>{trK("Tagesplanung wird geladen …")}</p>}><PlanningView /></Suspense>) : loc.kind === 'uebersicht' && !me?.isGuest ? (
+                <Suspense fallback={<p className="p-2 text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>}>
                   <DashboardView selectedId={dashId} onSelect={(id) => setQuery({ ort: 'uebersicht', d: id })} />
                 </Suspense>
               ) : loc.kind === 'meine' ? (
@@ -280,8 +283,8 @@ export function BoardsPage() {
                 <CardSearch />
               ) : loc.kind === 'archiv' ? (
                 <>
-                  <div role="group" aria-label="Archivart" className="mb-4 flex gap-2">
-                    <Button variant={query.get('archiv') !== 'boards' ? 'primary' : 'subtle'} aria-pressed={query.get('archiv') !== 'boards'} onClick={() => setQuery({ archiv: null, q: null })}>Karten</Button>
+                  <div role="group" aria-label={trK("Archivart")} className="mb-4 flex gap-2">
+                    <Button variant={query.get('archiv') !== 'boards' ? 'primary' : 'subtle'} aria-pressed={query.get('archiv') !== 'boards'} onClick={() => setQuery({ archiv: null, q: null })}>{trK("Karten")}</Button>
                     <Button variant={query.get('archiv') === 'boards' ? 'primary' : 'subtle'} aria-pressed={query.get('archiv') === 'boards'} onClick={() => setQuery({ archiv: 'boards', q: null })}>Boards</Button>
                   </div>
                   {query.get('archiv') !== 'boards' ? <CardSearch archive /> : <PlaceContent loc={loc} boards={boards} loading={isLoading} nav={nav} area={area} folder={folder} onGo={go} isGuest={!!me?.isGuest} onCreate={() => setCreate(true)} />}
@@ -360,35 +363,35 @@ export function PlacesNav({
     );
   };
   return (
-    <nav aria-label="Boards-Navigation" className="flex flex-col gap-0.5">
+    <nav aria-label={trK("Boards-Navigation")} className="flex flex-col gap-0.5">
       {item(
         { kind: 'favoriten' },
-        'Favoriten',
+        trK("Favoriten"),
         <Star size={16} />,
         count((b) => !!b.favorite),
       )}
-      {item({ kind: 'zuletzt' }, 'Zuletzt geöffnet', <Clock size={16} />)}
-      {item({ kind: 'alle' }, 'Alle Boards', <LayoutGrid size={16} />, boards?.length)}
-      {item({ kind: 'suche' }, 'Karten suchen', <Search size={16} />)}
+      {item({ kind: 'zuletzt' }, trK("Zuletzt geöffnet"), <Clock size={16} />)}
+      {item({ kind: 'alle' }, trK("Alle Boards"), <LayoutGrid size={16} />, boards?.length)}
+      {item({ kind: 'suche' }, trK("Karten suchen"), <Search size={16} />)}
       <div className="mt-3 mb-1 border-t border-[var(--line)] px-2 pt-3">
-        <h2 className="text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">Persönlich</h2>
+        <h2 className="text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">{trK("Persönlich")}</h2>
       </div>
-      {item({ kind: 'meine' }, 'Meine Karten', <SquareCheckBig size={16} />)}
-      {!isGuest && prefs.showOverview && item({ kind: 'uebersicht' }, 'Übersicht', <LayoutDashboard size={16} />)}
-      {!isGuest && prefs.showPlanning && item({ kind: 'planung' }, 'Tagesplanung', <Clock size={16} />)}
+      {item({ kind: 'meine' }, trK("Meine Karten"), <SquareCheckBig size={16} />)}
+      {!isGuest && prefs.showOverview && item({ kind: 'uebersicht' }, trK("Übersicht"), <LayoutDashboard size={16} />)}
+      {!isGuest && prefs.showPlanning && item({ kind: 'planung' }, trK("Tagesplanung"), <Clock size={16} />)}
       {!isGuest && (
         <>
           <div className="mt-3 mb-1 flex items-center gap-1 border-t border-[var(--line)] px-2 pt-3">
-            <h2 className="flex-1 text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">Bereiche</h2>
+            <h2 className="flex-1 text-xs font-semibold tracking-wide text-[var(--ink-soft)] uppercase">{trK("Bereiche")}</h2>
             {!!nav?.teams.length && (
-              <IconButton label="Neuer Bereich" onClick={() => setNewArea(true)} className="size-9">
+              <IconButton label={trK("Neuer Bereich")} onClick={() => setNewArea(true)} className="size-9">
                 <Plus size={16} />
               </IconButton>
             )}
           </div>
           {nav?.areas.length === 0 && (
             <p className="px-2 pb-1 text-xs text-[var(--ink-soft)]">
-              {nav.teams.length ? 'Noch keine Bereiche. Bereiche ordnen Boards eines Teams, z. B. „Kundenprojekte“.' : 'Bereiche gibt es innerhalb von Teams.'}
+              {nav.teams.length ? trK("Noch keine Bereiche. Bereiche ordnen Boards eines Teams, z. B. „Kundenprojekte“.") : trK("Bereiche gibt es innerhalb von Teams.")}
             </p>
           )}
           <ul className="flex flex-col gap-0.5">
@@ -402,7 +405,7 @@ export function PlacesNav({
                       <button
                         type="button"
                         aria-expanded={!!expanded}
-                        aria-label={`Ordner von ${a.name} ${expanded ? 'einklappen' : 'ausklappen'}`}
+                        aria-label={trK("Ordner von {0} {1}", a.name, expanded ? trK("einklappen") : trK("ausklappen"))}
                         onClick={() => setOpen((o) => ({ ...o, [a.id]: !expanded }))}
                         className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-black/5 dark:hover:bg-white/10"
                       >
@@ -441,12 +444,12 @@ export function PlacesNav({
         <DropZone id="drop:none" teamId={null} target={{ areaId: null, folderId: null }}>
           {item(
             { kind: 'unsortiert' },
-            'Nicht einsortiert',
+            trK("Nicht einsortiert"),
             <Inbox size={16} />,
             count((b) => b.placement?.kind === 'none'),
           )}
         </DropZone>
-        {item({ kind: 'archiv' }, 'Archiv', <Archive size={16} />)}
+        {item({ kind: 'archiv' }, trK("Archiv"), <Archive size={16} />)}
       </div>
       <AreaFormDialog open={newArea} onClose={() => setNewArea(false)} onCreated={onAreaCreated} />
     </nav>
@@ -475,7 +478,7 @@ function PlaceHeader({
 }) {
   const [dialog, setDialog] = useState<null | 'edit' | 'members' | 'folder' | 'rename-folder'>(null);
   const removeArea = async () => {
-    if (!area || !window.confirm(`Bereich „${area.name}“ entfernen? Das geht nur, wenn er keine Ordner und keine Boards mehr enthält.`)) return;
+    if (!area || !window.confirm(trK("Bereich „{0}“ entfernen? Das geht nur, wenn er keine Ordner und keine Boards mehr enthält.", area.name))) return;
     try {
       await api.del(`/api/areas/${area.id}`);
       refreshStructure();
@@ -485,7 +488,7 @@ function PlaceHeader({
     }
   };
   const removeFolder = async () => {
-    if (!folder || !area || !window.confirm(`Ordner „${folder.name}“ entfernen? Das geht nur, wenn er keine Boards mehr enthält – auch keine archivierten.`))
+    if (!folder || !area || !window.confirm(trK("Ordner „{0}“ entfernen? Das geht nur, wenn er keine Boards mehr enthält – auch keine archivierten.", folder.name)))
       return;
     try {
       await api.del(`/api/folders/${folder.id}`);
@@ -498,7 +501,7 @@ function PlaceHeader({
   return (
     <div className="mb-3 flex flex-col gap-1">
       {loc.kind === 'ordner' && area && (
-        <nav aria-label="Pfad" className="text-sm text-[var(--ink-soft)]">
+        <nav aria-label={trK("Pfad")} className="text-sm text-[var(--ink-soft)]">
           <a
             href={`/?ort=bereich-${area.id}`}
             onClick={(e) => {
@@ -524,7 +527,7 @@ function PlaceHeader({
         {(loc.kind === 'bereich' || loc.kind === 'ordner') && area && (
           <DropdownMenu>
             <DropdownTrigger asChild>
-              <IconButton label={loc.kind === 'bereich' ? `Menü des Bereichs ${area.name}` : `Menü des Ordners ${folder?.name ?? ''}`}>
+              <IconButton label={loc.kind === 'bereich' ? trK("Menü des Bereichs {0}", area.name) : trK("Menü des Ordners {0}", folder?.name ?? '')}>
                 <MoreHorizontal size={18} />
               </IconButton>
             </DropdownTrigger>
@@ -532,29 +535,29 @@ function PlaceHeader({
               {loc.kind === 'bereich' && area.canManage && (
                 <>
                   <DropdownItem icon={<FolderPlus size={16} />} onSelect={() => setDialog('folder')}>
-                    Neuer Ordner
+                    {trK("Neuer Ordner")}
                   </DropdownItem>
                   <DropdownItem icon={<Pencil size={16} />} onSelect={() => setDialog('edit')}>
-                    Bereich bearbeiten
+                    {trK("Bereich bearbeiten")}
                   </DropdownItem>
                 </>
               )}
               {loc.kind === 'ordner' && area.canManage && (
                 <DropdownItem icon={<Pencil size={16} />} onSelect={() => setDialog('rename-folder')}>
-                  Ordner umbenennen
+                  {trK("Ordner umbenennen")}
                 </DropdownItem>
               )}
               <DropdownItem icon={<Users size={16} />} onSelect={() => setDialog('members')}>
-                Mitglieder des Bereichs
+                {trK("Mitglieder des Bereichs")}
               </DropdownItem>
               {loc.kind === 'bereich' && area.canManage && (
                 <DropdownItem danger icon={<Trash2 size={16} />} onSelect={() => void removeArea()}>
-                  Bereich entfernen
+                  {trK("Bereich entfernen")}
                 </DropdownItem>
               )}
               {loc.kind === 'ordner' && area.canManage && (
                 <DropdownItem danger icon={<Trash2 size={16} />} onSelect={() => void removeFolder()}>
-                  Ordner entfernen
+                  {trK("Ordner entfernen")}
                 </DropdownItem>
               )}
             </DropdownContent>
@@ -562,8 +565,8 @@ function PlaceHeader({
         )}
         {canCreate && (
           <Button variant="primary" onClick={onCreate}>
-            <Plus size={17} aria-hidden /> <span className="hidden sm:inline">Neues Board</span>
-            <span className="sm:hidden">Neu</span>
+            <Plus size={17} aria-hidden /> <span className="hidden sm:inline">{trK("Neues Board")}</span>
+            <span className="sm:hidden">{trK("Neu")}</span>
           </Button>
         )}
       </div>
@@ -651,7 +654,7 @@ function PlaceContent({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-0 flex-1 basis-56">
-          <span className="sr-only">Boards suchen</span>
+          <span className="sr-only">{trK("Boards suchen")}</span>
           <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--ink-soft)]" aria-hidden />
           <input
             type="search"
@@ -659,17 +662,17 @@ function PlaceContent({
             onChange={(e) => setQuery({ q: e.target.value || null }, { replace: true })}
             placeholder={
               scoped
-                ? `In „${loc.kind === 'ordner' ? folder?.name : loc.kind === 'bereich' ? area?.name : LABELS[loc.kind as (typeof SIMPLE)[number]]}“ suchen …`
-                : 'Boards suchen …'
+                ? trK("In „{0}“ suchen …", loc.kind === 'ordner' ? folder?.name : loc.kind === 'bereich' ? area?.name : LABELS[loc.kind as (typeof SIMPLE)[number]])
+                : trK("Boards suchen …")
             }
             className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] pr-2 pl-9 text-base sm:min-h-10 sm:text-sm"
           />
         </label>
-        <div role="group" aria-label="Darstellung" className="flex rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
+        <div role="group" aria-label={trK("Darstellung")} className="flex rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
           {(
             [
-              ['list', 'Liste', List],
-              ['tiles', 'Kacheln', LayoutGrid],
+              ['list', trK("Liste"), List],
+              ['tiles', trK("Kacheln"), LayoutGrid],
             ] as const
           ).map(([k, label, Icon]) => (
             <button
@@ -688,14 +691,14 @@ function PlaceContent({
         </div>
         {loc.kind !== 'zuletzt' && (
           <label className="text-sm">
-            <span className="sr-only">Sortierung</span>
+            <span className="sr-only">{trK("Sortierung")}</span>
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortBy)}
               className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 sm:min-h-10"
             >
-              <option value="name">Nach Name</option>
-              <option value="changed">Zuletzt geändert</option>
+              <option value="name">{trK("Nach Name")}</option>
+              <option value="changed">{trK("Zuletzt geändert")}</option>
             </select>
           </label>
         )}
@@ -703,16 +706,16 @@ function PlaceContent({
       {term && scoped && (
         <label className="flex min-h-10 items-center gap-2 self-start text-sm">
           <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={everywhere} onChange={(e) => setEverywhere(e.target.checked)} />
-          Alle Boards durchsuchen
+          {trK("Alle Boards durchsuchen")}
         </label>
       )}
 
       {loc.kind === 'archiv' && (
-        <p className="text-sm text-[var(--ink-soft)]">Archivierte Boards behalten Ablage, Freigaben und Favoriten. Besitzer können sie wiederherstellen.</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Archivierte Boards behalten Ablage, Freigaben und Favoriten. Besitzer können sie wiederherstellen.")}</p>
       )}
 
       {foldersHere.length > 0 && (
-        <ul aria-label="Ordner" className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
+        <ul aria-label={trK("Ordner")} className="flex flex-col divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
           {foldersHere.map((f) => (
             <li key={f.id}>
               <a
@@ -725,7 +728,7 @@ function PlaceContent({
               >
                 <Folder size={17} className="shrink-0 text-[var(--ink-soft)]" aria-hidden />
                 <span className="min-w-0 flex-1 font-medium break-words">{f.name}</span>
-                <span className="text-xs text-[var(--ink-soft)]">{f.boardCount === 1 ? '1 Board' : `${f.boardCount} Boards`}</span>
+                <span className="text-xs text-[var(--ink-soft)]">{f.boardCount === 1 ? '1 Board' : trK("{0} Boards", f.boardCount)}</span>
                 <ChevronRight size={16} className="text-[var(--ink-soft)]" aria-hidden />
               </a>
             </li>
@@ -733,13 +736,13 @@ function PlaceContent({
         </ul>
       )}
 
-      {isLoading && <p className="text-sm text-[var(--ink-soft)]">Lade …</p>}
+      {isLoading && <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>}
       {!isLoading && list.length === 0 && foldersHere.length === 0 && (
         <EmptyPlace loc={loc} term={term} isGuest={isGuest} total={boards?.length ?? 0} onCreate={onCreate} />
       )}
       {list.length > 0 && (
         <ul
-          aria-label={term ? 'Treffer' : 'Boards'}
+          aria-label={term ? trK("Treffer") : 'Boards'}
           className={cx(
             mode === 'tiles'
               ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'
@@ -759,7 +762,7 @@ function PlaceContent({
         </ul>
       )}
       {loc.kind !== 'archiv' && (loc.kind === 'bereich' || loc.kind === 'ordner') && list.length > 0 && !term && (
-        <p className="text-xs text-[var(--ink-soft)]">{list.length === 1 ? '1 für dich sichtbares Board' : `${list.length} für dich sichtbare Boards`}</p>
+        <p className="text-xs text-[var(--ink-soft)]">{list.length === 1 ? trK("1 für dich sichtbares Board") : trK("{0} für dich sichtbare Boards", list.length)}</p>
       )}
       <MoveBoardDialog board={movingBoard} onClose={() => setMoving(null)} />
     </div>
@@ -767,19 +770,19 @@ function PlaceContent({
 }
 
 function EmptyPlace({ loc, term, isGuest, total, onCreate }: { loc: Loc; term: string; isGuest: boolean; total: number; onCreate: () => void }) {
-  let text = 'Hier sind keine für dich sichtbaren Boards.';
-  if (term) text = 'Keine Treffer.';
-  else if (isGuest && total === 0) text = 'Du bist als Gast angemeldet und hast gerade keinen Zugang zu einem Board. Öffne den Gastlink, den du bekommen hast.';
-  else if (loc.kind === 'favoriten') text = 'Noch keine Favoriten. Mit dem Stern an einem Board merkst du es dir hier – auf allen deinen Geräten.';
-  else if (loc.kind === 'zuletzt') text = 'Auf diesem Gerät hast du noch kein Board geöffnet.';
-  else if (loc.kind === 'archiv') text = 'Keine archivierten Boards.';
-  else if (loc.kind === 'alle' && total === 0) text = 'Noch kein Board. Leg dein erstes an – es startet mit vier Spalten.';
+  let text = trK("Hier sind keine für dich sichtbaren Boards.");
+  if (term) text = trK("Keine Treffer.");
+  else if (isGuest && total === 0) text = trK("Du bist als Gast angemeldet und hast gerade keinen Zugang zu einem Board. Öffne den Gastlink, den du bekommen hast.");
+  else if (loc.kind === 'favoriten') text = trK("Noch keine Favoriten. Mit dem Stern an einem Board merkst du es dir hier – auf allen deinen Geräten.");
+  else if (loc.kind === 'zuletzt') text = trK("Auf diesem Gerät hast du noch kein Board geöffnet.");
+  else if (loc.kind === 'archiv') text = trK("Keine archivierten Boards.");
+  else if (loc.kind === 'alle' && total === 0) text = trK("Noch kein Board. Leg dein erstes an – es startet mit vier Spalten.");
   return (
     <div className="rounded-2xl border-2 border-dashed border-[var(--line)] p-8 text-center">
       <p className="text-sm text-[var(--ink-soft)]">{text}</p>
       {!term && !isGuest && loc.kind === 'alle' && total === 0 && (
         <Button variant="primary" onClick={onCreate} className="mt-3">
-          <Plus size={17} aria-hidden /> Board anlegen
+          <Plus size={17} aria-hidden /> {trK("Board anlegen")}
         </Button>
       )}
     </div>
@@ -807,20 +810,20 @@ function BoardItem({
     owner && !archived
       ? { ...drag.listeners, ...drag.attributes, tabIndex: undefined, role: undefined, 'aria-roledescription': undefined, 'aria-describedby': undefined }
       : {};
-  const path = b.placement?.kind === 'hidden' ? 'Freigegebenes Board' : placementPath(b.placement);
+  const path = b.placement?.kind === 'hidden' ? trK("Freigegebenes Board") : placementPath(b.placement);
   // Teamname nur für Teammitglieder (kommt vom Server), hilft bei mehreren Teams
-  const meta = [showPath && b.teamName ? b.teamName : null, showPath ? path : null, `Zuletzt geändert ${new Date(b.updatedAt).toLocaleDateString('de-DE')}`].filter(Boolean).join(' · ');
+  const meta = [showPath && b.teamName ? b.teamName : null, showPath ? path : null, trK("Zuletzt geändert {0}", new Date(b.updatedAt).toLocaleDateString(uiRegion()))].filter(Boolean).join(' · ');
   const archive = async () => {
     if (
       !window.confirm(
-        `„${b.title}“ archivieren? Es verschwindet aus den normalen Listen und bleibt unter „Archiv“ mit Ablage, Freigaben und Favoriten erhalten.`,
+        trK("„{0}“ archivieren? Es verschwindet aus den normalen Listen und bleibt unter „Archiv“ mit Ablage, Freigaben und Favoriten erhalten.", b.title),
       )
     )
       return;
     try {
       await api.del(`/api/boards/${b.id}`);
       refreshStructure();
-      toast.info(`„${b.title}“ ist archiviert.`, { label: 'Rückgängig', run: () => void restore() });
+      toast.info(trK("„{0}“ ist archiviert.", b.title), { label: trK("Rückgängig"), run: () => void restore() });
     } catch (err) {
       toast.error((err as Error).message);
     }
@@ -830,7 +833,7 @@ function BoardItem({
       await api.post(`/api/boards/${b.id}/restore`);
       refreshStructure();
       void queryClient.invalidateQueries({ queryKey: ['boards-archived'] });
-      toast.info(`„${b.title}“ ist wiederhergestellt.`);
+      toast.info(trK("„{0}“ ist wiederhergestellt.", b.title));
     } catch (err) {
       toast.error((err as Error).message);
     }
@@ -838,7 +841,7 @@ function BoardItem({
   const menu = (
     <DropdownMenu>
       <DropdownTrigger asChild>
-        <IconButton label={`Aktionen für „${b.title}“`}>
+        <IconButton label={trK("Aktionen für „{0}“", b.title)}>
           <MoreHorizontal size={18} />
         </IconButton>
       </DropdownTrigger>
@@ -846,24 +849,24 @@ function BoardItem({
         {archived ? (
           owner && (
             <DropdownItem icon={<RotateCcw size={16} />} onSelect={() => void restore()}>
-              Wiederherstellen
+              {trK("Wiederherstellen")}
             </DropdownItem>
           )
         ) : (
           <>
             {owner && (
               <DropdownItem icon={<FolderInput size={16} />} onSelect={onMove}>
-                Verschieben nach …
+                {trK("Verschieben nach …")}
               </DropdownItem>
             )}
             {owner && (
               <DropdownItem icon={<Archive size={16} />} onSelect={() => void archive()}>
-                Archivieren
+                {trK("Archivieren")}
               </DropdownItem>
             )}
           </>
         )}
-        {!owner && <div className="px-2.5 py-2 text-xs text-[var(--ink-soft)]">Ablage und Archiv ändern die Besitzer.</div>}
+        {!owner && <div className="px-2.5 py-2 text-xs text-[var(--ink-soft)]">{trK("Ablage und Archiv ändern die Besitzer.")}</div>}
       </DropdownContent>
     </DropdownMenu>
   );
@@ -890,7 +893,7 @@ function BoardItem({
             {brandMark}
             {b.title}
           </span>
-          <span className="text-xs text-[var(--ink-soft)]">{archived ? `Archiviert · ${path}` : meta}</span>
+          <span className="text-xs text-[var(--ink-soft)]">{archived ? trK("Archiviert · {0}", path) : meta}</span>
         </a>
         {!archived && <FavoriteButton board={b} onToggle={onFavorite} />}
         {menu}
@@ -910,7 +913,7 @@ function BoardItem({
           {brandMark}
           {b.title}
         </span>
-        <span className="text-xs text-[var(--ink-soft)]">{archived ? `Archiviert · ${path}` : meta}</span>
+        <span className="text-xs text-[var(--ink-soft)]">{archived ? trK("Archiviert · {0}", path) : meta}</span>
       </a>
       <div className="absolute top-2 right-2 flex">
         {!archived && <FavoriteButton board={b} onToggle={onFavorite} />}
@@ -932,7 +935,7 @@ function DashboardHint({ onOpen }: { onOpen: () => void }) {
     <div className="mb-3 flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 text-sm">
       <LayoutDashboard size={18} className="mt-0.5 shrink-0 text-accent-fg" aria-hidden />
       <p className="min-w-0 flex-1">
-        <span className="font-semibold">Neu: deine Übersicht.</span> Fristen, nächste Aufgaben, Blockaden und Favoriten auf einen Blick – über alle deine Boards.{' '}
+        <span className="font-semibold">{trK("Neu: deine Übersicht.")}</span> {trK("Fristen, nächste Aufgaben, Blockaden und Favoriten auf einen Blick – über alle deine Boards.")}{' '}
         <button
           type="button"
           className="font-medium text-accent-fg underline"
@@ -941,10 +944,10 @@ function DashboardHint({ onOpen }: { onOpen: () => void }) {
             onOpen();
           }}
         >
-          Übersicht öffnen
+          {trK("Übersicht öffnen")}
         </button>
       </p>
-      <IconButton label="Hinweis ausblenden" onClick={close}>
+      <IconButton label={trK("Hinweis ausblenden")} onClick={close}>
         <X size={16} />
       </IconButton>
     </div>

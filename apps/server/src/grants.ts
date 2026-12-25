@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /**
  * Freigaben mit Herkunft (Bericht „Teams, Gruppen, Berechtigungen“, B01–B03).
  *
@@ -145,16 +146,16 @@ async function releaseAssignments(tx: Tx, boardId: string, lost: string[], actor
     boardId,
     cardId: n === 1 ? rows[0]!.cardId : null,
     actorId,
-    text: `Neu zu vergeben: ${n === 1 ? '1 offene Karte hat' : `${n} offene Karten haben`} keine zuständige Person mehr, weil ein Zugang entzogen wurde.`,
+    text: trK("Neu zu vergeben: {0} keine zuständige Person mehr, weil ein Zugang entzogen wurde.", n === 1 ? trK("1 offene Karte hat") : trK("{0} offene Karten haben", n)),
   });
 }
 
 /** Freigabe für eine Gruppe setzen (höchstens Bearbeiter; Gruppe muss zum Team des Boards gehören) */
 export async function grantGroup(tx: Tx, boardId: string, groupId: string, role: Role, actorId: string | null): Promise<Role | null> {
-  if (roleAtLeast(role, 'owner')) throw new HTTPException(400, { message: 'Gruppen erhalten höchstens „Bearbeiter“. Besitzer sind immer einzelne Personen.' });
+  if (roleAtLeast(role, 'owner')) throw new HTTPException(400, { message: trK("Gruppen erhalten höchstens „Bearbeiter“. Besitzer sind immer einzelne Personen.") });
   const [b] = await tx.select({ teamId: schema.board.teamId }).from(schema.board).where(eq(schema.board.id, boardId));
   const [g] = await tx.select({ teamId: schema.teamGroup.teamId }).from(schema.teamGroup).where(eq(schema.teamGroup.id, groupId));
-  if (!b?.teamId || !g || g.teamId !== b.teamId) throw new HTTPException(404, { message: 'Diese Gruppe gehört nicht zum Team des Boards.' });
+  if (!b?.teamId || !g || g.teamId !== b.teamId) throw new HTTPException(404, { message: trK("Diese Gruppe gehört nicht zum Team des Boards.") });
   const [before] = await tx
     .select({ role: schema.boardGrant.role })
     .from(schema.boardGrant)
@@ -173,7 +174,7 @@ export async function revokeGroup(tx: Tx, boardId: string, groupId: string, acto
     .delete(schema.boardGrant)
     .where(and(eq(schema.boardGrant.boardId, boardId), eq(schema.boardGrant.groupId, groupId), eq(schema.boardGrant.source, 'group')))
     .returning({ role: schema.boardGrant.role });
-  if (!rows.length) throw new HTTPException(404, { message: 'Diese Gruppe hat keine Freigabe auf dem Board.' });
+  if (!rows.length) throw new HTTPException(404, { message: trK("Diese Gruppe hat keine Freigabe auf dem Board.") });
   const members = await tx.select({ id: schema.groupMember.userId }).from(schema.groupMember).where(eq(schema.groupMember.groupId, groupId));
   return cleanupLostAccess(tx, boardId, members.map((m) => m.id), actorId);
 }
@@ -279,8 +280,8 @@ export async function teamRole(q: Q, teamId: string, userId: string): Promise<Te
 /** 404 für Nichtmitglieder (Teams sind nicht erratbar), 403 bei zu geringer Rolle */
 export async function assertTeam(teamId: string, userId: string, min: TeamRole, q: Q = db): Promise<TeamRole> {
   const role = await teamRole(q, teamId, userId);
-  if (!role) throw new HTTPException(404, { message: 'Team nicht gefunden' });
-  if (!teamRoleAtLeast(role, min)) throw new HTTPException(403, { message: 'Dafür fehlen dir die Rechte im Team' });
+  if (!role) throw new HTTPException(404, { message: trK("Team nicht gefunden") });
+  if (!teamRoleAtLeast(role, min)) throw new HTTPException(403, { message: trK("Dafür fehlen dir die Rechte im Team") });
   return role;
 }
 

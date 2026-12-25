@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Erscheinungsbild (Branding): Modell, Vererbung und Farbableitung.
  * Vorrang: KaBa-Standard → Installation → Team → Board (B01). Jede Ebene übernimmt die vorherige,
@@ -37,9 +38,9 @@ export type BrandOrigin = 'default' | BrandScope;
 
 export const BRAND_ORIGIN_TEXT: Record<BrandOrigin, string> = {
   default: 'KaBa-Standard',
-  instance: 'Von der Installation übernommen',
-  team: 'Vom Team übernommen',
-  board: 'Für dieses Board festgelegt',
+  instance: trK("Von der Installation übernommen"),
+  team: trK("Vom Team übernommen"),
+  board: trK("Für dieses Board festgelegt"),
 };
 
 /** Ausgeliefertes Logo-Set (URLs, im autorisierten Kontext) */
@@ -155,13 +156,13 @@ export function brandingAssetIds(v: BrandingValues): string[] {
 export const BRAND_PALETTE: { name: string; hex: string }[] = [
   { name: 'KaBa-Blau', hex: '#3b5bdb' },
   { name: 'Petrol', hex: '#0b7285' },
-  { name: 'Grün', hex: '#2b8a3e' },
-  { name: 'Violett', hex: '#7048e8' },
+  { name: trK("Grün"), hex: '#2b8a3e' },
+  { name: trK("Violett"), hex: '#7048e8' },
   { name: 'Magenta', hex: '#c2255c' },
-  { name: 'Rot', hex: '#e03131' },
+  { name: trK("Rot"), hex: '#e03131' },
   { name: 'Orange', hex: '#e8590c' },
-  { name: 'Gelb', hex: '#fcc419' },
-  { name: 'Graphit', hex: '#343a40' },
+  { name: trK("Gelb"), hex: '#fcc419' },
+  { name: trK("Graphit"), hex: '#343a40' },
 ];
 
 export const DEFAULT_ACCENT = '#3b5bdb';

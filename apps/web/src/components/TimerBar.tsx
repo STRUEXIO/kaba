@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Pause, Timer } from 'lucide-react';
@@ -24,19 +25,19 @@ export function TimerBar() {
         <button
           className="min-w-0 truncate text-left"
           onClick={() => navigate(`/b/${running.boardId}?card=${running.cardId}`)}
-          title="Karte öffnen"
+          title={trK("Karte öffnen")}
         >
           <span className="font-semibold tabular-nums">{formatMinutes(min)}</span> · {running.cardTitle}
         </button>
         <button
-          aria-label="Timer stoppen"
+          aria-label={trK("Timer stoppen")}
           onClick={async () => {
             await stopTimer(qc);
             void qc.invalidateQueries({ queryKey: ['time', running.cardId] });
           }}
           className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-white/20 px-3 font-medium hover:bg-white/30"
         >
-          <Pause size={14} /> Stopp
+          <Pause size={14} /> {trK("Stopp")}
         </button>
       </div>
     </div>

@@ -37,9 +37,13 @@ apps/mobile/src/core/api.ts
 apps/mobile/src/core/auth.ts
 apps/mobile/src/core/connections.ts
 apps/mobile/src/core/core.test.ts
+apps/mobile/src/core/language.test.ts
 apps/mobile/src/core/memory.ts
 apps/mobile/src/core/probe.ts
 apps/mobile/src/core/types.ts
+apps/mobile/src/english.ts
+apps/mobile/src/language.ts
+apps/mobile/src/locale.ts
 apps/mobile/src/platform/device.ts
 apps/mobile/src/platform/storage.ts
 apps/mobile/src/state/connections.tsx
@@ -193,6 +197,7 @@ apps/server/src/dashboard.ts
 apps/server/src/db/index.ts
 apps/server/src/db/schema.ts
 apps/server/src/deliver.ts
+apps/server/src/english.ts
 apps/server/src/events.ts
 apps/server/src/formSessions.ts
 apps/server/src/forms.ts
@@ -202,6 +207,8 @@ apps/server/src/ical.ts
 apps/server/src/identity.ts
 apps/server/src/import.ts
 apps/server/src/index.ts
+apps/server/src/language.ts
+apps/server/src/locale.ts
 apps/server/src/mail.ts
 apps/server/src/metrics.ts
 apps/server/src/mobile.ts
@@ -294,6 +301,7 @@ apps/server/test/dateikarten105.test.ts
 apps/server/test/deliver.test.ts
 apps/server/test/dependencies.test.ts
 apps/server/test/digest.test.ts
+apps/server/test/english-forms.test.ts
 apps/server/test/env.ts
 apps/server/test/export.test.ts
 apps/server/test/favorites.test.ts
@@ -322,6 +330,7 @@ apps/server/test/kennzahl086.test.ts
 apps/server/test/kompakt.test.ts
 apps/server/test/kontext089.test.ts
 apps/server/test/labels-parallel.test.ts
+apps/server/test/language.test.ts
 apps/server/test/library-versions.test.ts
 apps/server/test/library.test.ts
 apps/server/test/media.test.ts
@@ -380,6 +389,7 @@ apps/web/public/icon-192.png
 apps/web/public/icon-512.png
 apps/web/public/icon-maskable-512.png
 apps/web/public/icon.svg
+apps/web/public/manifest.en.webmanifest
 apps/web/public/manifest.webmanifest
 apps/web/public/theme-init.js
 apps/web/src/App.tsx
@@ -396,6 +406,7 @@ apps/web/src/components/ImportTrello.tsx
 apps/web/src/components/Inbox.tsx
 apps/web/src/components/Integrations.tsx
 apps/web/src/components/InvitePage.tsx
+apps/web/src/components/LanguagePicker.tsx
 apps/web/src/components/LoginPage.tsx
 apps/web/src/components/MyCardsPage.tsx
 apps/web/src/components/NavigationSection.tsx
@@ -546,6 +557,7 @@ apps/web/src/components/ui/symbols/x.tsx
 apps/web/src/components/ui/symbols/y.tsx
 apps/web/src/components/ui/symbols/z.tsx
 apps/web/src/components/ui/ui.tsx
+apps/web/src/english.ts
 apps/web/src/index.css
 apps/web/src/lib/api.ts
 apps/web/src/lib/auth.ts
@@ -600,6 +612,7 @@ apps/web/src/lib/theme.ts
 apps/web/src/lib/toast.ts
 apps/web/src/lib/useKeyboardOpen.ts
 apps/web/src/lib/useMedia.ts
+apps/web/src/locale.ts
 apps/web/src/main.tsx
 apps/web/sw-template.js
 apps/web/tsconfig.json
@@ -625,7 +638,11 @@ docs/guide/settings.de.md
 docs/guide/settings.md
 docs/images/board.png
 docs/images/card.png
+docs/images/en/board.png
+docs/images/en/card.png
+docs/images/en/timeline.png
 docs/images/timeline.png
+docs/languages.md
 docs/licenses/README.md
 docs/licenses/debian-amd64.tsv
 docs/licenses/debian-copyright.sha256
@@ -663,6 +680,7 @@ packages/shared/src/dashboard.test.ts
 packages/shared/src/dashboard.ts
 packages/shared/src/dates.test.ts
 packages/shared/src/dates.ts
+packages/shared/src/english.ts
 packages/shared/src/exports.ts
 packages/shared/src/fields.test.ts
 packages/shared/src/fields.ts
@@ -691,6 +709,7 @@ packages/shared/src/lanes.test.ts
 packages/shared/src/lanes.ts
 packages/shared/src/library.ts
 packages/shared/src/librarySchemas.ts
+packages/shared/src/locale.ts
 packages/shared/src/mobile.test.ts
 packages/shared/src/mobile.ts
 packages/shared/src/native.ts
@@ -733,6 +752,7 @@ packages/shared/tsconfig.json
 packages/shared/vitest.config.ts
 pnpm-lock.yaml
 pnpm-workspace.yaml
+tools/check-locales.mjs
 tools/generate-symbols.mjs
 tools/init-env.sh
 tools/runtime.mjs

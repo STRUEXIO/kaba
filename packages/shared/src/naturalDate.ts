@@ -144,7 +144,7 @@ export function parseNaturalDay(input: string, today: string, isHoliday: (day: s
  */
 const MARKER = /^(bis|am|zum|by|due|on|until|fällig|faellig)$/i;
 const BARE = /^(heute|morgen|übermorgen|uebermorgen|today|tomorrow|\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})?|\d{4}-\d{2}-\d{2})$/i;
-const TIME = /[\s,]+(?:um\s+)?(?:(\d{1,2})[:.](\d{2})(?:\s*uhr)?|(\d{1,2})\s*uhr)$/i;
+const TIME = /[\s,]+(?:(?:um|at)\s+)?(?:(\d{1,2})[:.](\d{2})(?:\s*uhr)?|(\d{1,2})\s*uhr)$/i;
 
 export interface DueSuffix {
   title: string;

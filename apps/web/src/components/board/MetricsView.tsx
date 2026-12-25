@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Ban, Info } from 'lucide-react';
@@ -7,13 +8,13 @@ import { toast } from '../../lib/toast';
 import { Button, cx } from '../ui/ui';
 
 const RANGES = [
-  [30, '30 Tage'],
-  [90, '90 Tage'],
-  [180, '180 Tage'],
-  [365, '1 Jahr'],
+  [30, trK("30 Tage")],
+  [90, trK("90 Tage")],
+  [180, trK("180 Tage")],
+  [365, trK("1 Jahr")],
 ] as const;
 
-const fmtDays = (d: number | null) => (d === null ? '–' : `${d.toLocaleString('de-DE', { maximumFractionDigits: 1 })} ${d === 1 ? 'Tag' : 'Tage'}`);
+const fmtDays = (d: number | null) => (d === null ? '–' : `${d.toLocaleString(uiRegion(), { maximumFractionDigits: 1 })} ${d === 1 ? trK("Tag") : trK("Tage")}`);
 
 /** Flow-Kennzahlen eines Boards: Durchlaufzeit, Durchsatz, Alter offener Karten, Blockaden */
 export function MetricsView({ snapshot, onOpenCard, canEdit = false }: { snapshot: BoardSnapshot; onOpenCard: (id: string) => void; canEdit?: boolean }) {
@@ -30,8 +31,8 @@ export function MetricsView({ snapshot, onOpenCard, canEdit = false }: { snapsho
   return (
     <div className="mx-auto flex h-full max-w-5xl flex-col gap-5 overflow-y-auto px-4 py-4 pb-28">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="flex-1 text-lg font-semibold">Kennzahlen</h2>
-        <div role="group" aria-label="Zeitraum" className="flex rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
+        <h2 className="flex-1 text-lg font-semibold">{trK("Kennzahlen")}</h2>
+        <div role="group" aria-label={trK("Zeitraum")} className="flex rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
           {RANGES.map(([d, label]) => (
             <button
               key={d}
@@ -45,33 +46,33 @@ export function MetricsView({ snapshot, onOpenCard, canEdit = false }: { snapsho
         </div>
       </div>
 
-      {isLoading && <p className="text-sm text-[var(--ink-soft)]">Berechne …</p>}
-      {error && <p className="text-sm text-rose-600">Kennzahlen konnten nicht geladen werden.</p>}
+      {isLoading && <p className="text-sm text-[var(--ink-soft)]">{trK("Berechne …")}</p>}
+      {error && <p className="text-sm text-rose-600">{trK("Kennzahlen konnten nicht geladen werden.")}</p>}
       {m && (
         <>
           {/* ---------- KPI-Zeile ---------- */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Tile
-              label="Durchlaufzeit (Median)"
+              label={trK("Durchlaufzeit (Median)")}
               value={fmtDays(m.cycleTime.median)}
               note={
                 m.cycleTime.count
-                  ? `85 % in höchstens ${fmtDays(m.cycleTime.p85)} · ${m.cycleTime.count} ${m.cycleTime.count === 1 ? 'Karte' : 'Karten'}${m.cycleTime.unknown ? ` · ${m.cycleTime.unknown} nicht berechenbar` : ''}`
+                  ? trK("85 % in höchstens {0} · {1} {2}{3}", fmtDays(m.cycleTime.p85), m.cycleTime.count, m.cycleTime.count === 1 ? trK("Karte") : trK("Karten"), m.cycleTime.unknown ? (" " + trK("· {0} nicht berechenbar", m.cycleTime.unknown)) : '')
                   : m.cycleTime.unknown
-                    ? `${m.cycleTime.unknown} erledigt, Arbeitsbeginn nicht belegt`
-                    : 'Noch keine erledigten Karten'
+                    ? trK("{0} erledigt, Arbeitsbeginn nicht belegt", m.cycleTime.unknown)
+                    : trK("Noch keine erledigten Karten")
               }
             />
             <Tile
-              label="Durchsatz"
-              value={knownWeeks.length ? `${(m.completed / knownWeeks.length).toLocaleString('de-DE', { maximumFractionDigits: 1 })} / Woche` : '–'}
-              note={`${m.completed} erledigt in ${knownWeeks.length} ${knownWeeks.length === 1 ? 'Woche' : 'Wochen'}${m.reopened ? ` · ${m.reopened} wieder geöffnet` : ''}`}
+              label={trK("Durchsatz")}
+              value={knownWeeks.length ? `${(m.completed / knownWeeks.length).toLocaleString(uiRegion(), { maximumFractionDigits: 1 })} / Woche` : '–'}
+              note={trK("{0} erledigt in {1} {2}{3}", m.completed, knownWeeks.length, knownWeeks.length === 1 ? trK("Woche") : trK("Wochen"), m.reopened ? (" " + trK("· {0} wieder geöffnet", m.reopened)) : '')}
             />
-            <Tile label="In Arbeit" value={String(m.openStarted)} note={`${m.openNotStarted} noch nicht begonnen`} />
+            <Tile label={trK("In Arbeit")} value={String(m.openStarted)} note={trK("{0} noch nicht begonnen", m.openNotStarted)} />
             <Tile
-              label="Blockiert"
+              label={trK("Blockiert")}
               value={String(m.blocked.current.length)}
-              note={`${fmtDays(m.blocked.totalDays)} Blockadezeit im Zeitraum`}
+              note={trK("{0} Blockadezeit im Zeitraum", fmtDays(m.blocked.totalDays))}
               warn={m.blocked.current.length > 0}
             />
           </div>
@@ -81,12 +82,12 @@ export function MetricsView({ snapshot, onOpenCard, canEdit = false }: { snapsho
           )}
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Panel title="Erledigt je Woche" hint={`Kalenderwochen ab Montag (${m.timeZone}); angeschnittene Wochen sind markiert`}>
+            <Panel title={trK("Erledigt je Woche")} hint={trK("Kalenderwochen ab Montag ({0}); angeschnittene Wochen sind markiert", m.timeZone)}>
               <ThroughputChart data={m.throughput} />
             </Panel>
-            <Panel title="Ø Verweildauer je Spalte" hint="Erledigte Karten im Zeitraum, bis zur Erledigung">
+            <Panel title={trK("Ø Verweildauer je Spalte")} hint={trK("Erledigte Karten im Zeitraum, bis zur Erledigung")}>
               {m.timeInColumn.length ? (
-                <HBars rows={m.timeInColumn.map((t) => ({ key: t.columnId, label: t.title, value: t.avgDays, text: fmtDays(t.avgDays), sub: `${t.cards} Karten` }))} />
+                <HBars rows={m.timeInColumn.map((t) => ({ key: t.columnId, label: t.title, value: t.avgDays, text: fmtDays(t.avgDays), sub: trK("{0} Karten", t.cards) }))} />
               ) : (
                 <Empty />
               )}
@@ -94,14 +95,14 @@ export function MetricsView({ snapshot, onOpenCard, canEdit = false }: { snapsho
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Panel title="Älteste offene Karten" hint="Alter seit Arbeitsbeginn">
+            <Panel title={trK("Älteste offene Karten")} hint={trK("Alter seit Arbeitsbeginn")}>
               {m.oldestOpen.length ? (
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs text-[var(--ink-soft)]">
                     <tr>
-                      <th className="py-1 font-medium">Karte</th>
-                      <th className="py-1 font-medium">Spalte</th>
-                      <th className="py-1 text-right font-medium">Alter</th>
+                      <th className="py-1 font-medium">{trK("Karte")}</th>
+                      <th className="py-1 font-medium">{trK("Spalte")}</th>
+                      <th className="py-1 text-right font-medium">{trK("Alter")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--line)]">
@@ -109,7 +110,7 @@ export function MetricsView({ snapshot, onOpenCard, canEdit = false }: { snapsho
                       <tr key={c.cardId}>
                         <td className="py-1.5 pr-2">
                           <button className="min-h-8 text-left hover:underline" onClick={() => onOpenCard(c.cardId)}>
-                            {c.blocked && <Ban size={13} className="mr-1 inline text-rose-600" aria-label="blockiert" />}
+                            {c.blocked && <Ban size={13} className="mr-1 inline text-rose-600" aria-label={trK("blockiert")} />}
                             {c.title}
                           </button>
                         </td>
@@ -120,11 +121,11 @@ export function MetricsView({ snapshot, onOpenCard, canEdit = false }: { snapsho
                   </tbody>
                 </table>
               ) : (
-                <Empty text="Keine begonnenen offenen Karten." />
+                <Empty text={trK("Keine begonnenen offenen Karten.")} />
               )}
             </Panel>
 
-            <Panel title="Belegung je Spalte" hint="Offene Karten jetzt, mit WIP-Limit">
+            <Panel title={trK("Belegung je Spalte")} hint={trK("Offene Karten jetzt, mit WIP-Limit")}>
               <ul className="flex flex-col gap-2.5">
                 {m.wip.map((w) => {
                   const max = Math.max(w.limit ?? 0, ...m.wip.map((x) => x.count), 1);
@@ -139,7 +140,7 @@ export function MetricsView({ snapshot, onOpenCard, canEdit = false }: { snapsho
                         </span>
                         {over && (
                           <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 text-xs font-medium text-white">
-                            <AlertTriangle size={12} aria-hidden /> über Limit
+                            <AlertTriangle size={12} aria-hidden /> {trK("über Limit")}
                           </span>
                         )}
                       </div>
@@ -160,7 +161,7 @@ export function MetricsView({ snapshot, onOpenCard, canEdit = false }: { snapsho
           </div>
 
           {m.blocked.current.length > 0 && (
-            <Panel title="Gerade blockiert">
+            <Panel title={trK("Gerade blockiert")}>
               <ul className="flex flex-col divide-y divide-[var(--line)] text-sm">
                 {m.blocked.current.map((b) => (
                   <li key={b.cardId} className="flex items-center gap-2 py-1.5">
@@ -169,7 +170,7 @@ export function MetricsView({ snapshot, onOpenCard, canEdit = false }: { snapsho
                       {b.title}
                       {b.reason && <span className="text-[var(--ink-soft)]"> – {b.reason}</span>}
                     </button>
-                    <span className="tabular-nums text-[var(--ink-soft)]">seit {fmtDays(b.sinceDays)}</span>
+                    <span className="tabular-nums text-[var(--ink-soft)]">{trK("seit")} {fmtDays(b.sinceDays)}</span>
                   </li>
                 ))}
               </ul>
@@ -181,10 +182,7 @@ export function MetricsView({ snapshot, onOpenCard, canEdit = false }: { snapsho
           <p className="flex gap-2 text-xs text-[var(--ink-soft)]">
             <Info size={14} className="mt-0.5 shrink-0" />
             <span>
-              Erledigt heißt überall in KaBa: der Erledigt-Haken ist gesetzt. Durchlaufzeit: vom ersten Eintritt in eine Spalte „in Arbeit“ bis
-              zum Haken – ohne belegten Arbeitsbeginn „nicht berechenbar“, nie 0. 85 % aller Karten waren in höchstens dieser Zeit fertig. Wieder
-              geöffnete Karten zählen nicht im Durchsatz. Wochen vor Anlage des Boards sind unbekannt. Blockadezeit zählt die Zeiträume, in denen
-              Karten als blockiert markiert waren.
+              {trK("Erledigt heißt überall in KaBa: der Erledigt-Haken ist gesetzt. Durchlaufzeit: vom ersten Eintritt in eine Spalte „in Arbeit“ bis zum Haken – ohne belegten Arbeitsbeginn „nicht berechenbar“, nie 0. 85 % aller Karten waren in höchstens dieser Zeit fertig. Wieder geöffnete Karten zählen nicht im Durchsatz. Wochen vor Anlage des Boards sind unbekannt. Blockadezeit zählt die Zeiträume, in denen Karten als blockiert markiert waren.")}
             </span>
           </p>
         </>
@@ -198,7 +196,7 @@ function Tile({ label, value, note, warn }: { label: string; value: string; note
     <div className="flex flex-col gap-1 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3">
       <span className="text-xs font-medium text-[var(--ink-soft)]">{label}</span>
       <span className="flex items-center gap-1.5 text-2xl font-semibold tabular-nums">
-        {warn && <Ban size={18} className="text-rose-600" aria-label="Achtung" />}
+        {warn && <Ban size={18} className="text-rose-600" aria-label={trK("Achtung")} />}
         {value}
       </span>
       <span className="text-xs text-[var(--ink-soft)]">{note}</span>
@@ -218,7 +216,7 @@ function Panel({ title, hint, children }: { title: string; hint?: string; childr
   );
 }
 
-function Empty({ text = 'Noch keine Daten im Zeitraum.' }: { text?: string }) {
+function Empty({ text = trK("Noch keine Daten im Zeitraum.") }: { text?: string }) {
   return <p className="text-sm text-[var(--ink-soft)]">{text}</p>;
 }
 
@@ -232,7 +230,7 @@ function ThroughputChart({ data }: { data: BoardMetrics['throughput'] }) {
   const H = 160;
   const slot = 100 / data.length; // Prozent je Woche
   const total = data.reduce((a, d) => a + (d.count ?? 0), 0);
-  if (!total) return <Empty text="Im Zeitraum wurde noch nichts erledigt." />;
+  if (!total) return <Empty text={trK("Im Zeitraum wurde noch nichts erledigt.")} />;
 
   return (
     <div className="relative">
@@ -277,7 +275,7 @@ function ThroughputChart({ data }: { data: BoardMetrics['throughput'] }) {
               className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg dark:bg-slate-100 dark:text-slate-900"
               style={{ left: `${(hover + 0.5) * slot}%`, top: Math.max(0, H - ((data[hover]!.count ?? 0) / niceMax) * H - 44) }}
             >
-              Woche ab {data[hover]!.label}: {data[hover]!.count === null ? 'vor Anlage des Boards' : <><strong>{data[hover]!.count}</strong> erledigt{data[hover]!.partial ? ' (angeschnitten)' : ''}</>}
+              {trK("Woche ab")} {data[hover]!.label}: {data[hover]!.count === null ? trK("vor Anlage des Boards") : <><strong>{data[hover]!.count}</strong> {trK("erledigt")}{data[hover]!.partial ? ' (angeschnitten)' : ''}</>}
             </div>
           )}
         </div>
@@ -290,21 +288,21 @@ function ThroughputChart({ data }: { data: BoardMetrics['throughput'] }) {
           </span>
         ))}
       </div>
-      {data.some((d) => d.count === null) && <p className="mt-1 ml-8 text-[11px] text-[var(--ink-soft)]">Graue Fläche: vor Anlage des Boards – keine Daten.</p>}
+      {data.some((d) => d.count === null) && <p className="mt-1 ml-8 text-[11px] text-[var(--ink-soft)]">{trK("Graue Fläche: vor Anlage des Boards – keine Daten.")}</p>}
       {/* Tabelle für Screenreader */}
       <table className="sr-only">
-        <caption>Erledigte Karten je Woche</caption>
+        <caption>{trK("Erledigte Karten je Woche")}</caption>
         <thead>
           <tr>
-            <th>Woche ab</th>
-            <th>Erledigt</th>
+            <th>{trK("Woche ab")}</th>
+            <th>{trK("Erledigt")}</th>
           </tr>
         </thead>
         <tbody>
           {data.map((d) => (
             <tr key={d.weekStart}>
               <td>{d.label}{d.partial ? ' (angeschnitten)' : ''}</td>
-              <td>{d.count ?? 'unbekannt'}</td>
+              <td>{d.count ?? trK("unbekannt")}</td>
             </tr>
           ))}
         </tbody>
@@ -339,13 +337,13 @@ function LastColumnHint({ boardId, column, count, canEdit }: { boardId: string; 
   const create = async () => {
     try {
       await api.post(`/api/boards/${boardId}/automations`, {
-        name: `Beim Ziehen in „${column.title}“ erledigen`,
+        name: trK("Beim Ziehen in „{0}“ erledigen", column.title),
         trigger: { type: 'moved', columnId: column.id },
         conditions: [],
         actions: [{ type: 'complete' }],
       });
       setDone(true);
-      toast.info('Automation angelegt: Karten werden beim Ziehen in diese Spalte als erledigt markiert.');
+      toast.info(trK("Automation angelegt: Karten werden beim Ziehen in diese Spalte als erledigt markiert."));
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -354,12 +352,11 @@ function LastColumnHint({ boardId, column, count, canEdit }: { boardId: string; 
     <div role="note" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
       <AlertTriangle size={16} className="shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">
-        {count} {count === 1 ? 'Karte liegt' : 'Karten liegen'} in „{column.title}“ ohne Erledigt-Haken und {count === 1 ? 'zählt' : 'zählen'} deshalb als offen. Erledigt heißt
-        überall in KaBa: Haken gesetzt.
+        {count} {count === 1 ? trK("Karte liegt") : trK("Karten liegen")} {trK("in „")}{column.title}{trK("“ ohne Erledigt-Haken und")} {count === 1 ? trK("zählt") : trK("zählen")} {trK("deshalb als offen. Erledigt heißt überall in KaBa: Haken gesetzt.")}
       </span>
       {canEdit && !done && (
         <Button size="sm" onClick={() => void create()}>
-          Künftig beim Ziehen erledigen
+          {trK("Künftig beim Ziehen erledigen")}
         </Button>
       )}
     </div>
@@ -389,10 +386,10 @@ function FlowStages({ snapshot, stages, canEdit }: { snapshot: BoardSnapshot; st
   const explicit = snapshot.columns.some((c) => c.flowStage);
   return (
     <details className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4">
-      <summary className="min-h-8 cursor-pointer text-sm font-semibold">Auswertung: Wann beginnt die Arbeit?</summary>
+      <summary className="min-h-8 cursor-pointer text-sm font-semibold">{trK("Auswertung: Wann beginnt die Arbeit?")}</summary>
       <p className="mt-2 text-xs text-[var(--ink-soft)]">
-        Karten in Spalten „Noch nicht begonnen“ zählen nicht als laufende Arbeit. Die Durchlaufzeit beginnt beim ersten Eintritt in eine Spalte „In Arbeit“.
-        {explicit ? '' : ' Vorschlag: nur die erste Spalte gilt als noch nicht begonnen.'}
+        {trK("Karten in Spalten „Noch nicht begonnen“ zählen nicht als laufende Arbeit. Die Durchlaufzeit beginnt beim ersten Eintritt in eine Spalte „In Arbeit“.")}
+        {explicit ? '' : (" " + trK("Vorschlag: nur die erste Spalte gilt als noch nicht begonnen."))}
       </p>
       <ul className="mt-3 flex flex-col divide-y divide-[var(--line)]">
         {snapshot.columns.map((c) => (
@@ -400,17 +397,17 @@ function FlowStages({ snapshot, stages, canEdit }: { snapshot: BoardSnapshot; st
             <span className="min-w-0 flex-1 truncate">{c.title}</span>
             {canEdit ? (
               <select
-                aria-label={`Auswertung für „${c.title}“`}
+                aria-label={trK("Auswertung für „{0}“", c.title)}
                 className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 sm:min-h-8"
                 value={stages[c.id] ?? 'active'}
                 disabled={!!busy}
                 onChange={(e) => void set(c.id, e.target.value as 'backlog' | 'active')}
               >
-                <option value="backlog">Noch nicht begonnen</option>
-                <option value="active">In Arbeit</option>
+                <option value="backlog">{trK("Noch nicht begonnen")}</option>
+                <option value="active">{trK("In Arbeit")}</option>
               </select>
             ) : (
-              <span className="text-[var(--ink-soft)]">{stages[c.id] === 'backlog' ? 'Noch nicht begonnen' : 'In Arbeit'}</span>
+              <span className="text-[var(--ink-soft)]">{stages[c.id] === 'backlog' ? trK("Noch nicht begonnen") : trK("In Arbeit")}</span>
             )}
           </li>
         ))}

@@ -1,3 +1,4 @@
+import { uiRegion } from '@kaba/shared';
 import { useState } from 'react';
 import type { PlanCandidate, PlanItem } from '@kaba/shared';
 import { matchingTasks, plannedTaskIds } from './selection';
@@ -27,7 +28,7 @@ export function TaskPicker({ tasks, items, selected, onSelect, onFree }: {
     <ul className="plan-task-results">
       {matches.slice(0,limit).map(task => <li key={task.id}><button type="button" className="plan-task-row" aria-pressed={selected === task.id} onClick={() => onSelect(task)}>
         <strong>{task.title}</strong><small>{task.context}</small>
-        <small>{[task.due ? `${p('due')}: ${new Date(task.due.slice(0,10) + 'T12:00:00Z').toLocaleDateString('de-DE',{timeZone:'UTC'})}` : '', task.estimate ? `${task.estimate} ${p('minutes')}` : ''].filter(Boolean).join(' · ')}</small>
+        <small>{[task.due ? `${p('due')}: ${new Date(task.due.slice(0,10) + 'T12:00:00Z').toLocaleDateString(uiRegion(),{timeZone:'UTC'})}` : '', task.estimate ? `${task.estimate} ${p('minutes')}` : ''].filter(Boolean).join(' · ')}</small>
         {planned.has(task.id) && <small>{p('plannedInView')}</small>}
       </button></li>)}
     </ul>

@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { roleAtLeast, type BoardSnapshot, type CardTemplate, type CardTemplateData } from '@kaba/shared';
@@ -24,7 +25,7 @@ export function CardTemplatesSheet({ snapshot, open, onClose }: { snapshot: Boar
           onClose();
         }
       }}
-      title={editing ? (editing === 'new' ? 'Neue Kartenvorlage' : 'Kartenvorlage bearbeiten') : 'Kartenvorlagen'}
+      title={editing ? (editing === 'new' ? trK("Neue Kartenvorlage") : trK("Kartenvorlage bearbeiten")) : trK("Kartenvorlagen")}
     >
       {editing ? (
         <CardTemplateEditor
@@ -38,15 +39,14 @@ export function CardTemplatesSheet({ snapshot, open, onClose }: { snapshot: Boar
       ) : (
         <div className="flex flex-col gap-3 p-4">
           <p className="text-sm text-[var(--ink-soft)]">
-            Wiederkehrende Karten mit Checkliste, Labels und Frist in einem Schritt anlegen: „Karte hinzufügen“ → Vorlage. Jede Karte lässt sich auch
-            über ihr Menü als Vorlage speichern.
+            {trK("Wiederkehrende Karten mit Checkliste, Labels und Frist in einem Schritt anlegen: „Karte hinzufügen“ → Vorlage. Jede Karte lässt sich auch über ihr Menü als Vorlage speichern.")}
           </p>
           {canEdit && (
             <Button variant="primary" className="self-start" onClick={() => setEditing('new')}>
-              <Plus size={16} /> Neue Vorlage
+              <Plus size={16} /> {trK("Neue Vorlage")}
             </Button>
           )}
-          {!snapshot.cardTemplates.length && <p className="text-sm text-[var(--ink-soft)]">Noch keine Kartenvorlagen.</p>}
+          {!snapshot.cardTemplates.length && <p className="text-sm text-[var(--ink-soft)]">{trK("Noch keine Kartenvorlagen.")}</p>}
           <ul className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
             {snapshot.cardTemplates.map((t) => (
               <li key={t.id} className="flex items-center gap-2 px-3 py-2">
@@ -55,9 +55,9 @@ export function CardTemplatesSheet({ snapshot, open, onClose }: { snapshot: Boar
                   <p className="truncate text-xs text-[var(--ink-soft)]">
                     {[
                       `„${t.data.title}“`,
-                      t.data.checklist?.length ? `${t.data.checklist.length} Checklistenpunkte` : null,
-                      t.data.dueInDays != null ? `Frist in ${t.data.dueInDays} Tagen` : null,
-                      t.data.assignCreator ? 'mir zuweisen' : null,
+                      t.data.checklist?.length ? trK("{0} Checklistenpunkte", t.data.checklist.length) : null,
+                      t.data.dueInDays != null ? trK("Frist in {0} Tagen", t.data.dueInDays) : null,
+                      t.data.assignCreator ? trK("mir zuweisen") : null,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -65,14 +65,14 @@ export function CardTemplatesSheet({ snapshot, open, onClose }: { snapshot: Boar
                 </div>
                 {canEdit && (
                   <>
-                    <button aria-label={`„${t.name}“ bearbeiten`} className="inline-flex size-9 items-center justify-center rounded-md text-[var(--ink-soft)] hover:text-[var(--ink)]" onClick={() => setEditing(t)}>
+                    <button aria-label={trK("„{0}“ bearbeiten", t.name)} className="inline-flex size-9 items-center justify-center rounded-md text-[var(--ink-soft)] hover:text-[var(--ink)]" onClick={() => setEditing(t)}>
                       <Pencil size={15} />
                     </button>
                     <button
-                      aria-label={`„${t.name}“ löschen`}
+                      aria-label={trK("„{0}“ löschen", t.name)}
                       className="inline-flex size-9 items-center justify-center rounded-md text-[var(--ink-soft)] hover:text-rose-600"
                       onClick={async () => {
-                        if (!window.confirm(`Vorlage „${t.name}“ löschen?`)) return;
+                        if (!window.confirm(trK("Vorlage „{0}“ löschen?", t.name))) return;
                         await api.del(`/api/card-templates/${t.id}`);
                         void refresh();
                       }}
@@ -127,18 +127,18 @@ function CardTemplateEditor({ snapshot, initial, onDone }: { snapshot: BoardSnap
       }}
     >
       <button type="button" onClick={onDone} className="inline-flex min-h-9 items-center gap-1 self-start text-sm text-[var(--ink-soft)] hover:text-[var(--ink)]">
-        <ArrowLeft size={16} /> Zurück
+        <ArrowLeft size={16} /> {trK("Zurück")}
       </button>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Name der Vorlage
-        <input className={input} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="z. B. Workshop" />
+        {trK("Name der Vorlage")}
+        <input className={input} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={trK("z. B. Workshop")} />
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Kartentitel
+        {trK("Kartentitel")}
         <input className={input} required value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Checkliste (ein Punkt pro Zeile)
+        {trK("Checkliste (ein Punkt pro Zeile)")}
         <textarea className={cx(input, 'min-h-28 py-2')} value={checklist} onChange={(e) => setChecklist(e.target.value)} />
       </label>
       {snapshot.labels.length > 0 && (
@@ -165,14 +165,14 @@ function CardTemplateEditor({ snapshot, initial, onDone }: { snapshot: BoardSnap
       )}
       <div className="flex flex-wrap gap-4">
         <label className="flex items-center gap-2 text-sm">
-          Frist in
+          {trK("Frist in")}
           <input type="number" min={0} max={365} className={cx(input, 'w-20')} value={due} onChange={(e) => setDue(e.target.value)} placeholder="–" />
-          Tagen
+          {trK("Tagen")}
         </label>
         <label className="flex items-center gap-2 text-sm">
-          Priorität
+          {trK("Priorität")}
           <select className={cx(input, 'w-auto')} value={priority} onChange={(e) => setPriority(Number(e.target.value))}>
-            {['Keine', 'Niedrig', 'Mittel', 'Hoch', 'Dringend'].map((p, i) => (
+            {[trK("Keine"), trK("Niedrig"), trK("Mittel"), trK("Hoch"), trK("Dringend")].map((p, i) => (
               <option key={p} value={i}>
                 {p}
               </option>
@@ -182,11 +182,11 @@ function CardTemplateEditor({ snapshot, initial, onDone }: { snapshot: BoardSnap
       </div>
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input type="checkbox" checked={assignCreator} onChange={(e) => setAssignCreator(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-        Wer die Karte anlegt, wird zuständig
+        {trK("Wer die Karte anlegt, wird zuständig")}
       </label>
       <div className="flex justify-end">
         <Button type="submit" variant="primary" disabled={busy || !title.trim()}>
-          Speichern
+          {trK("Speichern")}
         </Button>
       </div>
     </form>
@@ -211,7 +211,7 @@ export function SaveBoardTemplateDialog({ snapshot, open, onClose }: { snapshot:
     }
   }, [open, snapshot.board.title]);
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Board als Vorlage speichern" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Board als Vorlage speichern")} side="center">
       <form
         className="flex flex-col gap-3 p-4"
         onSubmit={async (e) => {
@@ -220,7 +220,7 @@ export function SaveBoardTemplateDialog({ snapshot, open, onClose }: { snapshot:
           try {
             await api.post(`/api/boards/${snapshot.board.id}/save-as-template`, { name: name.trim(), description: description.trim(), includeCards, shared });
             await queryClient.invalidateQueries({ queryKey: ['templates'] });
-            toast.info(`Vorlage „${name.trim()}“ gespeichert – zu finden unter „Neues Board“.`);
+            toast.info(trK("Vorlage „{0}“ gespeichert – zu finden unter „Neues Board“.", name.trim()));
             onClose();
           } catch (err) {
             toast.error((err as Error).message);
@@ -230,33 +230,32 @@ export function SaveBoardTemplateDialog({ snapshot, open, onClose }: { snapshot:
         }}
       >
         <p className="text-sm text-[var(--ink-soft)]">
-          Übernimmt Spalten (mit Regeln und WIP-Limits), Labels, eigene Felder, Kartenvorlagen und Automationen. Personen und Kommentare werden nicht
-          übernommen.
+          {trK("Übernimmt Spalten (mit Regeln und WIP-Limits), Labels, eigene Felder, Kartenvorlagen und Automationen. Personen und Kommentare werden nicht übernommen.")}
         </p>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Name
           <input className={input} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Beschreibung (optional)
+          {trK("Beschreibung (optional)")}
           <input className={input} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <input type="checkbox" checked={includeCards} onChange={(e) => setIncludeCards(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-          Offene Karten als Beispiel mitnehmen (Titel, Beschreibung, Checkliste, Labels)
+          {trK("Offene Karten als Beispiel mitnehmen (Titel, Beschreibung, Checkliste, Labels)")}
         </label>
         {me?.isAdmin && (
           <label className="flex min-h-11 items-center gap-3 text-sm">
             <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-            Für alle auf dieser Instanz anbieten
+            {trK("Für alle auf dieser Instanz anbieten")}
           </label>
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
-            Speichern
+            {trK("Speichern")}
           </Button>
         </div>
       </form>

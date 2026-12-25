@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useRef } from 'react';
 import { EditorContent, generateJSON, getHTMLFromFragment, getSchema, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -43,7 +44,7 @@ const extensions = (editable: boolean, collab = false) => [
   TaskList,
   TaskItem.configure({ nested: true }),
   CodeBlockTools,
-  Placeholder.configure({ placeholder: editable ? 'Details, Links, Aufgaben … (Markdown-Kürzel gehen)' : 'Keine Beschreibung' }),
+  Placeholder.configure({ placeholder: editable ? trK("Details, Links, Aufgaben … (Markdown-Kürzel gehen)") : trK("Keine Beschreibung") }),
 ];
 
 /* ---------- Yjs: Umwandlung für das gemeinsame Bearbeiten (0.48) ---------- */
@@ -76,7 +77,7 @@ export function RichTextView({ value }: { value: string | null }) {
     editable: false,
     content: toHtml(value),
     extensions: extensions(false),
-    editorProps: { attributes: { class: 'kaba-prose px-1 py-1 outline-none text-base sm:text-sm leading-relaxed', 'aria-label': 'Beschreibung' } },
+    editorProps: { attributes: { class: 'kaba-prose px-1 py-1 outline-none text-base sm:text-sm leading-relaxed', 'aria-label': trK("Beschreibung") } },
   });
   useEffect(() => {
     editor?.commands.setContent(toHtml(value), { emitUpdate: false });
@@ -112,7 +113,7 @@ export function RichTextEditor({
     editorProps: {
       attributes: {
         class: 'kaba-prose min-h-32 px-3 py-2.5 outline-none text-base sm:text-sm leading-relaxed',
-        'aria-label': 'Beschreibung bearbeiten',
+        'aria-label': trK("Beschreibung bearbeiten"),
         'aria-multiline': 'true',
       },
       handleKeyDown: (_view, e) => {
@@ -183,16 +184,16 @@ function Toolbar({ editor }: { editor: Editor }) {
 
   return (
     <>
-      <div className="flex flex-wrap gap-0.5 border-b border-[var(--line)] p-1" role="toolbar" aria-label="Formatierung">
-        {btn(state?.bold, 'Fett', <Bold size={16} />, () => editor.chain().focus().toggleBold().run())}
-        {btn(state?.italic, 'Kursiv', <Italic size={16} />, () => editor.chain().focus().toggleItalic().run())}
-        {btn(state?.strike, 'Durchgestrichen', <Strikethrough size={16} />, () => editor.chain().focus().toggleStrike().run())}
-        {btn(state?.h2, 'Überschrift', <Heading2 size={16} />, () => editor.chain().focus().toggleHeading({ level: 2 }).run())}
-        {btn(state?.bullet, 'Aufzählung', <List size={16} />, () => editor.chain().focus().toggleBulletList().run())}
-        {btn(state?.ordered, 'Nummerierte Liste', <ListOrdered size={16} />, () => editor.chain().focus().toggleOrderedList().run())}
-        {btn(state?.task, 'Aufgabenliste', <ListChecks size={16} />, () => editor.chain().focus().toggleTaskList().run())}
-        {btn(state?.codeBlock, 'Codeblock', <SquareCode size={16} />, () => toggleCodeBlock(editor))}
-        {btn(state?.link, state?.link ? 'Link bearbeiten' : 'Link einfügen', <Link2 size={16} />, link.start)}
+      <div className="flex flex-wrap gap-0.5 border-b border-[var(--line)] p-1" role="toolbar" aria-label={trK("Formatierung")}>
+        {btn(state?.bold, trK("Fett"), <Bold size={16} />, () => editor.chain().focus().toggleBold().run())}
+        {btn(state?.italic, trK("Kursiv"), <Italic size={16} />, () => editor.chain().focus().toggleItalic().run())}
+        {btn(state?.strike, trK("Durchgestrichen"), <Strikethrough size={16} />, () => editor.chain().focus().toggleStrike().run())}
+        {btn(state?.h2, trK("Überschrift"), <Heading2 size={16} />, () => editor.chain().focus().toggleHeading({ level: 2 }).run())}
+        {btn(state?.bullet, trK("Aufzählung"), <List size={16} />, () => editor.chain().focus().toggleBulletList().run())}
+        {btn(state?.ordered, trK("Nummerierte Liste"), <ListOrdered size={16} />, () => editor.chain().focus().toggleOrderedList().run())}
+        {btn(state?.task, trK("Aufgabenliste"), <ListChecks size={16} />, () => editor.chain().focus().toggleTaskList().run())}
+        {btn(state?.codeBlock, trK("Codeblock"), <SquareCode size={16} />, () => toggleCodeBlock(editor))}
+        {btn(state?.link, state?.link ? trK("Link bearbeiten") : trK("Link einfügen"), <Link2 size={16} />, link.start)}
       </div>
       <LinkBar editor={editor} onEdit={link.start} />
       {link.dialog}
@@ -246,7 +247,7 @@ export function CollabEditor({
       editorProps: {
         attributes: {
           class: 'kaba-prose min-h-32 px-3 py-2.5 outline-none text-base sm:text-sm leading-relaxed',
-          'aria-label': 'Beschreibung bearbeiten (gemeinsam)',
+          'aria-label': trK("Beschreibung bearbeiten (gemeinsam)"),
           'aria-multiline': 'true',
         },
         handleKeyDown: (_view, e) => {

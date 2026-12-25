@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useState } from 'react';
 import { DecimalInput } from '../ui/DecimalInput';
 import { useQueryClient } from '@tanstack/react-query';
@@ -49,12 +50,12 @@ export function ApprovalBox({ field, card, snapshot, canEdit }: { field: CustomF
   const hint = !canEdit
     ? null
     : cfg.notCreator && card.createdBy === myId
-      ? 'Du hast die Karte angelegt – eine andere Person entscheidet.'
+      ? trK("Du hast die Karte angelegt – eine andere Person entscheidet.")
       : cfg.notAssignee && card.assigneeIds.includes(myId)
-        ? 'Du bist zuständig – eine andere Person entscheidet.'
+        ? trK("Du bist zuständig – eine andere Person entscheidet.")
         : v?.status !== 'rejected' && v?.by.some((b) => b.userId === myId)
           ? v.status === 'partial'
-            ? 'Du hast freigegeben – die zweite Freigabe gibt eine andere Person.'
+            ? trK("Du hast freigegeben – die zweite Freigabe gibt eine andere Person.")
             : null
           : null;
   const mayDecide = canEdit && !hint && status !== 'approved';
@@ -66,7 +67,7 @@ export function ApprovalBox({ field, card, snapshot, canEdit }: { field: CustomF
       upsertCards(qc, snapshot.board.id, [res]);
       void qc.invalidateQueries({ queryKey: cardKey(card.id) });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Nicht gespeichert – bitte erneut versuchen.');
+      toast.error(err instanceof ApiError ? err.message : trK("Nicht gespeichert – bitte erneut versuchen."));
       void qc.invalidateQueries({ queryKey: boardKey(snapshot.board.id) });
     } finally {
       setBusy(false);
@@ -78,13 +79,13 @@ export function ApprovalBox({ field, card, snapshot, canEdit }: { field: CustomF
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">{field.name}</span>
         <span className={cx('rounded-full px-2 py-0.5 text-xs font-semibold', STATUS_LOOK[status])}>
-          {status === 'open' ? 'Offen' : (approvalText(value, people) ?? 'Offen')}
+          {status === 'open' ? trK("Offen") : (approvalText(value, people) ?? trK("Offen"))}
         </span>
       </div>
       {v && <p className="text-sm text-[var(--ink-soft)]">{approvalText(value, people, { long: true })}</p>}
       {cfg.second && status !== 'approved' && (
         <p className="text-xs text-[var(--ink-soft)]">
-          Ab {cfg.second.above.toLocaleString('de-DE')} in „{snapshot.fields.find((f) => f.id === cfg.second!.fieldId)?.name ?? 'Feld'}“ geben zwei verschiedene Personen frei.
+          {trK("Ab")} {cfg.second.above.toLocaleString(uiRegion())} {trK("in „")}{snapshot.fields.find((f) => f.id === cfg.second!.fieldId)?.name ?? trK("Feld")}{trK("“ geben zwei verschiedene Personen frei.")}
         </p>
       )}
       {hint && <p className="text-xs text-[var(--ink-soft)]">{hint}</p>}
@@ -93,36 +94,36 @@ export function ApprovalBox({ field, card, snapshot, canEdit }: { field: CustomF
           {mayDecide && (
             <>
               <Button size="sm" variant="primary" disabled={busy} onClick={() => void send('approve')}>
-                <Check size={15} aria-hidden /> Freigeben
+                <Check size={15} aria-hidden /> {trK("Freigeben")}
               </Button>
               {status !== 'rejected' && (
                 <Button size="sm" disabled={busy} onClick={() => setReject(true)}>
-                  <X size={15} aria-hidden /> Ablehnen
+                  <X size={15} aria-hidden /> {trK("Ablehnen")}
                 </Button>
               )}
             </>
           )}
           {mine && (
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => void send('withdraw')}>
-              <Undo2 size={15} aria-hidden /> Zurückziehen
+              <Undo2 size={15} aria-hidden /> {trK("Zurückziehen")}
             </Button>
           )}
           {isOwner && v && (
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => void send('reset')}>
-              <RotateCcw size={15} aria-hidden /> Zurücksetzen
+              <RotateCcw size={15} aria-hidden /> {trK("Zurücksetzen")}
             </Button>
           )}
         </div>
       )}
       <PromptDialog
         open={reject}
-        title={`„${field.name}“ ablehnen`}
-        label="Begründung"
-        confirm="Ablehnen"
-        hint="Die Begründung steht an der Karte und im Verlauf."
+        title={trK("„{0}“ ablehnen", field.name)}
+        label={trK("Begründung")}
+        confirm={trK("Ablehnen")}
+        hint={trK("Die Begründung steht an der Karte und im Verlauf.")}
         onClose={() => setReject(false)}
         onSubmit={(reason) => {
-          if (reason.trim().length < 3) return toast.error('Bitte kurz begründen.');
+          if (reason.trim().length < 3) return toast.error(trK("Bitte kurz begründen."));
           setReject(false);
           void send('reject', reason.trim());
         }}
@@ -146,10 +147,10 @@ export function ApprovalSettings({ snapshot, selfId, value, onChange }: { snapsh
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-[var(--line)] p-3">
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="text-sm font-medium">Wer darf freigeben?</legend>
+        <legend className="text-sm font-medium">{trK("Wer darf freigeben?")}</legend>
         <label className="flex min-h-10 items-center gap-2 text-sm">
           <input type="radio" name="appr-who" className="size-5 accent-[var(--color-accent)]" checked={!restricted} onChange={() => set({ approvers: { users: [], groups: [] } })} />
-          Alle mit Bearbeitungsrecht
+          {trK("Alle mit Bearbeitungsrecht")}
         </label>
         <label className="flex min-h-10 items-center gap-2 text-sm">
           <input
@@ -159,7 +160,7 @@ export function ApprovalSettings({ snapshot, selfId, value, onChange }: { snapsh
             checked={restricted}
             onChange={() => set({ approvers: { users: groups.length ? [] : snapshot.members.slice(0, 1).map((m) => m.id), groups: groups.slice(0, 1).map((g) => g.id) } })}
           />
-          Nur bestimmte Personen oder Gruppen
+          {trK("Nur bestimmte Personen oder Gruppen")}
         </label>
         {restricted && (
           <div className="flex flex-wrap gap-1.5 pl-7">
@@ -171,7 +172,7 @@ export function ApprovalSettings({ snapshot, selfId, value, onChange }: { snapsh
                 onClick={() => set({ approvers: { ...c.approvers, groups: toggle(c.approvers.groups, g.id) } })}
                 className={cx('min-h-9 rounded-lg border px-2.5 text-sm', c.approvers.groups.includes(g.id) ? 'border-accent bg-accent-soft font-semibold' : 'border-[var(--line)]')}
               >
-                Gruppe {g.name}
+                {trK("Gruppe")} {g.name}
               </button>
             ))}
             {snapshot.members.map((m) => (
@@ -190,36 +191,36 @@ export function ApprovalSettings({ snapshot, selfId, value, onChange }: { snapsh
       </fieldset>
       <label className="flex min-h-10 items-center gap-2 text-sm">
         <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={c.notCreator} onChange={(e) => set({ notCreator: e.target.checked })} />
-        Nicht die Person, die die Karte angelegt hat
+        {trK("Nicht die Person, die die Karte angelegt hat")}
       </label>
       <label className="flex min-h-10 items-center gap-2 text-sm">
         <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={c.notAssignee} onChange={(e) => set({ notAssignee: e.target.checked })} />
-        Nicht die Zuständigen
+        {trK("Nicht die Zuständigen")}
       </label>
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="text-sm font-medium">Zweite Freigabe</legend>
+        <legend className="text-sm font-medium">{trK("Zweite Freigabe")}</legend>
         {numberFields.length === 0 ? (
-          <p className="text-xs text-[var(--ink-soft)]">Lege ein Zahl- oder Betragsfeld an, um ab einem Wert zwei Freigaben zu verlangen.</p>
+          <p className="text-xs text-[var(--ink-soft)]">{trK("Lege ein Zahl- oder Betragsfeld an, um ab einem Wert zwei Freigaben zu verlangen.")}</p>
         ) : (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <select
-              aria-label="Zweite Freigabe ab Feld"
+              aria-label={trK("Zweite Freigabe ab Feld")}
               className={sel}
               value={c.second?.fieldId ?? ''}
               onChange={(e) => set({ second: e.target.value ? { fieldId: e.target.value, above: c.second?.above ?? 1000 } : null })}
             >
-              <option value="">nicht nötig</option>
+              <option value="">{trK("nicht nötig")}</option>
               {numberFields.map((f) => (
                 <option key={f.id} value={f.id}>
-                  wenn „{f.name}“
+                  {trK("wenn „")}{f.name}“
                 </option>
               ))}
             </select>
             {c.second && (
               <>
-                <span>größer als</span>
+                <span>{trK("größer als")}</span>
                 <DecimalInput
-                  aria-label="Grenze für die zweite Freigabe"
+                  aria-label={trK("Grenze für die zweite Freigabe")}
                   min={0}
                   allowEmpty={false}
                   className={cx(sel, 'w-28')}
@@ -232,10 +233,10 @@ export function ApprovalSettings({ snapshot, selfId, value, onChange }: { snapsh
         )}
       </fieldset>
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="text-sm font-medium">Freigabe verfällt, wenn sich danach etwas ändert</legend>
+        <legend className="text-sm font-medium">{trK("Freigabe verfällt, wenn sich danach etwas ändert")}</legend>
         <label className="flex min-h-10 items-center gap-2 text-sm">
           <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={c.resetFiles} onChange={(e) => set({ resetFiles: e.target.checked })} />
-          Dateien an der Karte (z. B. ein anderer Beleg)
+          {trK("Dateien an der Karte (z. B. ein anderer Beleg)")}
         </label>
         {others.map((f) => (
           <label key={f.id} className="flex min-h-10 items-center gap-2 text-sm">
@@ -246,7 +247,7 @@ export function ApprovalSettings({ snapshot, selfId, value, onChange }: { snapsh
               disabled={c.second?.fieldId === f.id}
               onChange={() => set({ resetFields: toggle(c.resetFields, f.id) })}
             />
-            „{f.name}“{c.second?.fieldId === f.id ? ' (immer – entscheidet über die zweite Freigabe)' : ''}
+            „{f.name}“{c.second?.fieldId === f.id ? (" " + trK("(immer – entscheidet über die zweite Freigabe)")) : ''}
           </label>
         ))}
       </fieldset>

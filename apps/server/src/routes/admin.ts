@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { HTTPException } from 'hono/http-exception';
@@ -40,10 +41,10 @@ import { audit } from '../grants.js';
 
 export const requireAdmin = createMiddleware<AppEnv>(async (c, next) => {
   // Instanz-Verwaltung nie per API-Token
-  if (c.get('viaToken')) throw new HTTPException(403, { message: 'Nur mit Anmeldung im Browser möglich, nicht per API-Token.' });
+  if (c.get('viaToken')) throw new HTTPException(403, { message: trK("Nur mit Anmeldung im Browser möglich, nicht per API-Token.") });
   const user = c.get('user');
   const [row] = await db.select({ isAdmin: schema.user.isAdmin }).from(schema.user).where(eq(schema.user.id, user.id));
-  if (!row?.isAdmin) throw new HTTPException(403, { message: 'Nur für Administratoren' });
+  if (!row?.isAdmin) throw new HTTPException(403, { message: trK("Nur für Administratoren") });
   await next();
 });
 
@@ -183,7 +184,7 @@ export const admin = new Hono<AppEnv>()
     return c.json(result);
   })
   // Ältere, bereits geöffnete Oberflächen dürfen die neue versionierte Konfiguration nicht überschreiben.
-  .put('/admin/settings/oidc', requireAdmin, (c) => c.json({ error: 'Bitte lade die Seite neu und verwende die Anbieter-Verwaltung.' }, 409))
+  .put('/admin/settings/oidc', requireAdmin, (c) => c.json({ error: trK("Bitte lade die Seite neu und verwende die Anbieter-Verwaltung.") }, 409))
   .post('/admin/settings/oidc/test', requireAdmin, zValidator('json', z.object({ issuer: z.string().max(500) })), async (c) =>
     c.json(await checkDiscovery(c.req.valid('json').issuer)),
   )
@@ -191,7 +192,7 @@ export const admin = new Hono<AppEnv>()
   .put('/admin/settings/smtp', requireAdmin, zValidator('json', smtpSettingsSchema), async (c) => {
     const input = c.req.valid('json');
     if (input.enabled && (!input.host || !(input.fromEmail || input.username))) {
-      throw new HTTPException(400, { message: 'Für den Versand werden mindestens Server und Absender-Adresse benötigt.' });
+      throw new HTTPException(400, { message: trK("Für den Versand werden mindestens Server und Absender-Adresse benötigt.") });
     }
     const { stored } = await mergeSmtp(input);
     await setSetting('smtp', stored, c.get('user').id);
@@ -202,7 +203,7 @@ export const admin = new Hono<AppEnv>()
   /** Test mit den Werten aus dem Formular – ohne zu speichern */
   .post('/admin/settings/smtp/test', requireAdmin, zValidator('json', smtpTestSchema), async (c) => {
     const { to, ...input } = c.req.valid('json');
-    if (!input.host) throw new HTTPException(400, { message: 'Bitte zuerst einen SMTP-Server eintragen.' });
+    if (!input.host) throw new HTTPException(400, { message: trK("Bitte zuerst einen SMTP-Server eintragen.") });
     const { stored, password } = await mergeSmtp(input);
     const { instanceName } = await getGeneral();
     const transport = createTransport({ ...stored, password });
@@ -210,13 +211,13 @@ export const admin = new Hono<AppEnv>()
       await transport.verify();
       const mail = await renderMail({
         to,
-        subject: `Test-E-Mail von ${instanceName}`,
-        heading: 'Der E-Mail-Versand funktioniert.',
-        lines: [`Diese Nachricht wurde aus dem Admin-Bereich von ${instanceName} verschickt.`, `Server: ${stored.host}:${stored.port}`],
-        footer: 'Du kannst diese E-Mail löschen.',
+        subject: trK("Test-E-Mail von {0}", instanceName),
+        heading: trK("Der E-Mail-Versand funktioniert."),
+        lines: [trK("Diese Nachricht wurde aus dem Admin-Bereich von {0} verschickt.", instanceName), trK("Server: {0}:{1}", stored.host, stored.port)],
+        footer: trK("Du kannst diese E-Mail löschen."),
       });
       await transport.sendMail({ from: fromHeader(stored, instanceName), replyTo: stored.replyTo || undefined, ...mail });
-      return c.json({ ok: true, message: `Test-E-Mail an ${to} wurde verschickt.` });
+      return c.json({ ok: true, message: trK("Test-E-Mail an {0} wurde verschickt.", to) });
     } catch (err) {
       return c.json({ ok: false, message: explainSmtpError(err) }, 200);
     } finally {
@@ -276,7 +277,7 @@ export const admin = new Hono<AppEnv>()
     if (!isAdmin) {
       const [n] = await db.select({ n: count() }).from(schema.user).where(eq(schema.user.isAdmin, true));
       const [target] = await db.select({ isAdmin: schema.user.isAdmin }).from(schema.user).where(eq(schema.user.id, id));
-      if (target?.isAdmin && (n?.n ?? 0) <= 1) throw new HTTPException(409, { message: 'Es muss mindestens eine Person Admin bleiben.' });
+      if (target?.isAdmin && (n?.n ?? 0) <= 1) throw new HTTPException(409, { message: trK("Es muss mindestens eine Person Admin bleiben.") });
     }
     await db.update(schema.user).set({ isAdmin }).where(eq(schema.user.id, id));
     return c.json({ ok: true });
@@ -313,7 +314,7 @@ export const admin = new Hono<AppEnv>()
     const user = c.get('user');
     const teamId = c.req.param('id');
     const [t] = await db.select().from(schema.team).where(eq(schema.team.id, teamId));
-    if (!t) throw new HTTPException(404, { message: 'Team nicht gefunden' });
+    if (!t) throw new HTTPException(404, { message: trK("Team nicht gefunden") });
     const { boardIds } = c.req.valid('json');
     const result = await db.transaction(async (tx) => {
       const before = await tx.select().from(schema.boardAccess).where(inArray(schema.boardAccess.boardId, boardIds));
@@ -340,7 +341,7 @@ export const admin = new Hono<AppEnv>()
       const after = await tx.select().from(schema.boardAccess).where(inArray(schema.boardAccess.boardId, boardIds));
       const key = (r: { boardId: string; userId: string; role: string }) => `${r.boardId}:${r.userId}:${r.role}`;
       if (before.map(key).sort().join() !== after.map(key).sort().join()) {
-        throw new HTTPException(409, { message: 'Die Übernahme würde effektive Rechte verändern und wurde abgebrochen. Nichts wurde geändert.' });
+        throw new HTTPException(409, { message: trK("Die Übernahme würde effektive Rechte verändern und wurde abgebrochen. Nichts wurde geändert.") });
       }
       return { boards: moved.length, membersAdded: added };
     });

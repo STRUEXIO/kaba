@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import {
   addLocalDays,
@@ -12,6 +13,7 @@ import {
   type FieldConfig,
   type FormExpr,
   type ConditionGroup,
+  builtinInLanguage,
   BUILTIN_TEMPLATES,
   byPosition,
   keysBetween,
@@ -36,7 +38,7 @@ function resolveRef(ref: string, map: IdMap): string {
   const m = /^(col|label|field):(\d+)$/.exec(ref);
   if (!m) return ref;
   const id = map[m[1] as keyof IdMap][Number(m[2])];
-  if (!id) throw new Error(`Vorlage verweist auf unbekanntes Element ${ref}`);
+  if (!id) throw new Error(trK("Vorlage verweist auf unbekanntes Element {0}", ref));
   return id;
 }
 
@@ -114,11 +116,11 @@ export async function templateData(templateId: string | undefined, userId: strin
 /** 0.67: Vorlage mit Kennung und Fassung (wird am Board gespeichert; spätere Fassungen ändern bestehende Boards nie) */
 export async function templateSource(templateId: string | undefined, userId: string, isAdmin: boolean): Promise<{ id: string; version: number; data: BoardTemplateData }> {
   const id = templateId || 'builtin:simple';
-  const builtin = BUILTIN_TEMPLATES.find((t) => t.id === id);
+  const builtin = builtinInLanguage(BUILTIN_TEMPLATES).find((t) => t.id === id);
   if (builtin) return { id: builtin.id, version: builtin.version ?? 1, data: builtin.data };
-  if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('Vorlage nicht gefunden');
+  if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error(trK("Vorlage nicht gefunden"));
   const [t] = await db.select().from(schema.boardTemplate).where(eq(schema.boardTemplate.id, id));
-  if (!t || (!t.shared && t.createdBy !== userId && !isAdmin)) throw new Error('Vorlage nicht gefunden');
+  if (!t || (!t.shared && t.createdBy !== userId && !isAdmin)) throw new Error(trK("Vorlage nicht gefunden"));
   return { id: t.id, version: 1, data: t.data };
 }
 
@@ -269,7 +271,7 @@ export async function applyBoardTemplate(tx: Tx, boardId: string, data: BoardTem
       .values({
         scope: 'board',
         boardId,
-        title: 'Boardübersicht',
+        title: trK("Boardübersicht"),
         filter: { ...DEFAULT_DASH_FILTER },
         // 0.82: Kennzahl – „board“ und field:N auf dieses Board abbilden
         widgets: data.overview.widgets.map((w) =>

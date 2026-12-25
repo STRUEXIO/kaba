@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Formulare (0.30): Verwaltung (Boardbesitzer), interne Ausfüllsitzungen und Originaleinsendung.
  * Der öffentliche Formularlink folgt in 0.31 (P02: erst, wenn Uploadschutz und Kontingente stehen).
@@ -12,6 +13,7 @@ import {
   checkFormStructure,
   createFormSchema,
   flattenQuestions,
+  builtinInLanguage,
   FORM_TEMPLATES,
   formAccessSchema,
   formNotifySchema,
@@ -70,7 +72,7 @@ import {
 
 async function loadForm(id: string): Promise<FormRow> {
   const [f] = await db.select().from(schema.boardForm).where(eq(schema.boardForm.id, uuidParam(id)));
-  if (!f) throw new HTTPException(404, { message: 'Formular nicht gefunden' });
+  if (!f) throw new HTTPException(404, { message: trK("Formular nicht gefunden") });
   return f;
 }
 
@@ -78,9 +80,9 @@ async function loadForm(id: string): Promise<FormRow> {
 async function manageable(id: string, userId: string): Promise<FormRow> {
   const f = await loadForm(id);
   const role = await assertBoard(f.boardId, userId, 'viewer').catch(() => {
-    throw new HTTPException(404, { message: 'Formular nicht gefunden' });
+    throw new HTTPException(404, { message: trK("Formular nicht gefunden") });
   });
-  if (role !== 'owner') throw new HTTPException(403, { message: 'Formulare verwalten nur Boardbesitzer.' });
+  if (role !== 'owner') throw new HTTPException(403, { message: trK("Formulare verwalten nur Boardbesitzer.") });
   return f;
 }
 
@@ -120,7 +122,7 @@ async function summaryOf(f: FormRow): Promise<FormSummary> {
 /** „label:Name“ und „field:Name“ in IDs übersetzen, Fehlendes anlegen (im Dialog angekündigt) */
 /** 0.67: Formularentwurf aus einer Formularvorlage (Boardvorlagen); unbekannte Vorlage → nichts */
 export async function createFormFromTemplate(tx: Tx, boardId: string, userId: string, template: string, columnId: string, title: string): Promise<void> {
-  const tpl = FORM_TEMPLATES.find((t) => t.key === template);
+  const tpl = builtinInLanguage(FORM_TEMPLATES).find((t) => t.key === template);
   if (!tpl) return;
   const def = await instantiate(tx, boardId, userId, tpl, columnId, title);
   await tx.insert(schema.boardForm).values({ boardId, title, draft: def, createdBy: userId });
@@ -177,7 +179,7 @@ export const forms = new Hono<AppEnv>()
   })
 
   .get('/form-templates', (c) =>
-    c.json(FORM_TEMPLATES.map((t) => ({ key: t.key, name: t.name, summary: t.summary, needs: t.needs, questions: flattenQuestions(t.definition).length }))),
+    c.json(builtinInLanguage(FORM_TEMPLATES).map((t) => ({ key: t.key, name: t.name, summary: t.summary, needs: t.needs, questions: flattenQuestions(t.definition).length }))),
   )
 
   .post('/boards/:id/forms', noGuests, zValidator('json', createFormSchema), async (c) => {
@@ -186,11 +188,11 @@ export const forms = new Hono<AppEnv>()
     const role = await assertBoard(boardId, user.id, 'owner');
     if (role !== 'owner') throw new HTTPException(403);
     const body = c.req.valid('json');
-    const tpl: FormTemplate | null = body.template ? (FORM_TEMPLATES.find((t) => t.key === body.template) ?? null) : null;
-    if (body.template && !tpl) throw new HTTPException(400, { message: 'Vorlage nicht gefunden' });
+    const tpl: FormTemplate | null = body.template ? (builtinInLanguage(FORM_TEMPLATES).find((t) => t.key === body.template) ?? null) : null;
+    if (body.template && !tpl) throw new HTTPException(400, { message: trK("Vorlage nicht gefunden") });
     const row = await db.transaction(async (tx) => {
       const [col] = await tx.select().from(schema.column).where(and(eq(schema.column.id, body.columnId), eq(schema.column.boardId, boardId)));
-      if (!col) throw new HTTPException(400, { message: 'Die Zielspalte gehört nicht zu diesem Board.' });
+      if (!col) throw new HTTPException(400, { message: trK("Die Zielspalte gehört nicht zu diesem Board.") });
       let def: FormDefinition;
       if (tpl) def = await instantiate(tx, boardId, user.id, tpl, col.id, body.title);
       else {
@@ -276,7 +278,7 @@ export const forms = new Hono<AppEnv>()
   .put('/forms/:id/draft', zValidator('json', saveFormDraftSchema), async (c) => {
     const user = c.get('user');
     const f = await manageable(c.req.param('id'), user.id);
-    if (f.status === 'archived') throw new HTTPException(409, { message: 'Das Formular ist archiviert.' });
+    if (f.status === 'archived') throw new HTTPException(409, { message: trK("Das Formular ist archiviert.") });
     const { definition, revision } = c.req.valid('json');
     const [r] = await db
       .update(schema.boardForm)
@@ -285,7 +287,7 @@ export const forms = new Hono<AppEnv>()
       .returning();
     if (!r) {
       const [cur] = await db.select({ revision: schema.boardForm.draftRevision }).from(schema.boardForm).where(eq(schema.boardForm.id, f.id));
-      throw new HTTPException(409, { message: 'Das Formular wurde inzwischen an anderer Stelle geändert.', cause: { revision: cur?.revision } });
+      throw new HTTPException(409, { message: trK("Das Formular wurde inzwischen an anderer Stelle geändert."), cause: { revision: cur?.revision } });
     }
     return c.json({ revision: r.draftRevision, issues: checkFormStructure(r.draft) });
   })
@@ -319,13 +321,13 @@ export const forms = new Hono<AppEnv>()
     const { revision } = c.req.valid('json');
     const result = await db.transaction(async (tx) => {
       const [f] = await tx.select().from(schema.boardForm).where(eq(schema.boardForm.id, f0.id)).for('update');
-      if (!f || f.draftRevision !== revision) throw new HTTPException(409, { message: 'Der Entwurf wurde inzwischen geändert. Bitte neu laden.' });
-      if (f.status === 'archived') throw new HTTPException(409, { message: 'Das Formular ist archiviert.' });
+      if (!f || f.draftRevision !== revision) throw new HTTPException(409, { message: trK("Der Entwurf wurde inzwischen geändert. Bitte neu laden.") });
+      if (f.status === 'archived') throw new HTTPException(409, { message: trK("Das Formular ist archiviert.") });
       // Auswahlzuordnungen als Options-IDs festschreiben – spätere Umbenennungen ändern nichts mehr (F03)
       const definition = freezeOptionMaps(f.draft, await loadBoardCtx(tx, f.boardId));
       const { issues, snapshot } = await fullCheck(tx, f, definition);
       const blocking = issues.filter((i) => i.blocking);
-      if (blocking.length) throw new HTTPException(422, { message: 'Vor der Veröffentlichung gibt es noch etwas zu tun.', cause: { issues: blocking } });
+      if (blocking.length) throw new HTTPException(422, { message: trK("Vor der Veröffentlichung gibt es noch etwas zu tun."), cause: { issues: blocking } });
       const [last] = await tx.select({ n: schema.formVersion.number }).from(schema.formVersion).where(eq(schema.formVersion.formId, f.id)).orderBy(desc(schema.formVersion.number)).limit(1);
       const [v] = await tx
         .insert(schema.formVersion)
@@ -357,28 +359,28 @@ export const forms = new Hono<AppEnv>()
         notify: formNotifySchema.optional(),
         publicEnabled: z.boolean().optional(),
         waitlist: z.boolean().optional(),
-        embedOrigins: z.array(z.string().regex(EMBED_ORIGIN, 'Bitte nur die Adresse der Webseite angeben, z. B. https://www.beispiel.de')).max(10).optional(),
+        embedOrigins: z.array(z.string().regex(EMBED_ORIGIN, trK("Bitte nur die Adresse der Webseite angeben, z. B. https://www.beispiel.de"))).max(10).optional(),
       }),
     ),
     async (c) => {
       const user = c.get('user');
       const f = await manageable(c.req.param('id'), user.id);
       const b = c.req.valid('json');
-      if (b.opensAt && b.closesAt && b.opensAt >= b.closesAt) throw new HTTPException(400, { message: 'Das Ende muss nach dem Beginn liegen.' });
+      if (b.opensAt && b.closesAt && b.opensAt >= b.closesAt) throw new HTTPException(400, { message: trK("Das Ende muss nach dem Beginn liegen.") });
       const [board] = await db.select({ teamId: schema.board.teamId }).from(schema.board).where(eq(schema.board.id, f.boardId));
-      if ((b.access.allTeam || b.access.groupIds.length) && !board?.teamId) throw new HTTPException(400, { message: 'Team und Gruppen gibt es nur bei Boards in einem Team.' });
+      if ((b.access.allTeam || b.access.groupIds.length) && !board?.teamId) throw new HTTPException(400, { message: trK("Team und Gruppen gibt es nur bei Boards in einem Team.") });
       if (b.access.groupIds.length) {
         const g = await db.select({ id: schema.teamGroup.id }).from(schema.teamGroup).where(and(inArray(schema.teamGroup.id, b.access.groupIds), eq(schema.teamGroup.teamId, board!.teamId!)));
-        if (g.length !== new Set(b.access.groupIds).size) throw new HTTPException(400, { message: 'Unbekannte Gruppe.' });
+        if (g.length !== new Set(b.access.groupIds).size) throw new HTTPException(400, { message: trK("Unbekannte Gruppe.") });
       }
       if (b.notify?.groupIds.length) {
-        if (!board?.teamId) throw new HTTPException(400, { message: 'Gruppen gibt es nur bei Boards in einem Team.' });
+        if (!board?.teamId) throw new HTTPException(400, { message: trK("Gruppen gibt es nur bei Boards in einem Team.") });
         const g = await db.select({ id: schema.teamGroup.id }).from(schema.teamGroup).where(and(inArray(schema.teamGroup.id, b.notify.groupIds), eq(schema.teamGroup.teamId, board.teamId)));
-        if (g.length !== new Set(b.notify.groupIds).size) throw new HTTPException(400, { message: 'Unbekannte Gruppe.' });
+        if (g.length !== new Set(b.notify.groupIds).size) throw new HTTPException(400, { message: trK("Unbekannte Gruppe.") });
       }
       if (b.access.userIds.length) {
         const u = await db.select({ id: schema.user.id }).from(schema.user).where(and(inArray(schema.user.id, b.access.userIds), eq(schema.user.isAnonymous, false)));
-        if (u.length !== new Set(b.access.userIds).size) throw new HTTPException(400, { message: 'Unbekannte Person.' });
+        if (u.length !== new Set(b.access.userIds).size) throw new HTTPException(400, { message: trK("Unbekannte Person.") });
       }
       const [r] = await db
         .update(schema.boardForm)
@@ -424,10 +426,10 @@ export const forms = new Hono<AppEnv>()
           : // Wieder aufnehmen: die aktuelle Besitzerin bestätigt die Veröffentlichung (A03)
             { status: f.activeVersionId ? 'active' : 'draft', pauseReason: null, publishedBy: user.id };
     if (action === 'resume') {
-      if (f.status === 'archived') throw new HTTPException(409, { message: 'Archivierte Formulare lassen sich nicht wieder aufnehmen. Kopiere es stattdessen.' });
+      if (f.status === 'archived') throw new HTTPException(409, { message: trK("Archivierte Formulare lassen sich nicht wieder aufnehmen. Kopiere es stattdessen.") });
       const [b] = await db.select({ a: schema.board.archivedAt }).from(schema.board).where(eq(schema.board.id, f.boardId));
-      if (b?.a) throw new HTTPException(409, { message: 'Das Board ist archiviert.' });
-      if (f.repairIssues?.length) throw new HTTPException(409, { message: 'Bitte zuerst die Zuordnung reparieren und neu veröffentlichen.' });
+      if (b?.a) throw new HTTPException(409, { message: trK("Das Board ist archiviert.") });
+      if (f.repairIssues?.length) throw new HTTPException(409, { message: trK("Bitte zuerst die Zuordnung reparieren und neu veröffentlichen.") });
     }
     const [r] = await db.update(schema.boardForm).set({ ...set, updatedAt: new Date() }).where(eq(schema.boardForm.id, f.id)).returning();
     return c.json(await summaryOf(r!));
@@ -458,7 +460,7 @@ export const forms = new Hono<AppEnv>()
   .post('/forms/:id/copy', async (c) => {
     const user = c.get('user');
     const f = await manageable(c.req.param('id'), user.id);
-    const def = { ...structuredClone(f.draft), title: `${f.draft.title} (Kopie)`.slice(0, 200) };
+    const def = { ...structuredClone(f.draft), title: trK("{0} (Kopie)", f.draft.title).slice(0, 200) };
     const [r] = await db.insert(schema.boardForm).values({ boardId: f.boardId, title: def.title, draft: def, createdBy: user.id }).returning();
     return c.json(await summaryOf(r!), 201);
   })
@@ -490,7 +492,7 @@ export const forms = new Hono<AppEnv>()
     const user = c.get('user');
     const f = await manageable(c.req.param('id'), user.id);
     const vid = uuidParam(c.req.param('vid'));
-    if (vid === f.activeVersionId) throw new HTTPException(409, { message: 'Die aktive Version lässt sich nicht zurückziehen. Pausiere das Formular oder veröffentliche zuerst eine neue Version.' });
+    if (vid === f.activeVersionId) throw new HTTPException(409, { message: trK("Die aktive Version lässt sich nicht zurückziehen. Pausiere das Formular oder veröffentliche zuerst eine neue Version.") });
     const [v] = await db
       .update(schema.formVersion)
       .set({ withdrawnAt: new Date() })
@@ -508,7 +510,7 @@ export const forms = new Hono<AppEnv>()
     const [board] = await db.select().from(schema.board).where(eq(schema.board.id, f.boardId));
     if (!board) throw new HTTPException(404);
     const allowed = !user.isGuest && (await canSubmitInternal(db, f, board, user.id));
-    if (!allowed) throw new HTTPException(403, { message: 'Dieses Formular ist für dich nicht freigegeben.' });
+    if (!allowed) throw new HTTPException(403, { message: trK("Dieses Formular ist für dich nicht freigegeben.") });
     // Begonnene Sitzung fortsetzen – sie bleibt an ihre Version gebunden (V02)
     const now = new Date();
     let [session] = await db
@@ -622,7 +624,7 @@ export const forms = new Hono<AppEnv>()
       .innerJoin(schema.boardForm, eq(schema.boardForm.id, schema.formSubmission.formId))
       .leftJoin(schema.user, eq(schema.user.id, schema.formSubmission.submitterId))
       .where(eq(schema.formSubmission.cardId, cardId));
-    if (!s) throw new HTTPException(404, { message: 'Diese Karte stammt nicht aus einem Formular.' });
+    if (!s) throw new HTTPException(404, { message: trK("Diese Karte stammt nicht aus einem Formular.") });
     const result = s.sub.result as { route?: string | null; files?: { id: string; name: string }[] };
     const view: FormSubmissionView = {
       number: submissionNumber(s.sub.seq),
@@ -645,9 +647,9 @@ export const forms = new Hono<AppEnv>()
 
 async function ownSession(id: string, userId: string, allowSubmitted = false) {
   const [session] = await db.select().from(schema.formSession).where(eq(schema.formSession.id, uuidParam(id)));
-  if (!session || session.userId !== userId) throw new HTTPException(404, { message: 'Sitzung nicht gefunden' });
-  if (!allowSubmitted && session.submittedAt) throw new HTTPException(409, { message: 'Diese Einsendung ist bereits eingegangen.' });
-  if (!allowSubmitted && session.expiresAt < new Date()) throw new HTTPException(410, { message: 'Die Sitzung ist abgelaufen. Bitte das Formular neu öffnen.' });
+  if (!session || session.userId !== userId) throw new HTTPException(404, { message: trK("Sitzung nicht gefunden") });
+  if (!allowSubmitted && session.submittedAt) throw new HTTPException(409, { message: trK("Diese Einsendung ist bereits eingegangen.") });
+  if (!allowSubmitted && session.expiresAt < new Date()) throw new HTTPException(410, { message: trK("Die Sitzung ist abgelaufen. Bitte das Formular neu öffnen.") });
   const [v] = await db.select().from(schema.formVersion).where(eq(schema.formVersion.id, session.versionId));
   const [f] = await db.select({ boardId: schema.boardForm.boardId }).from(schema.boardForm).where(eq(schema.boardForm.id, session.formId));
   if (!v || !f) throw new HTTPException(404);

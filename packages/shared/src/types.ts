@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import type { ConditionGroup } from './automation.js';
 import type { SavedView } from './filter.js';
 import type { NotifyPrefs } from './notify.js';
@@ -7,10 +8,10 @@ export const ROLES = ['viewer', 'commenter', 'editor', 'owner'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
-  viewer: 'Betrachter',
-  commenter: 'Kommentierer',
-  editor: 'Bearbeiter',
-  owner: 'Besitzer',
+  viewer: trK("Betrachter"),
+  commenter: trK("Kommentierer"),
+  editor: trK("Bearbeiter"),
+  owner: trK("Besitzer"),
 };
 
 export function roleAtLeast(role: Role | undefined | null, min: Role): boolean {
@@ -19,11 +20,11 @@ export function roleAtLeast(role: Role | undefined | null, min: Role): boolean {
 }
 
 export const PRIORITIES = [
-  { value: 0, label: 'Keine' },
-  { value: 1, label: 'Niedrig' },
-  { value: 2, label: 'Mittel' },
-  { value: 3, label: 'Hoch' },
-  { value: 4, label: 'Dringend' },
+  { value: 0, label: trK("Keine") },
+  { value: 1, label: trK("Niedrig") },
+  { value: 2, label: trK("Mittel") },
+  { value: 3, label: trK("Hoch") },
+  { value: 4, label: trK("Dringend") },
 ] as const;
 
 export const LABEL_COLORS = [
@@ -43,7 +44,7 @@ export type LabelColor = (typeof LABEL_COLORS)[number];
 export type ColumnColor = LabelColor | 'brand' | `#${string}`;
 export const isLabelColor = (c: string): c is LabelColor => (LABEL_COLORS as readonly string[]).includes(c);
 
-export const DEFAULT_COLUMNS = ['Offen', 'In Arbeit', 'Prüfung', 'Erledigt'] as const;
+export const DEFAULT_COLUMNS = [trK("Offen"), trK("In Arbeit"), trK("Prüfung"), trK("Erledigt")] as const;
 
 export type CoverSize = 'half' | 'full';
 
@@ -288,22 +289,22 @@ export const FIELD_TYPES = [
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 export const FIELD_TYPE_LABELS: Record<FieldType, string> = {
-  text: 'Text',
-  longtext: 'Langer Text',
-  number: 'Zahl',
-  currency: 'Betrag (€)',
-  select: 'Auswahl',
-  multiselect: 'Mehrfachauswahl',
-  date: 'Datum',
+  text: trK("Text"),
+  longtext: trK("Langer Text"),
+  number: trK("Zahl"),
+  currency: trK("Betrag (€)"),
+  select: trK("Auswahl"),
+  multiselect: trK("Mehrfachauswahl"),
+  date: trK("Datum"),
   checkbox: 'Checkbox',
   url: 'Link',
-  email: 'E-Mail',
-  phone: 'Telefon',
+  email: trK("E-Mail"),
+  phone: trK("Telefon"),
   person: 'Person',
-  rating: 'Bewertung (1–5)',
-  approval: 'Freigabe',
-  sequence: 'Laufende Nummer',
-  formula: 'Berechnet (Formel)',
+  rating: trK("Bewertung (1–5)"),
+  approval: trK("Freigabe"),
+  sequence: trK("Laufende Nummer"),
+  formula: trK("Berechnet (Formel)"),
 };
 
 export interface FieldOption {
@@ -678,18 +679,18 @@ export interface Recurrence {
 }
 
 export const RECURRENCE_LABEL: Record<Recurrence['freq'], [string, string]> = {
-  daily: ['Täglich', 'Tage'],
-  weekly: ['Wöchentlich', 'Wochen'],
-  monthly: ['Monatlich', 'Monate'],
-  yearly: ['Jährlich', 'Jahre'],
+  daily: [trK("Täglich"), trK("Tage")],
+  weekly: [trK("Wöchentlich"), trK("Wochen")],
+  monthly: [trK("Monatlich"), trK("Monate")],
+  yearly: [trK("Jährlich"), trK("Jahre")],
 };
 
 export function describeRecurrence(r: Recurrence): string {
   const [single, plural] = RECURRENCE_LABEL[r.freq];
-  const base = r.interval === 1 ? single : `Alle ${r.interval} ${plural}`;
-  if (r.basis === 'completion') return `${base} nach Erledigung`;
+  const base = r.interval === 1 ? single : trK("Alle {0} {1}", r.interval, plural);
+  if (r.basis === 'completion') return trK("{0} nach Erledigung", base);
   // R01: Ankertag sichtbar machen (kürzere Monate: letzter Tag)
-  if (r.freq === 'monthly' && r.anchorDay) return `${base} am ${r.anchorDay}.${r.anchorDay > 28 ? ' (sonst am Monatsletzten)' : ''}`;
+  if (r.freq === 'monthly' && r.anchorDay) return `${base} am ${r.anchorDay}.${r.anchorDay > 28 ? (" " + trK("(sonst am Monatsletzten)")) : ''}`;
   return base;
 }
 
@@ -738,8 +739,8 @@ export interface MyCard extends CardSummary {
 export function formatMinutes(min: number): string {
   const h = Math.floor(min / 60);
   const m = Math.round(min % 60);
-  if (!h) return `${m} Min.`;
-  return m ? `${h} Std. ${m} Min.` : `${h} Std.`;
+  if (!h) return trK("{0} Min.", m);
+  return m ? trK("{0} Std. {1} Min.", h, m) : trK("{0} Std.", h);
 }
 
 /* ---------- v0.7: Flow-Kennzahlen ---------- */
@@ -797,9 +798,9 @@ export interface BoardMetrics {
 /** 0.73: Inhalt eines Kalender-Abos: nur Fristen, Start und Frist als einzelne Termine, Zeitraum als Block */
 export type CalendarFeedDates = 'due' | 'separate' | 'span';
 export const CALENDAR_FEED_DATES: { value: CalendarFeedDates; label: string; hint: string }[] = [
-  { value: 'due', label: 'Nur Fristen', hint: 'Ein Termin am Tag der Frist.' },
-  { value: 'separate', label: 'Start und Frist einzeln', hint: 'Je ein kurzer Termin für den Start und für die Frist – kein durchgehender Block.' },
-  { value: 'span', label: 'Zeitraum als Block', hint: 'Ein Termin von Start bis Frist, z. B. für mehrtägige Einsätze.' },
+  { value: 'due', label: trK("Nur Fristen"), hint: trK("Ein Termin am Tag der Frist.") },
+  { value: 'separate', label: trK("Start und Frist einzeln"), hint: trK("Je ein kurzer Termin für den Start und für die Frist – kein durchgehender Block.") },
+  { value: 'span', label: trK("Zeitraum als Block"), hint: trK("Ein Termin von Start bis Frist, z. B. für mehrtägige Einsätze.") },
 ];
 
 export interface CalendarFeed {

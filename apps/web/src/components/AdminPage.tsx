@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../locale';
 import { FormField, inputCls } from './ui/FormField';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,12 +14,12 @@ import { Button, cx, IconButton } from './ui/ui';
 
 /** 0.84.1: Reihenfolge nach Häufigkeit – Laufendes zuerst, Einmaliges (Anmeldung, E-Mail) hinten */
 const TABS = [
-  ['general', 'Allgemein', Settings],
-  ['users', 'Personen', Users],
+  ['general', trK("Allgemein"), Settings],
+  ['users', trK("Personen"), Users],
   ['teams', 'Teams', Building2],
-  ['appearance', 'Erscheinungsbild', Palette],
-  ['login', 'Anmeldung', KeyRound],
-  ['mail', 'E-Mail', Mail],
+  ['appearance', trK("Erscheinungsbild"), Palette],
+  ['login', trK("Anmeldung"), KeyRound],
+  ['mail', trK("E-Mail"), Mail],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -37,15 +38,15 @@ export function AdminPage() {
   if (me && !me.isAdmin)
     return (
       <div className="p-8">
-        <p className="mb-3">Dieser Bereich ist nur für Administratoren.</p>
-        <Button onClick={() => navigate('/')}>Zur Übersicht</Button>
+        <p className="mb-3">{trK("Dieser Bereich ist nur für Administratoren.")}</p>
+        <Button onClick={() => navigate('/')}>{trK("Zur Übersicht")}</Button>
       </div>
     );
 
   return (
     <div className="mx-auto flex min-h-full max-w-3xl flex-col px-4 pb-16">
       <header className="pt-safe flex items-center gap-2 py-3">
-        <IconButton label="Zur Übersicht" onClick={() => navigate('/')}>
+        <IconButton label={trK("Zur Übersicht")} onClick={() => navigate('/')}>
           <ArrowLeft size={20} />
         </IconButton>
         <h1 className="flex-1 text-xl font-bold">Administration</h1>
@@ -55,7 +56,7 @@ export function AdminPage() {
       {/* Linie als Schatten statt Rahmen: kein -mb-px-Überstand, darum kein senkrechter Scrollbalken; waagerecht wischen am Handy ohne sichtbaren Balken */}
       <div
         role="tablist"
-        aria-label="Bereiche"
+        aria-label={trK("Bereiche")}
         className="mb-5 flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--line)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {TABS.map(([k, label, Icon]) => (
@@ -102,13 +103,13 @@ const PRESETS: { label: string; host: string; port: number; security: SmtpSecuri
   { label: 'Microsoft 365', host: 'smtp.office365.com', port: 587, security: 'starttls' },
   { label: 'Gmail / Google Workspace', host: 'smtp.gmail.com', port: 587, security: 'starttls' },
   { label: 'Mailjet', host: 'in-v3.mailjet.com', port: 587, security: 'starttls' },
-  { label: 'Brevo', host: 'smtp-relay.brevo.com', port: 587, security: 'starttls' },
+  { label: trK("Brevo"), host: 'smtp-relay.brevo.com', port: 587, security: 'starttls' },
 ];
 
 const SECURITY_LABEL: Record<SmtpSecurity, string> = {
-  starttls: 'STARTTLS (meist Port 587)',
+  starttls: trK("STARTTLS (meist Port 587)"),
   tls: 'SSL/TLS (meist Port 465)',
-  none: 'Keine (nur im internen Netz)',
+  none: trK("Keine (nur im internen Netz)"),
 };
 const DEFAULT_PORT: Record<SmtpSecurity, number> = { starttls: 587, tls: 465, none: 25 };
 
@@ -148,7 +149,7 @@ function MailSettings({ settings }: { settings: AdminSettings }) {
       qc.setQueryData(['admin-settings'], res);
       void qc.invalidateQueries({ queryKey: ['config'] });
       setPassword(undefined);
-      toast.info('E-Mail-Einstellungen gespeichert.');
+      toast.info(trK("E-Mail-Einstellungen gespeichert."));
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -171,21 +172,19 @@ function MailSettings({ settings }: { settings: AdminSettings }) {
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">E-Mail-Versand (SMTP)</h2>
+        <h2 className="text-lg font-semibold">{trK("E-Mail-Versand (SMTP)")}</h2>
         <p className="text-sm text-[var(--ink-soft)]">
-          Wird für Einladungen, „Passwort vergessen“, Erwähnungen, Zuweisungen und Fristerinnerungen gebraucht. Ohne SMTP
-          funktioniert KaBa weiter – Benachrichtigungen gibt es dann nur in der App.
+          {trK("Wird für Einladungen, „Passwort vergessen“, Erwähnungen, Zuweisungen und Fristerinnerungen gebraucht. Ohne SMTP funktioniert KaBa weiter – Benachrichtigungen gibt es dann nur in der App.")}
         </p>
         {s.source === 'env' && (
           <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-            Die aktuellen Werte kommen aus Umgebungsvariablen (SMTP_…). Wenn du hier speicherst, gelten ab dann die Werte aus diesem
-            Formular.
+            {trK("Die aktuellen Werte kommen aus Umgebungsvariablen (SMTP_…). Wenn du hier speicherst, gelten ab dann die Werte aus diesem Formular.")}
           </p>
         )}
         {s.passwordUnreadable && (
           <p className="mt-2 flex gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950 dark:text-rose-100">
             <AlertTriangle size={18} className="shrink-0" />
-            Das gespeicherte Passwort lässt sich nicht mehr entschlüsseln (KABA_SECRET wurde geändert). Bitte neu eingeben.
+            {trK("Das gespeicherte Passwort lässt sich nicht mehr entschlüsseln (KABA_SECRET wurde geändert). Bitte neu eingeben.")}
           </p>
         )}
       </section>
@@ -201,15 +200,15 @@ function MailSettings({ settings }: { settings: AdminSettings }) {
         <label className="flex min-h-11 items-center gap-3 rounded-xl border border-[var(--line)] p-3">
           <input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
           <span className="flex-1">
-            <span className="block text-sm font-medium">E-Mail-Versand aktiv</span>
-            <span className="text-xs text-[var(--ink-soft)]">Ausgeschaltet bleiben E-Mails in der Warteschlange.</span>
+            <span className="block text-sm font-medium">{trK("E-Mail-Versand aktiv")}</span>
+            <span className="text-xs text-[var(--ink-soft)]">{trK("Ausgeschaltet bleiben E-Mails in der Warteschlange.")}</span>
           </span>
         </label>
 
         <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-6">
-          <legend className="sr-only">Server</legend>
+          <legend className="sr-only">{trK("Server")}</legend>
           <div className="sm:col-span-6">
-            <FormField label="Vorlage (optional)" hint="Füllt Server, Port und Verschlüsselung. Zugangsdaten trägst du selbst ein.">
+            <FormField label={trK("Vorlage (optional)")} hint={trK("Füllt Server, Port und Verschlüsselung. Zugangsdaten trägst du selbst ein.")}>
               <select
                 className={inputCls}
                 value=""
@@ -218,7 +217,7 @@ function MailSettings({ settings }: { settings: AdminSettings }) {
                   if (p) setForm((f) => ({ ...f, host: p.host, port: p.port, security: p.security }));
                 }}
               >
-                <option value="">Anbieter wählen …</option>
+                <option value="">{trK("Anbieter wählen …")}</option>
                 {PRESETS.map((p) => (
                   <option key={p.label}>{p.label}</option>
                 ))}
@@ -226,7 +225,7 @@ function MailSettings({ settings }: { settings: AdminSettings }) {
             </FormField>
           </div>
           <div className="sm:col-span-4">
-            <FormField label="SMTP-Server" htmlFor="smtp-host">
+            <FormField label={trK("SMTP-Server")} htmlFor="smtp-host">
               <input id="smtp-host" className={inputCls} value={form.host} onChange={(e) => set('host', e.target.value)} placeholder="smtp.beispiel.de" autoCapitalize="off" spellCheck={false} />
             </FormField>
           </div>
@@ -236,7 +235,7 @@ function MailSettings({ settings }: { settings: AdminSettings }) {
             </FormField>
           </div>
           <div className="sm:col-span-6">
-            <FormField label="Verschlüsselung" htmlFor="smtp-sec">
+            <FormField label={trK("Verschlüsselung")} htmlFor="smtp-sec">
               <select
                 id="smtp-sec"
                 className={inputCls}
@@ -255,31 +254,31 @@ function MailSettings({ settings }: { settings: AdminSettings }) {
             </FormField>
           </div>
           <div className="sm:col-span-3">
-            <FormField label="Benutzername" htmlFor="smtp-user" hint="Meist die vollständige E-Mail-Adresse.">
+            <FormField label={trK("Benutzername")} htmlFor="smtp-user" hint={trK("Meist die vollständige E-Mail-Adresse.")}>
               <input id="smtp-user" className={inputCls} value={form.username} onChange={(e) => set('username', e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} />
             </FormField>
           </div>
           <div className="sm:col-span-3">
             <FormField
-              label="Passwort"
+              label={trK("Passwort")}
               htmlFor="smtp-pass"
               hint={
                 password === null ? (
                   <>
-                    Wird beim Speichern entfernt.{' '}
+                    {trK("Wird beim Speichern entfernt.")}{' '}
                     <button type="button" className="underline" onClick={() => setPassword(undefined)}>
-                      Rückgängig
+                      {trK("Rückgängig")}
                     </button>
                   </>
                 ) : s.hasPassword && password === undefined ? (
                   <>
-                    Ein Passwort ist gespeichert (verschlüsselt). Leer lassen, um es zu behalten.{' '}
+                    {trK("Ein Passwort ist gespeichert (verschlüsselt). Leer lassen, um es zu behalten.")}{' '}
                     <button type="button" className="underline" onClick={() => setPassword(null)}>
-                      Entfernen
+                      {trK("Entfernen")}
                     </button>
                   </>
                 ) : (
-                  'Wird verschlüsselt gespeichert und nie wieder angezeigt.'
+                  trK("Wird verschlüsselt gespeichert und nie wieder angezeigt.")
                 )
               }
             >
@@ -295,17 +294,17 @@ function MailSettings({ settings }: { settings: AdminSettings }) {
             </FormField>
           </div>
           <div className="sm:col-span-3">
-            <FormField label="Absender-E-Mail" htmlFor="smtp-from" hint="Muss der Server versenden dürfen (oft = Benutzername).">
+            <FormField label={trK("Absender-E-Mail")} htmlFor="smtp-from" hint={trK("Muss der Server versenden dürfen (oft = Benutzername).")}>
               <input id="smtp-from" className={inputCls} type="email" value={form.fromEmail} onChange={(e) => set('fromEmail', e.target.value)} placeholder="kanban@example.org" />
             </FormField>
           </div>
           <div className="sm:col-span-3">
-            <FormField label="Absender-Name" htmlFor="smtp-name">
+            <FormField label={trK("Absender-Name")} htmlFor="smtp-name">
               <input id="smtp-name" className={inputCls} value={form.fromName} onChange={(e) => set('fromName', e.target.value)} placeholder={settings.general.instanceName} />
             </FormField>
           </div>
           <div className="sm:col-span-6">
-            <FormField label="Antwort an (optional)" htmlFor="smtp-reply" hint="Wohin Antworten auf KaBa-E-Mails gehen, z. B. eure Geschäftsstelle.">
+            <FormField label={trK("Antwort an (optional)")} htmlFor="smtp-reply" hint={trK("Wohin Antworten auf KaBa-E-Mails gehen, z. B. eure Geschäftsstelle.")}>
               <input id="smtp-reply" className={inputCls} type="email" value={form.replyTo} onChange={(e) => set('replyTo', e.target.value)} />
             </FormField>
           </div>
@@ -319,22 +318,22 @@ function MailSettings({ settings }: { settings: AdminSettings }) {
             className="mt-0.5 size-5 accent-[var(--color-accent)]"
           />
           <span>
-            <span className="block text-sm font-medium">Selbstsignierte Zertifikate erlauben</span>
-            <span className="text-xs text-[var(--ink-soft)]">Nur für eigene Mailserver im internen Netz. Schwächt die Prüfung der Verbindung.</span>
+            <span className="block text-sm font-medium">{trK("Selbstsignierte Zertifikate erlauben")}</span>
+            <span className="text-xs text-[var(--ink-soft)]">{trK("Nur für eigene Mailserver im internen Netz. Schwächt die Prüfung der Verbindung.")}</span>
           </span>
         </label>
 
         <div className="flex flex-col gap-3 rounded-xl border border-[var(--line)] p-3 sm:flex-row sm:items-end">
           <div className="flex-1">
-            <FormField label="Test-E-Mail senden an" htmlFor="smtp-test">
+            <FormField label={trK("Test-E-Mail senden an")} htmlFor="smtp-test">
               <input id="smtp-test" className={inputCls} type="email" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
             </FormField>
           </div>
           <Button type="button" onClick={() => void test()} disabled={busy !== null || !form.host || !testTo}>
-            {busy === 'test' ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} Testen
+            {busy === 'test' ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} {trK("Testen")}
           </Button>
         </div>
-        <p className="-mt-2 text-xs text-[var(--ink-soft)]">Der Test nutzt die Werte im Formular, auch wenn sie noch nicht gespeichert sind.</p>
+        <p className="-mt-2 text-xs text-[var(--ink-soft)]">{trK("Der Test nutzt die Werte im Formular, auch wenn sie noch nicht gespeichert sind.")}</p>
         {result && (
           <p
             role={result.ok ? 'status' : 'alert'}
@@ -350,7 +349,7 @@ function MailSettings({ settings }: { settings: AdminSettings }) {
 
         <div className="flex justify-end">
           <Button type="submit" variant="primary" disabled={busy !== null}>
-            {busy === 'save' && <Loader2 size={16} className="animate-spin" />} Speichern
+            {busy === 'save' && <Loader2 size={16} className="animate-spin" />} {trK("Speichern")}
           </Button>
         </div>
       </form>
@@ -369,12 +368,12 @@ function MailLog() {
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center">
-        <h2 className="flex-1 text-base font-semibold">Zuletzt verschickt</h2>
-        <IconButton label="Aktualisieren" onClick={() => void refetch()}>
+        <h2 className="flex-1 text-base font-semibold">{trK("Zuletzt verschickt")}</h2>
+        <IconButton label={trK("Aktualisieren")} onClick={() => void refetch()}>
           <RotateCw size={16} className={isFetching ? 'animate-spin' : ''} />
         </IconButton>
       </div>
-      {!data?.length && <p className="text-sm text-[var(--ink-soft)]">Noch keine E-Mails.</p>}
+      {!data?.length && <p className="text-sm text-[var(--ink-soft)]">{trK("Noch keine E-Mails.")}</p>}
       <ul className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
         {data?.map((m) => (
           <li key={m.id} className="flex flex-col gap-0.5 px-3 py-2.5 text-sm">
@@ -388,13 +387,13 @@ function MailLog() {
                   m.status === 'cancelled' && 'bg-black/10 text-[var(--ink)] dark:bg-white/15',
                 )}
               >
-                {m.status === 'sent' ? 'Gesendet' : m.status === 'pending' ? 'Wartet' : m.status === 'cancelled' ? 'Verworfen' : 'Fehlgeschlagen'}
+                {m.status === 'sent' ? trK("Gesendet") : m.status === 'pending' ? trK("Wartet") : m.status === 'cancelled' ? trK("Verworfen") : trK("Fehlgeschlagen")}
               </span>
               <span className="min-w-0 flex-1 truncate font-medium">{m.subject}</span>
             </div>
             <span className="text-xs text-[var(--ink-soft)]">
-              an {m.to} · {new Date(m.createdAt).toLocaleString('de-DE')}
-              {m.attempts > 1 && ` · ${m.attempts} Versuche`}
+              {trK("an")} {m.to} · {new Date(m.createdAt).toLocaleString(uiRegion())}
+              {m.attempts > 1 && (" " + trK("· {0} Versuche", m.attempts))}
             </span>
             {m.lastError && m.status === 'cancelled' && <span className="text-xs text-[var(--ink-soft)]">{m.lastError}</span>}
             {m.lastError && m.status !== 'sent' && m.status !== 'cancelled' && (
@@ -407,7 +406,7 @@ function MailLog() {
                     void refetch();
                   }}
                 >
-                  Erneut versuchen
+                  {trK("Erneut versuchen")}
                 </button>
               </span>
             )}
@@ -434,21 +433,21 @@ function GeneralSettingsForm({ settings }: { settings: AdminSettings }) {
           const res = await api.put<AdminSettings>('/api/admin/settings/general', { instanceName: name.trim(), signup, webhooksAllowPrivate: allowPrivate });
           qc.setQueryData(['admin-settings'], res);
           void qc.invalidateQueries({ queryKey: ['config'] });
-          toast.info('Gespeichert.');
+          toast.info(trK("Gespeichert."));
         } catch (err) {
           toast.error((err as Error).message);
         }
       }}
     >
-      <FormField label="Name der Instanz" htmlFor="inst-name" hint="Erscheint auf der Anmeldeseite und in E-Mails, z. B. „Museum Kanban“.">
+      <FormField label={trK("Name der Instanz")} htmlFor="inst-name" hint={trK("Erscheint auf der Anmeldeseite und in E-Mails, z. B. „Museum Kanban“.")}>
         <input id="inst-name" className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} />
       </FormField>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">Registrierung</legend>
+        <legend className="mb-1 text-sm font-medium">{trK("Registrierung")}</legend>
         {(
           [
-            ['invite', 'Nur mit Einladung', 'Neue Personen können sich nur registrieren, wenn sie zu einem Board eingeladen wurden.'],
-            ['open', 'Offen', 'Jede Person, die die Adresse kennt, kann ein Konto anlegen.'],
+            ['invite', trK("Nur mit Einladung"), trK("Neue Personen können sich nur registrieren, wenn sie zu einem Board eingeladen wurden.")],
+            ['open', trK("Offen"), trK("Jede Person, die die Adresse kennt, kann ein Konto anlegen.")],
           ] as const
         ).map(([v, label, hint]) => (
           <label key={v} className={cx('flex items-start gap-3 rounded-xl border p-3', signup === v ? 'border-accent bg-accent-soft/50' : 'border-[var(--line)]')}>
@@ -465,15 +464,14 @@ function GeneralSettingsForm({ settings }: { settings: AdminSettings }) {
         <label className="flex items-start gap-3 rounded-xl border border-[var(--line)] p-3">
           <input type="checkbox" checked={allowPrivate} onChange={(e) => setAllowPrivate(e.target.checked)} className="mt-0.5 size-5 accent-[var(--color-accent)]" />
           <span>
-            <span className="block text-sm font-medium">Ziele im internen Netz erlauben</span>
+            <span className="block text-sm font-medium">{trK("Ziele im internen Netz erlauben")}</span>
             <span className="text-xs text-[var(--ink-soft)]">
-              Nötig, wenn Webhooks z. B. ein n8n im selben Docker-Netz oder unter 192.168.… aufrufen sollen. Nur einschalten, wenn du allen
-              Board-Besitzern vertraust – sonst könnten sie damit interne Dienste ansprechen.
+              {trK("Nötig, wenn Webhooks z. B. ein n8n im selben Docker-Netz oder unter 192.168.… aufrufen sollen. Nur einschalten, wenn du allen Board-Besitzern vertraust – sonst könnten sie damit interne Dienste ansprechen.")}
             </span>
           </span>
         </label>
       </fieldset>
-      <FormField label="Öffentliche Adresse" htmlFor="public-url" hint="Wird über die Variable KABA_URL im Stack festgelegt.">
+      <FormField label={trK("Öffentliche Adresse")} htmlFor="public-url" hint={trK("Wird über die Variable KABA_URL im Stack festgelegt.")}>
         <input id="public-url" className={inputCls} value={settings.publicUrl} readOnly disabled />
       </FormField>
       <BackupInfo status={settings.backup} />
@@ -481,7 +479,7 @@ function GeneralSettingsForm({ settings }: { settings: AdminSettings }) {
       <OfficeInfo status={settings.office} />
       <div className="flex justify-end">
         <Button type="submit" variant="primary">
-          Speichern
+          {trK("Speichern")}
         </Button>
       </div>
     </form>
@@ -501,12 +499,11 @@ function BackupInfo({ status }: { status: AdminSettings['backup'] }) {
   if (!status) {
     text = (
       <>
-        Kein Backup-Container eingebunden. Die Stack-Vorlage enthält den Dienst <code>backup</code> – siehe
-        Betriebsdoku.
+        {trK("Kein Backup-Container eingebunden. Die Stack-Vorlage enthält den Dienst")} <code>backup</code> {trK("– siehe Betriebsdoku.")}
       </>
     );
   } else if (!status.time) {
-    text = 'Backup-Container läuft, die erste Sicherung steht noch aus.';
+    text = trK("Backup-Container läuft, die erste Sicherung steht noch aus.");
   } else {
     const when = new Date(status.time);
     const ageH = (Date.now() - when.getTime()) / 3_600_000;
@@ -515,16 +512,16 @@ function BackupInfo({ status }: { status: AdminSettings['backup'] }) {
     text = (
       <>
         <span className="block font-medium">
-          {status.ok ? 'Letzte Sicherung' : 'Letzte Sicherung fehlgeschlagen'}:{' '}
-          {when.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}
-          {stale && status.ok && ' – älter als einen Tag'}
+          {status.ok ? trK("Letzte Sicherung") : trK("Letzte Sicherung fehlgeschlagen")}:{' '}
+          {when.toLocaleString(uiRegion(), { dateStyle: 'medium', timeStyle: 'short' })}
+          {stale && status.ok && (" " + trK("– älter als einen Tag"))}
         </span>
         {status.error && <span className="block">{status.error}</span>}
         {status.ok && (
           <span className="block text-xs text-[var(--ink-soft)]">
-            Datenbank {formatBytes(status.databaseBytes)} · Dateien {formatBytes(status.filesBytes)}
-            {status.schedule && ` · täglich ${status.schedule} Uhr`}
-            {status.keepDays && ` · ${status.keepDays} Tage aufbewahrt`}
+            {trK("Datenbank")} {formatBytes(status.databaseBytes)} {trK("· Dateien")} {formatBytes(status.filesBytes)}
+            {status.schedule && (" " + trK("· täglich {0} Uhr", status.schedule))}
+            {status.keepDays && (" " + trK("· {0} Tage aufbewahrt", status.keepDays))}
           </span>
         )}
       </>
@@ -532,7 +529,7 @@ function BackupInfo({ status }: { status: AdminSettings['backup'] }) {
   }
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium">Sicherung</span>
+      <span className="text-sm font-medium">{trK("Sicherung")}</span>
       <p className={cx('rounded-xl border p-3 text-sm', tone)}>{text}</p>
     </div>
   );
@@ -561,35 +558,35 @@ function ScannerInfo({ initial }: { initial: AdminSettings['scanner'] }) {
         : 'border-[var(--line)]';
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium">Virenprüfung</span>
+      <span className="text-sm font-medium">{trK("Virenprüfung")}</span>
       <div className={cx('flex flex-wrap items-start gap-2 rounded-xl border p-3 text-sm', tone)} role="status" aria-live="polite">
         <p className="min-w-0 flex-1">
           {status.state === 'off' ? (
             <>
-              Nicht eingerichtet. Ohne Scanner lassen sich öffentliche Formulare mit Dateifragen nicht veröffentlichen. Einrichten über die Variable{' '}
-              <code>KABA_CLAMAV</code> – eigener Scanner oder ein gemeinsamer für mehrere Installationen auf dem Host, siehe Betriebsdoku.
+              {trK("Nicht eingerichtet. Ohne Scanner lassen sich öffentliche Formulare mit Dateifragen nicht veröffentlichen. Einrichten über die Variable")}{' '}
+              <code>KABA_CLAMAV</code> {trK("– eigener Scanner oder ein gemeinsamer für mehrere Installationen auf dem Host, siehe Betriebsdoku.")}
             </>
           ) : status.state === 'ok' ? (
             <>
-              <span className="block font-medium">Erreichbar unter {status.address}</span>
+              <span className="block font-medium">{trK("Erreichbar unter")} {status.address}</span>
               {(status.version || status.signatures) && (
                 <span className="block text-xs text-[var(--ink-soft)]">
                   {status.version}
-                  {status.signatures && ` · Signaturen ${status.signatures}`}
+                  {status.signatures && (" " + trK("· Signaturen {0}", status.signatures))}
                 </span>
               )}
             </>
           ) : (
             <>
-              <span className="block font-medium">Nicht erreichbar: {status.address}</span>
+              <span className="block font-medium">{trK("Nicht erreichbar:")} {status.address}</span>
               <span className="block">{status.error}</span>
-              <span className="block text-xs text-[var(--ink-soft)]">Öffentliche Uploads werden abgelehnt, bis der Scanner wieder antwortet. Der erste Start dauert einige Minuten.</span>
+              <span className="block text-xs text-[var(--ink-soft)]">{trK("Öffentliche Uploads werden abgelehnt, bis der Scanner wieder antwortet. Der erste Start dauert einige Minuten.")}</span>
             </>
           )}
         </p>
         {status.state !== 'off' && (
           <Button type="button" size="sm" disabled={busy} onClick={() => void recheck()}>
-            Erneut prüfen
+            {trK("Erneut prüfen")}
           </Button>
         )}
       </div>
@@ -602,18 +599,18 @@ function OfficeInfo({ status }: { status: AdminSettings['office'] | undefined })
   if (!status) return null;
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium">Vorschau für Office-Dokumente</span>
+      <span className="text-sm font-medium">{trK("Vorschau für Office-Dokumente")}</span>
       <p
         className={cx('rounded-xl border p-3 text-sm', status.available ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40' : 'border-[var(--line)]')}
         role="status"
       >
         {status.available ? (
           <>
-            <span className="block font-medium">Eingerichtet ({status.version})</span>
-            <span className="block text-xs text-[var(--ink-soft)]">Word, Excel, PowerPoint und OpenDocument werden beim ersten Öffnen in ein PDF umgewandelt und zwischengespeichert.</span>
+            <span className="block font-medium">{trK("Eingerichtet (")}{status.version})</span>
+            <span className="block text-xs text-[var(--ink-soft)]">{trK("Word, Excel, PowerPoint und OpenDocument werden beim ersten Öffnen in ein PDF umgewandelt und zwischengespeichert.")}</span>
           </>
         ) : (
-          <>Nicht verfügbar. Das offizielle Image bringt LibreOffice mit; abgeschaltet ist die Vorschau mit <code>KABA_OFFICE=aus</code>. Herunterladen geht weiterhin.</>
+          <>{trK("Nicht verfügbar. Das offizielle Image bringt LibreOffice mit; abgeschaltet ist die Vorschau mit")} <code>KABA_OFFICE=aus</code>{trK(". Herunterladen geht weiterhin.")}</>
         )}
       </p>
     </div>
@@ -627,17 +624,17 @@ function UsersList() {
   const { data, refetch } = useQuery({ queryKey: ['admin-users'], queryFn: () => api.get<AdminUser[]>('/api/admin/users') });
   return (
     <section className="flex flex-col gap-2">
-      <p className="text-sm text-[var(--ink-soft)]">Admins verwalten E-Mail, Registrierung und Personen. Board-Rechte vergeben die Board-Besitzer.</p>
+      <p className="text-sm text-[var(--ink-soft)]">{trK("Admins verwalten E-Mail, Registrierung und Personen. Board-Rechte vergeben die Board-Besitzer.")}</p>
       <ul className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
         {data?.map((u) => (
           <li key={u.id} className="flex items-center gap-3 px-3 py-2.5">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">
                 {u.name}
-                {u.id === me?.id && ' (du)'}
+                {u.id === me?.id && trK(" (du)")}
               </p>
               <p className="truncate text-xs text-[var(--ink-soft)]">
-                {u.email} · {u.boardCount} {u.boardCount === 1 ? 'Board' : 'Boards'} · seit {new Date(u.createdAt).toLocaleDateString('de-DE')}
+                {u.email} · {u.boardCount} {u.boardCount === 1 ? 'Board' : 'Boards'} {trK("· seit")} {new Date(u.createdAt).toLocaleDateString(uiRegion())}
               </p>
             </div>
             <label className="flex min-h-10 items-center gap-2 text-sm">
@@ -695,43 +692,41 @@ function TeamsMigration() {
   return (
     <section className="flex flex-col gap-4">
       <p className="text-sm text-[var(--ink-soft)]">
-        Seit 0.23 gehören Boards zu Teams. Bestehende Boards bleiben zunächst <b>ohne Team</b> und funktionieren unverändert. Nichts wird automatisch einem Team
-        zugeschlagen. Teams legt jede Person mit Konto unter „Teams“ an; Besitzer können eigene Boards selbst übernehmen.
+        {trK("Seit 0.23 gehören Boards zu Teams. Bestehende Boards bleiben zunächst")} <b>{trK("ohne Team")}</b> {trK("und funktionieren unverändert. Nichts wird automatisch einem Team zugeschlagen. Teams legt jede Person mit Konto unter „Teams“ an; Besitzer können eigene Boards selbst übernehmen.")}
       </p>
       <p className="text-sm text-[var(--ink-soft)]">
-        Für eine Installation mit nur einem Team kannst du hier mehrere Boards auf einmal übernehmen. Die Besitzer der gewählten Boards werden dabei Mitglieder
-        des Teams, alle anderen bleiben externe Gäste. Freigaben ändern sich nicht.
+        {trK("Für eine Installation mit nur einem Team kannst du hier mehrere Boards auf einmal übernehmen. Die Besitzer der gewählten Boards werden dabei Mitglieder des Teams, alle anderen bleiben externe Gäste. Freigaben ändern sich nicht.")}
       </p>
       {data.teams.length === 0 ? (
         <p className="rounded-xl border border-dashed border-[var(--line)] p-4 text-sm">
-          Es gibt noch kein Team. Lege zuerst unter{' '}
+          {trK("Es gibt noch kein Team. Lege zuerst unter")}{' '}
           <a href="/teams" onClick={(e) => (e.preventDefault(), navigate('/teams'))} className="text-accent-fg underline">
             Teams
           </a>{' '}
-          eines an.
+          {trK("eines an.")}
         </p>
       ) : (
-        <FormField label="Zielteam" htmlFor="mig-team">
+        <FormField label={trK("Zielteam")} htmlFor="mig-team">
           <select
             id="mig-team"
             className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
             value={teamId}
             onChange={(e) => setTeamId(e.target.value)}
           >
-            <option value="">Bitte wählen …</option>
+            <option value="">{trK("Bitte wählen …")}</option>
             {data.teams.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} ({t.memberCount} Mitglieder)
+                {t.name} ({t.memberCount} {trK("Mitglieder)")}
               </option>
             ))}
           </select>
         </FormField>
       )}
       <div className="flex items-center gap-2">
-        <h2 className="flex-1 text-base font-semibold">Boards ohne Team ({data.boards.length})</h2>
+        <h2 className="flex-1 text-base font-semibold">{trK("Boards ohne Team (")}{data.boards.length})</h2>
         {data.boards.length > 0 && (
           <Button size="sm" variant="ghost" onClick={() => setChosen(chosen.length === data.boards.length ? [] : data.boards.map((b) => b.id))}>
-            {chosen.length === data.boards.length ? 'Keine' : 'Alle'} auswählen
+            {chosen.length === data.boards.length ? trK("Keine") : trK("Alle")} {trK("auswählen")}
           </Button>
         )}
       </div>
@@ -748,21 +743,21 @@ function TeamsMigration() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{b.title}</span>
                 <span className="block truncate text-xs text-[var(--ink-soft)]">
-                  Besitzer: {b.owners.map((o) => o.name).join(', ') || '–'} · {b.memberCount} mit Zugriff
+                  {trK("Besitzer:")} {b.owners.map((o) => o.name).join(', ') || '–'} · {b.memberCount} {trK("mit Zugriff")}
                 </span>
               </span>
             </label>
           </li>
         ))}
-        {data.boards.length === 0 && <li className="p-3 text-sm text-[var(--ink-soft)]">Alle Boards gehören zu einem Team.</li>}
+        {data.boards.length === 0 && <li className="p-3 text-sm text-[var(--ink-soft)]">{trK("Alle Boards gehören zu einem Team.")}</li>}
       </ul>
       {team && chosen.length > 0 && (
         <p
           className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
           role="status"
         >
-          {chosen.length === 1 ? '1 Board' : `${chosen.length} Boards`} kommen ins Team „{team.name}“. Neu im Team (als Mitglied):{' '}
-          {[...owners.values()].join(', ') || 'niemand'}. Freigaben bleiben unverändert.
+          {chosen.length === 1 ? '1 Board' : trK("{0} Boards", chosen.length)} {trK("kommen ins Team „")}{team.name}{trK("“. Neu im Team (als Mitglied):")}{' '}
+          {[...owners.values()].join(', ') || 'niemand'}{trK(". Freigaben bleiben unverändert.")}
         </p>
       )}
       <Button
@@ -770,11 +765,11 @@ function TeamsMigration() {
         className="self-start"
         disabled={!team || !chosen.length || busy}
         onClick={async () => {
-          if (!team || !window.confirm(`${chosen.length === 1 ? '1 Board' : `${chosen.length} Boards`} ins Team „${team.name}“ übernehmen?`)) return;
+          if (!team || !window.confirm(trK("{0} ins Team „{1}“ übernehmen?", chosen.length === 1 ? '1 Board' : trK("{0} Boards", chosen.length), team.name))) return;
           setBusy(true);
           try {
             const r = await api.post<{ boards: number; membersAdded: number }>(`/api/admin/teams/${team.id}/adopt`, { boardIds: chosen });
-            toast.info(`${r.boards} Board(s) übernommen, ${r.membersAdded} Person(en) neu im Team.`);
+            toast.info(trK("{0} Board(s) übernommen, {1} Person(en) neu im Team.", r.boards, r.membersAdded));
             setChosen([]);
           } catch (err) {
             toast.error((err as Error).message);
@@ -784,7 +779,7 @@ function TeamsMigration() {
           }
         }}
       >
-        Ins Team übernehmen
+        {trK("Ins Team übernehmen")}
       </Button>
     </section>
   );

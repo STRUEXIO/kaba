@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Gastzugang über Links.
  *
@@ -49,8 +50,8 @@ export async function shareLinkBoard(token: string): Promise<string | null> {
 
 async function usableLink(token: string): Promise<LinkRow> {
   const l = await findLink(token);
-  if (!l) throw new HTTPException(404, { message: 'Diesen Gastlink gibt es nicht (mehr). Bitte frag nach einem neuen.' });
-  if (expired(l)) throw new HTTPException(410, { message: 'Dieser Gastlink ist abgelaufen. Bitte frag nach einem neuen.' });
+  if (!l) throw new HTTPException(404, { message: trK("Diesen Gastlink gibt es nicht (mehr). Bitte frag nach einem neuen.") });
+  if (expired(l)) throw new HTTPException(410, { message: trK("Dieser Gastlink ist abgelaufen. Bitte frag nach einem neuen.") });
   return l;
 }
 
@@ -58,7 +59,7 @@ async function usableLink(token: string): Promise<LinkRow> {
 const joins = new Map<string, number[]>();
 function allowGuestCreation(c: Context): boolean {
   const incoming = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming;
-  const ip = c.req.header('x-real-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? incoming?.socket?.remoteAddress ?? 'unbekannt';
+  const ip = c.req.header('x-real-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? incoming?.socket?.remoteAddress ?? trK("unbekannt");
   const now = Date.now();
   const list = (joins.get(ip) ?? []).filter((t) => now - t < 3600_000);
   if (list.length >= 20) return false;
@@ -72,7 +73,7 @@ async function addViaLink(l: LinkRow, userId: string): Promise<void> {
   // Teamsperre: ein alter Link hebt sie nicht auf
   const [b] = await db.select({ teamId: schema.board.teamId }).from(schema.board).where(eq(schema.board.id, l.boardId));
   if (b?.teamId && (await isBlocked(db, b.teamId, userId))) {
-    throw new HTTPException(403, { message: 'Dein Zugang zu diesem Team wurde entzogen. Bitte wende dich an die Teamverwaltung.' });
+    throw new HTTPException(403, { message: trK("Dein Zugang zu diesem Team wurde entzogen. Bitte wende dich an die Teamverwaltung.") });
   }
   await db.transaction(async (tx) => {
     const added = await grantLink(tx, l.boardId, userId, l.id, l.role);
@@ -87,7 +88,7 @@ export const sharePublic = new Hono()
   .get('/share/:token', async (c) => {
     const l = await usableLink(c.req.param('token'));
     const [b] = await db.select({ title: schema.board.title, archivedAt: schema.board.archivedAt }).from(schema.board).where(eq(schema.board.id, l.boardId));
-    if (!b || b.archivedAt) throw new HTTPException(404, { message: 'Dieses Board gibt es nicht mehr.' });
+    if (!b || b.archivedAt) throw new HTTPException(404, { message: trK("Dieses Board gibt es nicht mehr.") });
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     const member = session ? !!(await boardRole(l.boardId, session.user.id)) : false;
     const out: ShareLinkPreview = {
@@ -113,15 +114,15 @@ export const sharePublic = new Hono()
     }
     let { name } = c.req.valid('json');
     if (!name) {
-      if (l.role !== 'viewer') throw new HTTPException(400, { message: 'Bitte gib deinen Namen an – die anderen sehen ihn bei deinen Änderungen.' });
-      name = 'Gast';
+      if (l.role !== 'viewer') throw new HTTPException(400, { message: trK("Bitte gib deinen Namen an – die anderen sehen ihn bei deinen Änderungen.") });
+      name = trK("Gast");
     }
     const [{ n }] = (await db
       .select({ n: dsql<number>`count(*)::int` })
       .from(schema.boardGrant)
       .where(and(eq(schema.boardGrant.linkId, l.id), eq(schema.boardGrant.source, 'link')))) as [{ n: number }];
-    if (n >= MAX_MEMBERS_PER_LINK) throw new HTTPException(429, { message: 'Über diesen Link sind schon sehr viele Personen beigetreten.' });
-    if (!allowGuestCreation(c)) throw new HTTPException(429, { message: 'Zu viele Versuche. Bitte später noch einmal.' });
+    if (n >= MAX_MEMBERS_PER_LINK) throw new HTTPException(429, { message: trK("Über diesen Link sind schon sehr viele Personen beigetreten.") });
+    if (!allowGuestCreation(c)) throw new HTTPException(429, { message: trK("Zu viele Versuche. Bitte später noch einmal.") });
 
     const res = await signupContext.run({ kind: 'guest', name }, () =>
       auth.api.signInAnonymous({ headers: c.req.raw.headers, asResponse: true }),
@@ -157,7 +158,7 @@ async function linkDto(l: LinkRow): Promise<ShareLinkInfo> {
 
 async function loadLink(id: string, userId: string): Promise<LinkRow> {
   const [l] = await db.select().from(schema.shareLink).where(eq(schema.shareLink.id, uuidParam(id)));
-  if (!l) throw new HTTPException(404, { message: 'Gastlink nicht gefunden' });
+  if (!l) throw new HTTPException(404, { message: trK("Gastlink nicht gefunden") });
   await assertBoard(l.boardId, userId, 'owner');
   return l;
 }
@@ -196,7 +197,7 @@ export const shareLinks = new Hono<AppEnv>()
       .select({ n: dsql<number>`count(*)::int` })
       .from(schema.shareLink)
       .where(eq(schema.shareLink.boardId, boardId))) as [{ n: number }];
-    if (n >= MAX_LINKS) throw new HTTPException(400, { message: `Höchstens ${MAX_LINKS} Gastlinks pro Board.` });
+    if (n >= MAX_LINKS) throw new HTTPException(400, { message: trK("Höchstens {0} Gastlinks pro Board.", MAX_LINKS) });
     const t = newToken('kgst');
     const [row] = await db
       .insert(schema.shareLink)

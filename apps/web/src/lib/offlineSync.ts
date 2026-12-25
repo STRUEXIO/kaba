@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { byPosition, keyBetween, type BoardSnapshot, type CardSummary, type UpdateCardInput } from '@kaba/shared';
 import { api, ApiError, newOpId } from './api';
 import { boardKey, cardKey, isNetworkError, newUuid, queryClient, setOfflineHooks, upsertCards } from './board';
@@ -25,7 +26,7 @@ const send = async (op: OutboxOp, expectedVersion: number | undefined): Promise<
   try {
     let card: CardSummary | undefined;
     if (op.kind === 'planning') {
-      if (!/^\/api\/me\/planning\/(blocks\/[0-9a-f-]+|prefs|sources\/[0-9a-f-]+|connections\/[0-9a-f-]+)$/.test(op.url)) return {ok:false,reason:'failed',message:'Ungültiges Planungsziel.'};
+      if (!/^\/api\/me\/planning\/(blocks\/[0-9a-f-]+|prefs|sources\/[0-9a-f-]+|connections\/[0-9a-f-]+)$/.test(op.url)) return {ok:false,reason:'failed',message:trK("Ungültiges Planungsziel.")};
       if (op.method === 'PUT') await api.put(op.url, op.body); else await api.del(op.url, op.body);
       void queryClient.invalidateQueries({queryKey:['planning']});
       return {ok:true};
@@ -74,12 +75,12 @@ const send = async (op: OutboxOp, expectedVersion: number | undefined): Promise<
     const data = err.data as { card?: CardSummary } | undefined;
     if (err.status === 409) {
       if (data?.card) upsertCards(queryClient, op.boardId, [data.card]);
-      const now = data?.card && op.kind === 'update' && op.patch.title !== undefined && data.card.title !== op.patch.title ? ` Titel jetzt: „${short(data.card.title)}“.` : '';
+      const now = data?.card && op.kind === 'update' && op.patch.title !== undefined && data.card.title !== op.patch.title ? (" " + trK("Titel jetzt: „{0}“.", short(data.card.title))) : '';
       if (op.kind === 'field' || op.kind === 'checkEdit' || op.kind === 'checkMove') return { ok: false, reason: 'conflict', message: err.message, card: data?.card };
-      return { ok: false, reason: 'conflict', message: `Jemand anderes hat die Karte inzwischen geändert.${now}`, card: data?.card };
+      return { ok: false, reason: 'conflict', message: trK("Jemand anderes hat die Karte inzwischen geändert.{0}", now), card: data?.card };
     }
-    if (op.kind.startsWith('check') && err.status === 404) return { ok: false, reason: 'failed', message: 'Der Checklistenpunkt wurde inzwischen gelöscht.' };
-    return { ok: false, reason: 'failed', message: err.status === 403 || err.status === 404 ? 'Die Karte oder das Board ist nicht mehr zugänglich.' : err.message };
+    if (op.kind.startsWith('check') && err.status === 404) return { ok: false, reason: 'failed', message: trK("Der Checklistenpunkt wurde inzwischen gelöscht.") };
+    return { ok: false, reason: 'failed', message: err.status === 403 || err.status === 404 ? trK("Die Karte oder das Board ist nicht mehr zugänglich.") : err.message };
   }
 };
 
@@ -125,20 +126,20 @@ export function isOfflineCreated(cardId: string): boolean {
 
 const short = (t: string) => (t.length > 40 ? `${t.slice(0, 39)}…` : t);
 function cardTitle(boardId: string, cardId: string) {
-  return queryClient.getQueryData<BoardSnapshot>(boardKey(boardId))?.cards.find((c) => c.id === cardId)?.title ?? 'Karte';
+  return queryClient.getQueryData<BoardSnapshot>(boardKey(boardId))?.cards.find((c) => c.id === cardId)?.title ?? trK("Karte");
 }
 
 export function describePatch(p: UpdateCardInput): string {
   const parts: string[] = [];
-  if (p.title !== undefined) parts.push(`Titel „${short(p.title)}“`);
-  if (p.description !== undefined) parts.push('Beschreibung');
-  if (p.dueAt !== undefined || p.dueHasTime !== undefined) parts.push(p.dueAt === null ? 'Frist entfernt' : 'Frist');
-  if (p.startAt !== undefined || p.startHasTime !== undefined) parts.push(p.startAt === null ? 'Beginn entfernt' : 'Beginn');
-  if (p.priority !== undefined) parts.push('Priorität');
-  if (p.blocked !== undefined || p.blockedReason !== undefined) parts.push(p.blocked === false ? 'Blockade aufgehoben' : 'Blockiert');
-  if (p.completed !== undefined) parts.push(p.completed ? 'erledigt' : 'wieder offen');
-  if (p.ownerId !== undefined) parts.push('Hauptverantwortlich');
-  return parts.join(', ') || 'Änderung';
+  if (p.title !== undefined) parts.push(trK("Titel „{0}“", short(p.title)));
+  if (p.description !== undefined) parts.push(trK("Beschreibung"));
+  if (p.dueAt !== undefined || p.dueHasTime !== undefined) parts.push(p.dueAt === null ? trK("Frist entfernt") : trK("Frist"));
+  if (p.startAt !== undefined || p.startHasTime !== undefined) parts.push(p.startAt === null ? trK("Beginn entfernt") : trK("Beginn"));
+  if (p.priority !== undefined) parts.push(trK("Priorität"));
+  if (p.blocked !== undefined || p.blockedReason !== undefined) parts.push(p.blocked === false ? trK("Blockade aufgehoben") : trK("Blockiert"));
+  if (p.completed !== undefined) parts.push(p.completed ? trK("erledigt") : trK("wieder offen"));
+  if (p.ownerId !== undefined) parts.push(trK("Hauptverantwortlich"));
+  return parts.join(', ') || trK("Änderung");
 }
 
 export async function queueUpdate(boardId: string, cardId: string, patch: UpdateCardInput, before?: CardSummary) {
@@ -159,7 +160,7 @@ export async function queueUpdate(boardId: string, cardId: string, patch: Update
 
 export async function queueMove(boardId: string, cardId: string, columnId: string, beforeId: string | null, afterId: string | null) {
   const col = queryClient.getQueryData<BoardSnapshot>(boardKey(boardId))?.columns.find((c) => c.id === columnId);
-  await outbox().add({ id: newOpId(), kind: 'move', boardId, cardId, columnId, beforeId, afterId, label: `„${short(cardTitle(boardId, cardId))}“ nach „${col?.title ?? 'Spalte'}“ verschoben` });
+  await outbox().add({ id: newOpId(), kind: 'move', boardId, cardId, columnId, beforeId, afterId, label: trK("„{0}“ nach „{1}“ verschoben", short(cardTitle(boardId, cardId)), col?.title ?? trK("Spalte")) });
 }
 
 /** Weitere Kartenänderungen ablegen (0.45); `what` beschreibt sie für die Liste */
@@ -214,7 +215,7 @@ export async function createOffline(boardId: string, input: { columnId: string; 
     dependsOn: [],
   };
   upsertCards(queryClient, boardId, [card]);
-  await outbox().add({ id: opId, kind: 'create', boardId, cardId: id, columnId: input.columnId, title: input.title, placement, ...(input.dueAt ? { dueAt: input.dueAt, dueHasTime: !!input.dueHasTime } : {}), label: `Neue Karte „${short(input.title)}“` });
+  await outbox().add({ id: opId, kind: 'create', boardId, cardId: id, columnId: input.columnId, title: input.title, placement, ...(input.dueAt ? { dueAt: input.dueAt, dueHasTime: !!input.dueHasTime } : {}), label: trK("Neue Karte „{0}“", short(input.title)) });
   return card;
 }
 

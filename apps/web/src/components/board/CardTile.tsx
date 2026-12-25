@@ -1,10 +1,11 @@
+import { trK } from '../../locale';
 import { memo } from 'react';
 import { AlignLeft, Ban, Link2, CheckSquare, Clock, Flag, Hourglass, MessageSquare, MoreHorizontal, Paperclip, Repeat, Star, Timer } from 'lucide-react';
 import { approvalStatus, dueState, formatDue, formatFieldValue, formatMinutes, type CardSummary, type CustomField, type Density, type Label, type Member } from '@kaba/shared';
 import { Avatar, cx, LABEL_BG } from '../ui/ui';
 
 const PRIORITY_COLOR = ['', 'text-slate-400', 'text-amber-500', 'text-orange-600', 'text-rose-600'];
-const PRIORITY_NAME = ['', 'Niedrig', 'Mittel', 'Hoch', 'Dringend'];
+const PRIORITY_NAME = ['', trK("Niedrig"), trK("Mittel"), trK("Hoch"), trK("Dringend")];
 
 export interface CardTileProps {
   card: CardSummary;
@@ -139,7 +140,7 @@ export const CardTile = memo(function CardTile({
         {card.blocked && (
           <div className="flex items-center gap-1 rounded-md bg-rose-600/90 px-1.5 py-0.5 text-xs font-medium text-white">
             <Ban size={13} className="shrink-0" />
-            <span className="truncate">Blockiert{card.blockedReason ? `: ${card.blockedReason}` : ''}</span>
+            <span className="truncate">{trK("Blockiert")}{card.blockedReason ? `: ${card.blockedReason}` : ''}</span>
           </div>
         )}
 
@@ -151,7 +152,7 @@ export const CardTile = memo(function CardTile({
                 <Avatar key={v.id} user={v} size={18} online />
               ))}
             </span>
-            <span className="truncate">{viewers.length === 1 ? `${viewers[0]!.name} ist hier` : `${viewers.length} Personen sind hier`}</span>
+            <span className="truncate">{viewers.length === 1 ? trK("{0} ist hier", viewers[0]!.name) : trK("{0} Personen sind hier", viewers.length)}</span>
           </div>
         )}
         <Badges card={card} due={due} full={full} assignees={assignees} compact={compact} waiting={waiting} conflict={conflict} />
@@ -238,10 +239,10 @@ function Badges({
       {waiting > 0 && (
         <span
           className={cx('inline-flex items-center gap-1 rounded px-1 py-px font-medium', conflict ? 'bg-amber-400 text-amber-950' : 'bg-black/5 dark:bg-white/10')}
-          title={conflict ? `Wartet auf ${waiting} offene Karte(n) – Terminkonflikt` : `Wartet auf ${waiting} offene Karte(n)`}
+          title={conflict ? trK("Wartet auf {0} offene Karte(n) – Terminkonflikt", waiting) : trK("Wartet auf {0} offene Karte(n)", waiting)}
         >
           <Link2 size={12} /> {waiting}
-          <span className="sr-only">{conflict ? ` (wartet, Terminkonflikt)` : ' (wartet)'}</span>
+          <span className="sr-only">{conflict ? (" " + trK("(wartet, Terminkonflikt)")) : ' (wartet)'}</span>
         </span>
       )}
       {card.dueAt && (
@@ -252,59 +253,59 @@ function Badges({
             due === 'soon' && 'bg-amber-400 text-amber-950',
             due === 'done' && 'bg-emerald-600 text-white',
           )}
-          title={due === 'overdue' ? 'Überfällig' : due === 'soon' ? 'Fällig innerhalb von 24 Stunden' : 'Fällig'}
+          title={due === 'overdue' ? trK("Überfällig") : due === 'soon' ? trK("Fällig innerhalb von 24 Stunden") : trK("Fällig")}
         >
           <Clock size={12} />
           {formatDue(card.dueAt, card.dueHasTime)}
-          {due === 'overdue' && <span className="sr-only"> (überfällig)</span>}
+          {due === 'overdue' && <span className="sr-only"> {trK("(überfällig)")}</span>}
         </span>
       )}
       {card.recurrence && (
-        <span className="inline-flex items-center" title="Wiederkehrend">
+        <span className="inline-flex items-center" title={trK("Wiederkehrend")}>
           <Repeat size={12} />
-          <span className="sr-only">Wiederkehrend</span>
+          <span className="sr-only">{trK("Wiederkehrend")}</span>
         </span>
       )}
       {card.timerUserIds.length > 0 && (
-        <span className="inline-flex items-center gap-1 rounded bg-emerald-600 px-1 text-white" title="Timer läuft">
+        <span className="inline-flex items-center gap-1 rounded bg-emerald-600 px-1 text-white" title={trK("Timer läuft")}>
           <Timer size={12} className="animate-pulse" />
-          <span className="sr-only">Timer läuft</span>
+          <span className="sr-only">{trK("Timer läuft")}</span>
         </span>
       )}
       {!compact && card.estimateMinutes ? (
         <span
           className={cx('inline-flex items-center gap-1', card.spentMinutes > card.estimateMinutes && 'font-semibold text-rose-600')}
-          title="Erfasst / geschätzt"
+          title={trK("Erfasst / geschätzt")}
         >
-          <Hourglass size={12} /> {formatMinutes(card.spentMinutes).replace(' Std.', 'h').replace(' Min.', 'm')}/
-          {formatMinutes(card.estimateMinutes).replace(' Std.', 'h').replace(' Min.', 'm')}
+          <Hourglass size={12} /> {formatMinutes(card.spentMinutes).replace((" " + trK("Std.")), 'h').replace(' Min.', 'm')}/
+          {formatMinutes(card.estimateMinutes).replace((" " + trK("Std.")), 'h').replace(' Min.', 'm')}
         </span>
       ) : null}
       {card.priority > 0 && (
-        <span className={cx('inline-flex items-center', full ? '' : PRIORITY_COLOR[card.priority])} title={`Priorität: ${PRIORITY_NAME[card.priority]}`}>
+        <span className={cx('inline-flex items-center', full ? '' : PRIORITY_COLOR[card.priority])} title={trK("Priorität: {0}", PRIORITY_NAME[card.priority])}>
           <Flag size={13} fill="currentColor" />
-          <span className="sr-only">Priorität {PRIORITY_NAME[card.priority]}</span>
+          <span className="sr-only">{trK("Priorität")} {PRIORITY_NAME[card.priority]}</span>
         </span>
       )}
-      {!compact && card.hasDescription && <AlignLeft size={13} aria-label="Hat Beschreibung" />}
+      {!compact && card.hasDescription && <AlignLeft size={13} aria-label={trK("Hat Beschreibung")} />}
       {card.checklistTotal > 0 && (
         <span
           className={cx(
             'inline-flex items-center gap-1',
             card.checklistDone === card.checklistTotal && 'rounded bg-emerald-600 px-1 text-white',
           )}
-          title="Checkliste"
+          title={trK("Checkliste")}
         >
           <CheckSquare size={12} /> {card.checklistDone}/{card.checklistTotal}
         </span>
       )}
       {!compact && card.commentCount > 0 && (
-        <span className="inline-flex items-center gap-1" title="Kommentare">
+        <span className="inline-flex items-center gap-1" title={trK("Kommentare")}>
           <MessageSquare size={12} /> {card.commentCount}
         </span>
       )}
       {!compact && card.attachmentCount > 0 && (
-        <span className="inline-flex items-center gap-1" title="Anhänge">
+        <span className="inline-flex items-center gap-1" title={trK("Anhänge")}>
           <Paperclip size={12} /> {card.attachmentCount}
         </span>
       )}
@@ -314,7 +315,7 @@ function Badges({
             m.id === card.ownerId && assignees.length > 1 ? (
               <span key={m.id} className="relative" title={`${m.name} (hauptverantwortlich)`}>
                 <Avatar user={m} size={compact ? 18 : 22} />
-                <Star size={10} className="absolute -right-0.5 -bottom-0.5 fill-amber-400 text-amber-500" aria-label="hauptverantwortlich" />
+                <Star size={10} className="absolute -right-0.5 -bottom-0.5 fill-amber-400 text-amber-500" aria-label={trK("hauptverantwortlich")} />
               </span>
             ) : (
               <Avatar key={m.id} user={m} size={compact ? 18 : 22} />

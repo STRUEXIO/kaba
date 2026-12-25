@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Dateibibliothek (0.54, Prüfbericht 0.51 Paket C/D): Ordner (bis 4 Ebenen) und dauerhaft abgelegte
  * Dateien, unabhängig von Karten – je Board und (0.57) je Team.
@@ -113,14 +114,14 @@ async function teamAccess(teamId: string, userId: string, q: Q = db): Promise<Te
 /** Rechte am Eigentümer prüfen: lesen, ändern oder (Team) freigeben */
 async function assertOwner(o: Owner, userId: string, need: 'read' | 'write' | 'publish'): Promise<TeamAccess | null> {
   if (o.kind === 'board') {
-    if (need === 'publish') throw new HTTPException(400, { message: 'Nur Ordner der Team-Bibliothek lassen sich freigeben.' });
+    if (need === 'publish') throw new HTTPException(400, { message: trK("Nur Ordner der Team-Bibliothek lassen sich freigeben.") });
     await assertBoard(o.id, userId, need === 'read' ? 'viewer' : 'editor');
     return null;
   }
   const a = await teamAccess(o.id, userId);
-  if (!a.role) throw new HTTPException(404, { message: 'Team nicht gefunden' });
-  if (need === 'write' && !a.canEdit) throw new HTTPException(403, { message: 'Die Team-Bibliothek ändern in diesem Team nur Admins.' });
-  if (need === 'publish' && !a.canPublish) throw new HTTPException(403, { message: 'Freigeben dürfen nur Admins des Teams.' });
+  if (!a.role) throw new HTTPException(404, { message: trK("Team nicht gefunden") });
+  if (need === 'write' && !a.canEdit) throw new HTTPException(403, { message: trK("Die Team-Bibliothek ändern in diesem Team nur Admins.") });
+  if (need === 'publish' && !a.canPublish) throw new HTTPException(403, { message: trK("Freigeben dürfen nur Admins des Teams.") });
   return a;
 }
 
@@ -262,7 +263,7 @@ async function loadFolder(id: string, userId: string, need: 'write' | 'publish' 
 async function assertFolderIn(o: Owner, folderId: string | null) {
   if (!folderId) return;
   const [f] = await db.select().from(schema.libraryFolder).where(eq(schema.libraryFolder.id, folderId));
-  if (!f || !sameOwner(ownerOf(f), o)) throw new HTTPException(400, { message: 'Diesen Ordner gibt es nicht (mehr).' });
+  if (!f || !sameOwner(ownerOf(f), o)) throw new HTTPException(400, { message: trK("Diesen Ordner gibt es nicht (mehr).") });
 }
 
 /**
@@ -447,7 +448,7 @@ async function buildListing(
   const { folderId, q, trash, kind, roots } = opts;
   const all = await folderRows(db, o);
   const inRoots = (id: string | null) => !roots || (!!id && roots.has(pathOf(all, id)[0]?.id ?? ''));
-  if (folderId && (!all.some((f) => f.id === folderId) || !inRoots(folderId))) throw new HTTPException(404, { message: 'Diesen Ordner gibt es nicht (mehr).' });
+  if (folderId && (!all.some((f) => f.id === folderId) || !inRoots(folderId))) throw new HTTPException(404, { message: trK("Diesen Ordner gibt es nicht (mehr).") });
   const f = schema.libraryFile;
   const searching = !!q || trash;
   const allowed = roots ? all.filter((x) => inRoots(x.id)).map((x) => x.id) : null;
@@ -544,7 +545,7 @@ export const library = new Hono<AppEnv>()
     const boardId = uuidParam(c.req.param('id'));
     await assertBoard(boardId, user.id, 'viewer');
     const [b] = await db.select({ teamId: schema.board.teamId }).from(schema.board).where(eq(schema.board.id, boardId));
-    if (!b?.teamId) throw new HTTPException(404, { message: 'Dieses Board gehört zu keinem Team.' });
+    if (!b?.teamId) throw new HTTPException(404, { message: trK("Dieses Board gehört zu keinem Team.") });
     const p = listingParams(c);
     if (p.trash) throw new HTTPException(400);
     const roots = await publishedRoots(db, b.teamId, boardId);
@@ -571,8 +572,8 @@ export const library = new Hono<AppEnv>()
     const body = c.req.valid('json');
     const row = await db.transaction(async (tx) => {
       const all = await folderRows(tx, o);
-      if (body.parentId && !all.some((f) => f.id === body.parentId)) throw new HTTPException(400, { message: 'Diesen Ordner gibt es nicht (mehr).' });
-      if (pathOf(all, body.parentId).length >= LIBRARY_MAX_DEPTH) throw new HTTPException(400, { message: `Höchstens ${LIBRARY_MAX_DEPTH} Ordnerebenen.` });
+      if (body.parentId && !all.some((f) => f.id === body.parentId)) throw new HTTPException(400, { message: trK("Diesen Ordner gibt es nicht (mehr).") });
+      if (pathOf(all, body.parentId).length >= LIBRARY_MAX_DEPTH) throw new HTTPException(400, { message: trK("Höchstens {0} Ordnerebenen.", LIBRARY_MAX_DEPTH) });
       const [r] = await tx
         .insert(schema.libraryFolder)
         .values({ ...ownerCols(o), parentId: body.parentId, name: body.name, createdBy: user.id })
@@ -594,12 +595,12 @@ export const library = new Hono<AppEnv>()
       if (body.name !== undefined) patch.name = body.name;
       if (body.parentId !== undefined && body.parentId !== folder.parentId) {
         if (body.parentId) {
-          if (!all.some((f) => f.id === body.parentId)) throw new HTTPException(400, { message: 'Diesen Ordner gibt es nicht (mehr).' });
+          if (!all.some((f) => f.id === body.parentId)) throw new HTTPException(400, { message: trK("Diesen Ordner gibt es nicht (mehr).") });
           // Keine Zyklen: Ziel darf nicht der Ordner selbst oder einer seiner Unterordner sein
-          if (pathOf(all, body.parentId).some((p) => p.id === folder.id)) throw new HTTPException(400, { message: 'Ein Ordner kann nicht in sich selbst verschoben werden.' });
+          if (pathOf(all, body.parentId).some((p) => p.id === folder.id)) throw new HTTPException(400, { message: trK("Ein Ordner kann nicht in sich selbst verschoben werden.") });
         }
         if (pathOf(all, body.parentId).length + 1 + subtreeDepth(all, folder.id) > LIBRARY_MAX_DEPTH)
-          throw new HTTPException(400, { message: `Höchstens ${LIBRARY_MAX_DEPTH} Ordnerebenen.` });
+          throw new HTTPException(400, { message: trK("Höchstens {0} Ordnerebenen.", LIBRARY_MAX_DEPTH) });
         patch.parentId = body.parentId;
         // Freigaben gelten für die oberste Ebene: wer verschoben wird, startet ohne eigene Freigabe
         patch.publish = 'none';
@@ -619,7 +620,7 @@ export const library = new Hono<AppEnv>()
       const [kids] = await tx.select({ n: count() }).from(schema.libraryFolder).where(eq(schema.libraryFolder.parentId, folder.id));
       const [files] = await tx.select({ n: count() }).from(schema.libraryFile).where(eq(schema.libraryFile.folderId, folder.id));
       if ((kids?.n ?? 0) + (files?.n ?? 0) > 0)
-        throw new HTTPException(409, { message: 'Der Ordner ist nicht leer. Verschiebe oder lösche zuerst seinen Inhalt (auch Dateien im Papierkorb).' });
+        throw new HTTPException(409, { message: trK("Der Ordner ist nicht leer. Verschiebe oder lösche zuerst seinen Inhalt (auch Dateien im Papierkorb).") });
       await tx.delete(schema.libraryFolder).where(eq(schema.libraryFolder.id, folder.id));
       await changed(tx, ownerOf(folder), user.id);
     });
@@ -630,17 +631,17 @@ export const library = new Hono<AppEnv>()
   .put('/library/folders/:id/publish', noGuests, zValidator('json', libraryPublishSchema), async (c) => {
     const user = c.get('user');
     const folder = await loadFolder(uuidParam(c.req.param('id')), user.id, 'publish');
-    if (!folder.teamId) throw new HTTPException(400, { message: 'Nur Ordner der Team-Bibliothek lassen sich freigeben.' });
-    if (folder.parentId) throw new HTTPException(400, { message: 'Freigeben lassen sich nur Ordner der obersten Ebene; Unterordner gehören dazu.' });
+    if (!folder.teamId) throw new HTTPException(400, { message: trK("Nur Ordner der Team-Bibliothek lassen sich freigeben.") });
+    if (folder.parentId) throw new HTTPException(400, { message: trK("Freigeben lassen sich nur Ordner der obersten Ebene; Unterordner gehören dazu.") });
     const { mode, boardIds: raw } = c.req.valid('json');
     const boardIds = mode === 'boards' ? [...new Set(raw)] : [];
-    if (mode === 'boards' && !boardIds.length) throw new HTTPException(400, { message: 'Wähle mindestens ein Board.' });
+    if (mode === 'boards' && !boardIds.length) throw new HTTPException(400, { message: trK("Wähle mindestens ein Board.") });
     if (boardIds.length) {
       const ok = await db
         .select({ id: schema.board.id })
         .from(schema.board)
         .where(and(inArray(schema.board.id, boardIds), eq(schema.board.teamId, folder.teamId)));
-      if (ok.length !== boardIds.length) throw new HTTPException(400, { message: 'Freigeben lässt sich nur für Boards dieses Teams.' });
+      if (ok.length !== boardIds.length) throw new HTTPException(400, { message: trK("Freigeben lässt sich nur für Boards dieses Teams.") });
     }
     const teamId = folder.teamId;
     await db.transaction(async (tx) => {
@@ -765,7 +766,7 @@ export const library = new Hono<AppEnv>()
   .delete('/library/files/:id', noGuests, async (c) => {
     const user = c.get('user');
     const f = await loadFile(uuidParam(c.req.param('id')), user.id, 'write');
-    if (!f.trashedAt) throw new HTTPException(409, { message: 'Lege die Datei zuerst in den Papierkorb.' });
+    if (!f.trashedAt) throw new HTTPException(409, { message: trK("Lege die Datei zuerst in den Papierkorb.") });
     const keys = await db.transaction(async (tx) => {
       const k = await purgeFiles(tx, [f]);
       await changed(tx, ownerOf(f), user.id);
@@ -840,13 +841,13 @@ export const library = new Hono<AppEnv>()
   .post('/library/files/:id/versions', noGuests, async (c) => {
     const user = c.get('user');
     const f0 = await loadFile(uuidParam(c.req.param('id')), user.id, 'write');
-    if (f0.trashedAt) throw new HTTPException(409, { message: 'Die Datei liegt im Papierkorb. Stelle sie zuerst wieder her.' });
+    if (f0.trashedAt) throw new HTTPException(409, { message: trK("Die Datei liegt im Papierkorb. Stelle sie zuerst wieder her.") });
     const { file } = await readUpload(c);
     const stored = await storeUpload(prefixOf(ownerOf(f0)), `lib/${crypto.randomUUID()}`, file);
     try {
       const row = await db.transaction(async (tx) => {
         const f = await lockFile(tx, f0.id);
-        if (f.trashedAt) throw new HTTPException(409, { message: 'Die Datei liegt im Papierkorb. Stelle sie zuerst wieder her.' });
+        if (f.trashedAt) throw new HTTPException(409, { message: trK("Die Datei liegt im Papierkorb. Stelle sie zuerst wieder her.") });
         const r = await replaceCurrent(
           tx,
           f,
@@ -879,7 +880,7 @@ export const library = new Hono<AppEnv>()
     const v = await loadVersion(uuidParam(c.req.param('id')), user.id, 'write');
     const row = await db.transaction(async (tx) => {
       const f = await lockFile(tx, v.fileId);
-      if (f.trashedAt) throw new HTTPException(409, { message: 'Die Datei liegt im Papierkorb. Stelle sie zuerst wieder her.' });
+      if (f.trashedAt) throw new HTTPException(409, { message: trK("Die Datei liegt im Papierkorb. Stelle sie zuerst wieder her.") });
       const r = await replaceCurrent(
         tx,
         f,
@@ -921,7 +922,7 @@ export const library = new Hono<AppEnv>()
   .post('/library/files/:id/update-attachments', noGuests, zValidator('json', libraryUpdateAttachmentsSchema), async (c) => {
     const user = c.get('user');
     const f0 = await loadFile(uuidParam(c.req.param('id')), user.id, 'read');
-    if (f0.trashedAt) throw new HTTPException(409, { message: 'Die Datei liegt im Papierkorb. Stelle sie zuerst wieder her.' });
+    if (f0.trashedAt) throw new HTTPException(409, { message: trK("Die Datei liegt im Papierkorb. Stelle sie zuerst wieder her.") });
     const { attachmentIds } = c.req.valid('json');
     const a = schema.attachment;
     const result = await db.transaction(async (tx) => {
@@ -984,12 +985,12 @@ export const library = new Hono<AppEnv>()
     // Entwürfe unversendeter Kommentare bleiben privat
     if (!att || att.draft) throw new HTTPException(404);
     await assertBoard(att.boardId, user.id, 'editor');
-    if (att.status !== 'ready') throw new HTTPException(409, { message: 'Die Datei wird noch verarbeitet.' });
+    if (att.status !== 'ready') throw new HTTPException(409, { message: trK("Die Datei wird noch verarbeitet.") });
     const body = c.req.valid('json');
     let o: Owner = { kind: 'board', id: att.boardId };
     if (body.teamId) {
       const [b] = await db.select({ teamId: schema.board.teamId }).from(schema.board).where(eq(schema.board.id, att.boardId));
-      if (b?.teamId !== body.teamId) throw new HTTPException(400, { message: 'Dieses Board gehört nicht zu diesem Team.' });
+      if (b?.teamId !== body.teamId) throw new HTTPException(400, { message: trK("Dieses Board gehört nicht zu diesem Team.") });
       o = { kind: 'team', id: body.teamId };
       await assertOwner(o, user.id, 'write');
     }
@@ -1029,16 +1030,16 @@ export const library = new Hono<AppEnv>()
     const card = await assertCard(cardId, user.id, 'editor');
     const { fileId, asCover } = c.req.valid('json');
     const [f] = await db.select().from(schema.libraryFile).where(eq(schema.libraryFile.id, fileId));
-    const missing = () => new HTTPException(404, { message: 'Diese Datei gibt es in der Bibliothek dieses Boards nicht.' });
+    const missing = () => new HTTPException(404, { message: trK("Diese Datei gibt es in der Bibliothek dieses Boards nicht.") });
     if (!f) throw missing();
     if (f.boardId && f.boardId !== card.boardId) throw missing();
     if (f.teamId) {
       const roots = await publishedRoots(db, f.teamId, card.boardId);
       const top = f.folderId ? pathOf(await folderRows(db, { kind: 'team', id: f.teamId }), f.folderId)[0] : undefined;
-      if (!top || !roots.has(top.id)) throw new HTTPException(404, { message: 'Diese Datei ist für dieses Board nicht freigegeben.' });
+      if (!top || !roots.has(top.id)) throw new HTTPException(404, { message: trK("Diese Datei ist für dieses Board nicht freigegeben.") });
     }
-    if (f.trashedAt) throw new HTTPException(409, { message: 'Die Datei liegt im Papierkorb. Stelle sie zuerst wieder her.' });
-    if (asCover && !f.variants?.webp) throw new HTTPException(400, { message: 'Diese Datei lässt sich nicht als Titelbild verwenden – bitte ein Bild (JPG, PNG, WebP …) wählen.' });
+    if (f.trashedAt) throw new HTTPException(409, { message: trK("Die Datei liegt im Papierkorb. Stelle sie zuerst wieder her.") });
+    if (asCover && !f.variants?.webp) throw new HTTPException(400, { message: trK("Diese Datei lässt sich nicht als Titelbild verwenden – bitte ein Bild (JPG, PNG, WebP …) wählen.") });
     const keepSize = (card.cover as Cover | null)?.size ?? 'half';
     // 0.74: Hängt die Datei schon an der Karte, wird sie nur zum Titelbild (keine doppelte Anlage)
     if (asCover) {
@@ -1094,7 +1095,7 @@ export const library = new Hono<AppEnv>()
     await assertOwner(o, user.id, 'write');
     const { action, fileIds, folderId } = c.req.valid('json');
     if (action === 'move') {
-      if (folderId === undefined) throw new HTTPException(400, { message: 'Zielordner fehlt.' });
+      if (folderId === undefined) throw new HTTPException(400, { message: trK("Zielordner fehlt.") });
       await assertFolderIn(o, folderId);
     }
     const ids = [...new Set(fileIds)];
@@ -1105,10 +1106,10 @@ export const library = new Hono<AppEnv>()
         .from(f)
         .where(and(inArray(f.id, ids), fileOwnerIs(o)))
         .for('update');
-      if (rows.length !== ids.length) throw new HTTPException(404, { message: 'Einige Dateien gibt es nicht (mehr). Lade die Ansicht neu.' });
+      if (rows.length !== ids.length) throw new HTTPException(404, { message: trK("Einige Dateien gibt es nicht (mehr). Lade die Ansicht neu.") });
       let k: string[] = [];
       if (action === 'move') {
-        if (rows.some((r) => r.trashedAt)) throw new HTTPException(409, { message: 'Dateien im Papierkorb lassen sich nicht verschieben.' });
+        if (rows.some((r) => r.trashedAt)) throw new HTTPException(409, { message: trK("Dateien im Papierkorb lassen sich nicht verschieben.") });
         await tx
           .update(f)
           .set({ folderId: folderId ?? null, updatedAt: new Date() })
@@ -1121,7 +1122,7 @@ export const library = new Hono<AppEnv>()
       } else if (action === 'restore') {
         await tx.update(f).set({ trashedAt: null, updatedAt: new Date() }).where(inArray(f.id, ids));
       } else {
-        if (rows.some((r) => !r.trashedAt)) throw new HTTPException(409, { message: 'Lege die Dateien zuerst in den Papierkorb.' });
+        if (rows.some((r) => !r.trashedAt)) throw new HTTPException(409, { message: trK("Lege die Dateien zuerst in den Papierkorb.") });
         k = await purgeFiles(tx, rows);
       }
       await changed(tx, o, user.id);
@@ -1153,7 +1154,7 @@ export const library = new Hono<AppEnv>()
           .filter(Boolean),
       ),
     ];
-    if (!ids.length || ids.length > LIBRARY_BULK_MAX) throw new HTTPException(400, { message: `Wähle 1 bis ${LIBRARY_BULK_MAX} Dateien.` });
+    if (!ids.length || ids.length > LIBRARY_BULK_MAX) throw new HTTPException(400, { message: trK("Wähle 1 bis {0} Dateien.", LIBRARY_BULK_MAX) });
     const files = await db
       .select()
       .from(schema.libraryFile)
@@ -1165,9 +1166,9 @@ export const library = new Hono<AppEnv>()
       const size = await fileSize(f.storageKey);
       if (size !== null) present.push({ f, size });
     }
-    if (present.reduce((s, p) => s + p.size, 0) > ZIP_MAX_BYTES) throw new HTTPException(413, { message: 'Zusammen zu groß für ein ZIP. Wähle weniger Dateien.' });
+    if (present.reduce((s, p) => s + p.size, 0) > ZIP_MAX_BYTES) throw new HTTPException(413, { message: trK("Zusammen zu groß für ein ZIP. Wähle weniger Dateien.") });
     const names = uniqueNames(present.map((p) => p.f.name));
-    const title = cleanName(`${named?.title ?? 'Bibliothek'} – Dateien`).replace(/[^\p{L}\p{N} ._()–-]/gu, '_');
+    const title = cleanName(trK("{0} – Dateien", named?.title ?? trK("Bibliothek"))).replace(/[^\p{L}\p{N} ._()–-]/gu, '_');
     return new Response(zipStream(present.map((p, i) => ({ name: names[i]!, path: storagePath(p.f.storageKey), mtime: p.f.updatedAt }))), {
       headers: {
         'Content-Type': 'application/zip',

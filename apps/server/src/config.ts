@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import path from 'node:path';
 
 function env(name: string, fallback?: string): string | undefined {
@@ -28,7 +29,7 @@ process.env.TZ = env('TZ', 'Europe/Berlin');
 
 const secret = env('KABA_SECRET', env('BETTER_AUTH_SECRET'));
 if (process.env.NODE_ENV === 'production' && (!secret || secret.trim().length < 32 || /^(dev-secret|change-me)/i.test(secret))) {
-  throw new Error('KABA_SECRET muss in Produktion ein eigener Zufallswert mit mindestens 32 Zeichen sein.');
+  throw new Error(trK("KABA_SECRET muss in Produktion ein eigener Zufallswert mit mindestens 32 Zeichen sein."));
 }
 
 export const config = {

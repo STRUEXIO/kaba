@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../locale';
 /*
  * 0.105: Karten aus Dateien. Dateien in eine Spalte ziehen (oder auswählen) → je Datei eine Karte mit Anhang.
  * Eine Warteschlange lädt nacheinander hoch, damit die Reihenfolge stimmt und der Server nicht viele große Dateien
@@ -42,13 +43,13 @@ const set = (patch: Partial<FileCardsState>) => {
   state = { ...state, ...patch };
   listeners.forEach((l) => l());
 };
-const n = (x: number, one: string, many: string) => `${x.toLocaleString('de-DE')} ${x === 1 ? one : many}`;
+const n = (x: number, one: string, many: string) => `${x.toLocaleString(uiRegion())} ${x === 1 ? one : many}`;
 
 export function addFileCards(input: { boardId: string; columnId: string; files: File[]; placement?: 'top' | 'bottom'; onCreated?: (card: CardSummary) => void }) {
   const { boardId, columnId, files, placement = 'bottom', onCreated } = input;
   if (!files.length) return;
-  if (files.length > FILE_CARDS_MAX) return void toast.error(`Höchstens ${FILE_CARDS_MAX} Dateien auf einmal – das waren ${files.length.toLocaleString('de-DE')}. Es wurde nichts angelegt.`);
-  if (navigator.onLine === false) return void toast.error('Ohne Verbindung lassen sich keine Dateien hochladen. Es wurde nichts angelegt.');
+  if (files.length > FILE_CARDS_MAX) return void toast.error(trK("Höchstens {0} Dateien auf einmal – das waren {1}. Es wurde nichts angelegt.", FILE_CARDS_MAX, files.length.toLocaleString(uiRegion())));
+  if (navigator.onLine === false) return void toast.error(trK("Ohne Verbindung lassen sich keine Dateien hochladen. Es wurde nichts angelegt."));
   const jobs = files.map((file): Job => ({ boardId, columnId, placement, file, id: newUuid(), opId: newOpId(), onCreated }));
   // „oben“ legt jede Karte ganz nach vorn – rückwärts hochladen erhält die Reihenfolge
   if (placement === 'top') jobs.reverse();
@@ -69,7 +70,7 @@ async function run() {
     set({ current: job.file.name });
     try {
       // Vorab prüfen: spart den vergeblichen Upload
-      if (maxMb && job.file.size > maxMb * 1048576) throw new ApiError(413, `Datei zu groß (max. ${maxMb} MB)`);
+      if (maxMb && job.file.size > maxMb * 1048576) throw new ApiError(413, trK("Datei zu groß (max. {0} MB)", maxMb));
       const form = new FormData();
       form.append('columnId', job.columnId);
       form.append('placement', job.placement);
@@ -93,8 +94,8 @@ async function run() {
 }
 
 function announce(created: { boardId: string; id: string }[]) {
-  toast.info(`${n(created.length, 'Karte', 'Karten')} aus ${created.length === 1 ? 'einer Datei' : 'Dateien'} angelegt.`, {
-    label: 'Rückgängig',
+  toast.info(created.length === 1 ? trK("1 Karte aus einer Datei angelegt.") : trK("{0} Karten aus Dateien angelegt.", created.length.toLocaleString(uiRegion())), {
+    label: trK("Rückgängig"),
     run: () => {
       const boards = [...new Set(created.map((c) => c.boardId))];
       void Promise.all(
@@ -104,7 +105,7 @@ function announce(created: { boardId: string; id: string }[]) {
           return r.archived;
         }),
       )
-        .then((r) => toast.info(`${n(r.reduce((a, x) => a + x, 0), 'Karte', 'Karten')} archiviert.`))
+        .then((r) => toast.info(trK("{0} archiviert.", n(r.reduce((a, x) => a + x, 0), trK("Karte"), trK("Karten")))))
         .catch((err: Error) => toast.error(err.message));
     },
   });
@@ -151,7 +152,7 @@ export function pickFiles(onFiles: (files: File[]) => void) {
   input.multiple = true;
   input.hidden = true;
   input.dataset.fileCardsInput = '';
-  input.setAttribute('aria-label', 'Dateien für neue Karten');
+  input.setAttribute('aria-label', trK("Dateien für neue Karten"));
   input.addEventListener('change', () => {
     const files = Array.from(input.files ?? []);
     input.remove();

@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * 0.90 (Entwicklerbriefing „Kontext und Projektübergang“, Etappe B)
  *  K3 Beteiligte ohne Konto: am Board einschaltbar (Besitzer*innen), Name/Bezeichnung und Organisation – keine
@@ -52,8 +53,8 @@ export async function boardParticipants(q: Q, boardId: string, enabled: boolean)
 
 async function requireEnabled(q: Q, boardId: string) {
   const [b] = await q.select({ on: schema.board.participantsEnabled }).from(schema.board).where(eq(schema.board.id, boardId));
-  if (!b) throw new HTTPException(404, { message: 'Board nicht gefunden' });
-  if (!b.on) throw new HTTPException(400, { message: 'Beteiligte ohne Konto sind für dieses Board nicht eingeschaltet.' });
+  if (!b) throw new HTTPException(404, { message: trK("Board nicht gefunden") });
+  if (!b.on) throw new HTTPException(400, { message: trK("Beteiligte ohne Konto sind für dieses Board nicht eingeschaltet.") });
 }
 
 /** Person muss zu genau diesem Board gehören (nie Personen aus anderen Boards) */
@@ -63,7 +64,7 @@ async function personInBoard(q: Q, participantId: string | null, boardId: string
     .select()
     .from(schema.boardParticipant)
     .where(and(eq(schema.boardParticipant.id, participantId), eq(schema.boardParticipant.boardId, boardId)));
-  if (!p) throw new HTTPException(400, { message: 'Diese Person gehört nicht zu diesem Board.' });
+  if (!p) throw new HTTPException(400, { message: trK("Diese Person gehört nicht zu diesem Board.") });
   return p;
 }
 
@@ -74,7 +75,7 @@ export const participants = new Hono<AppEnv>()
   .put('/boards/:id/participants/enabled', zValidator('json', participantsEnabledSchema), async (c) => {
     const user = c.get('user');
     const id = uuidParam(c.req.param('id'));
-    if (user.isGuest) throw new HTTPException(403, { message: 'Als Gast ist das nicht möglich.' });
+    if (user.isGuest) throw new HTTPException(403, { message: trK("Als Gast ist das nicht möglich.") });
     await assertBoard(id, user.id, 'owner');
     const { enabled, confirm } = c.req.valid('json');
     const out = await db.transaction(async (tx) => {
@@ -86,7 +87,7 @@ export const participants = new Hono<AppEnv>()
         const [parts] = await tx.select({ n: count() }).from(schema.cardParticipation).where(eq(schema.cardParticipation.boardId, id));
         if ((people!.n || parts!.n) && !confirm)
           throw new HTTPException(409, {
-            message: `Beim Ausschalten werden ${people!.n} Beteiligte und ${parts!.n} Beteiligungen an Karten gelöscht.`,
+            message: trK("Beim Ausschalten werden {0} Beteiligte und {1} Beteiligungen an Karten gelöscht.", people!.n, parts!.n),
             cause: { people: people!.n, participations: parts!.n },
           });
         await tx.delete(schema.cardParticipation).where(eq(schema.cardParticipation.boardId, id));
@@ -111,7 +112,7 @@ export const participants = new Hono<AppEnv>()
       await tx.select({ id: schema.board.id }).from(schema.board).where(eq(schema.board.id, boardId)).for('update');
       await requireEnabled(tx, boardId);
       const [n] = await tx.select({ n: count() }).from(schema.boardParticipant).where(eq(schema.boardParticipant.boardId, boardId));
-      if (n!.n >= PARTICIPANTS_MAX) throw new HTTPException(400, { message: `Höchstens ${PARTICIPANTS_MAX} Beteiligte je Board.` });
+      if (n!.n >= PARTICIPANTS_MAX) throw new HTTPException(400, { message: trK("Höchstens {0} Beteiligte je Board.", PARTICIPANTS_MAX) });
       // Bewusst keine Zusammenführung nach gleichem Namen – zwei „Herr Krause“ können verschiedene Personen sein
       const [row] = await tx.insert(schema.boardParticipant).values({ boardId, name: body.name, organization: body.organization, createdBy: user.id }).returning();
       const dto = personDto(row!);
@@ -125,13 +126,13 @@ export const participants = new Hono<AppEnv>()
     const user = c.get('user');
     const id = uuidParam(c.req.param('id'));
     const [p] = await db.select().from(schema.boardParticipant).where(eq(schema.boardParticipant.id, id));
-    if (!p) throw new HTTPException(404, { message: 'Diese Person gibt es nicht mehr.' });
+    if (!p) throw new HTTPException(404, { message: trK("Diese Person gibt es nicht mehr.") });
     await assertBoard(p.boardId, user.id, 'editor');
     const body = c.req.valid('json');
     const out = await db.transaction(async (tx) => {
       const [cur] = await tx.select().from(schema.boardParticipant).where(eq(schema.boardParticipant.id, id)).for('update');
-      if (!cur) throw new HTTPException(404, { message: 'Diese Person gibt es nicht mehr.' });
-      if (cur.version !== body.expectedVersion) throw new HTTPException(409, { message: 'Jemand hat diese Angaben inzwischen geändert.', cause: { current: personDto(cur) } });
+      if (!cur) throw new HTTPException(404, { message: trK("Diese Person gibt es nicht mehr.") });
+      if (cur.version !== body.expectedVersion) throw new HTTPException(409, { message: trK("Jemand hat diese Angaben inzwischen geändert."), cause: { current: personDto(cur) } });
       const [row] = await tx
         .update(schema.boardParticipant)
         .set({ name: body.name, organization: body.organization, version: cur.version + 1, updatedAt: new Date() })
@@ -149,7 +150,7 @@ export const participants = new Hono<AppEnv>()
     const user = c.get('user');
     const id = uuidParam(c.req.param('id'));
     const [p] = await db.select().from(schema.boardParticipant).where(eq(schema.boardParticipant.id, id));
-    if (!p) throw new HTTPException(404, { message: 'Diese Person gibt es nicht mehr.' });
+    if (!p) throw new HTTPException(404, { message: trK("Diese Person gibt es nicht mehr.") });
     await assertBoard(p.boardId, user.id, 'viewer');
     return c.json(await usageOf(db, id));
   })
@@ -166,10 +167,10 @@ export const participants = new Hono<AppEnv>()
       const [cur] = await tx.select().from(schema.boardParticipant).where(eq(schema.boardParticipant.id, id)).for('update');
       if (!cur) return;
       const usage = await usageOf(tx, id);
-      if (usage.length && !confirm) throw new HTTPException(409, { message: `„${cur.name}“ ist an ${usage.length} Karte(n) beteiligt.`, cause: { usage } });
+      if (usage.length && !confirm) throw new HTTPException(409, { message: trK("„{0}“ ist an {1} Karte(n) beteiligt.", cur.name, usage.length), cause: { usage } });
       const gone = await tx.delete(schema.cardParticipation).where(eq(schema.cardParticipation.participantId, id)).returning();
       for (const g of gone) {
-        await logActivity(tx, g.cardId, user.id, 'participation', { action: 'removed', role: g.role, participantId: null, person: 'gelöschte Person' });
+        await logActivity(tx, g.cardId, user.id, 'participation', { action: 'removed', role: g.role, participantId: null, person: trK("gelöschte Person") });
         await emitEvent(tx, { boardId: cur.boardId, type: 'participation.deleted', actorId: user.id, entityId: g.id, payload: null });
       }
       await tx.delete(schema.boardParticipant).where(eq(schema.boardParticipant.id, id));
@@ -189,7 +190,7 @@ export const participants = new Hono<AppEnv>()
       await requireEnabled(tx, card.boardId);
       await personInBoard(tx, body.participantId, card.boardId);
       const existing = await tx.select().from(schema.cardParticipation).where(eq(schema.cardParticipation.cardId, cardId));
-      if (existing.length >= PARTICIPATIONS_PER_CARD_MAX) throw new HTTPException(400, { message: `Höchstens ${PARTICIPATIONS_PER_CARD_MAX} Beteiligungen je Karte.` });
+      if (existing.length >= PARTICIPATIONS_PER_CARD_MAX) throw new HTTPException(400, { message: trK("Höchstens {0} Beteiligungen je Karte.", PARTICIPATIONS_PER_CARD_MAX) });
       const [row] = await tx
         .insert(schema.cardParticipation)
         .values({ boardId: card.boardId, cardId, participantId: body.participantId, role: body.role, contribution: body.contribution, position: existing.length, createdBy: user.id })
@@ -206,13 +207,13 @@ export const participants = new Hono<AppEnv>()
     const user = c.get('user');
     const id = uuidParam(c.req.param('id'));
     const [p] = await db.select().from(schema.cardParticipation).where(eq(schema.cardParticipation.id, id));
-    if (!p) throw new HTTPException(404, { message: 'Diese Beteiligung gibt es nicht mehr.' });
+    if (!p) throw new HTTPException(404, { message: trK("Diese Beteiligung gibt es nicht mehr.") });
     const card = await assertCard(p.cardId, user.id, 'editor');
     const body = c.req.valid('json');
     const out = await cardTx(p.cardId, async (tx) => {
       const [cur] = await tx.select().from(schema.cardParticipation).where(eq(schema.cardParticipation.id, id)).for('update');
-      if (!cur) throw new HTTPException(404, { message: 'Diese Beteiligung gibt es nicht mehr.' });
-      if (cur.version !== body.expectedVersion) throw new HTTPException(409, { message: 'Jemand hat diese Beteiligung inzwischen geändert.', cause: { current: partDto(cur) } });
+      if (!cur) throw new HTTPException(404, { message: trK("Diese Beteiligung gibt es nicht mehr.") });
+      if (cur.version !== body.expectedVersion) throw new HTTPException(409, { message: trK("Jemand hat diese Beteiligung inzwischen geändert."), cause: { current: partDto(cur) } });
       await personInBoard(tx, body.participantId, card.boardId);
       const [row] = await tx
         .update(schema.cardParticipation)

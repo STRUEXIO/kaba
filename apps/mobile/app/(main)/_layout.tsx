@@ -1,3 +1,4 @@
+import { trK } from '../../src/locale';
 import { router } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { ScrollView, Text } from 'react-native';
@@ -20,10 +21,10 @@ export default function MainLayout() {
             {displayName(active)}
           </Text>
           <Text style={{ color: t.inkSoft, fontSize: 17, lineHeight: 24 }}>
-            Du bist auf diesem Server nicht mehr angemeldet ({active.account.email}). Melde dich erneut an, um weiterzuarbeiten.
+            {trK("Du bist auf diesem Server nicht mehr angemeldet (")}{active.account.email}{trK("). Melde dich erneut an, um weiterzuarbeiten.")}
           </Text>
-          <Button t={t} title="Erneut anmelden" onPress={() => router.push({ pathname: '/verbindung-neu', params: { reauth: active.id } })} />
-          <Button t={t} kind="secondary" title="Anderen Server wählen" onPress={() => router.push('/verbindungen')} />
+          <Button t={t} title={trK("Erneut anmelden")} onPress={() => router.push({ pathname: '/verbindung-neu', params: { reauth: active.id } })} />
+          <Button t={t} kind="secondary" title={trK("Anderen Server wählen")} onPress={() => router.push('/verbindungen')} />
         </ScrollView>
       </SafeAreaView>
     );
@@ -35,11 +36,11 @@ export default function MainLayout() {
           <NativeTabs.Trigger.Icon sf={{ default: 'square.grid.2x2', selected: 'square.grid.2x2.fill' }} md="dashboard" />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="planung">
-          <NativeTabs.Trigger.Label>Mein Tag</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Label>{trK("Mein Tag")}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf={{ default: 'calendar', selected: 'calendar' }} md="calendar_today" />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="konto">
-          <NativeTabs.Trigger.Label>Konto</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Label>{trK("Konto")}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }} md="account_circle" />
         </NativeTabs.Trigger>
       </NativeTabs>

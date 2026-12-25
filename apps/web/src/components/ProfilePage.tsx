@@ -1,3 +1,5 @@
+import { LanguagePicker } from './LanguagePicker';
+import { trK } from '../locale';
 import { useState } from 'react';
 import type { Me } from '@kaba/shared';
 import { signOut } from '../lib/auth';
@@ -32,10 +34,10 @@ export function ProfilePage() {
   return (
     <main className="mx-auto flex min-h-full max-w-xl flex-col gap-8 px-4 pb-16">
       <header className="pt-safe flex items-center gap-2 py-3">
-        <IconButton label="Zur Übersicht" onClick={() => navigate('/')}>
+        <IconButton label={trK("Zur Übersicht")} onClick={() => navigate('/')}>
           <ArrowLeft size={20} />
         </IconButton>
-        <h1 className="text-xl font-bold">Profil</h1>
+        <h1 className="text-xl font-bold">{trK("Profil")}</h1>
       </header>
 
       <form
@@ -45,29 +47,30 @@ export function ProfilePage() {
           try {
             await api.post('/api/auth/update-user', { name: name.trim() });
             await queryClient.invalidateQueries({ queryKey: ['me'] });
-            toast.info('Name gespeichert.');
+            toast.info(trK("Name gespeichert."));
           } catch (err) {
             toast.error((err as Error).message);
           }
         }}
       >
-        <h2 className="text-lg font-semibold">Konto</h2>
+        <h2 className="text-lg font-semibold">{trK("Konto")}</h2>
         <AvatarEditor me={me} />
         <FormField label="Name" htmlFor="p-name">
           <input id="p-name" className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required />
         </FormField>
-        <FormField label="E-Mail" htmlFor="p-email" hint="Die E-Mail-Adresse kann derzeit nicht geändert werden.">
+        <FormField label={trK("E-Mail")} htmlFor="p-email" hint={trK("Die E-Mail-Adresse kann derzeit nicht geändert werden.")}>
           <input id="p-email" className={inputCls} value={me.email} readOnly disabled />
         </FormField>
         <div className="flex justify-end">
           <Button type="submit" variant="primary" disabled={!name.trim() || name.trim() === me.name}>
-            Speichern
+            {trK("Speichern")}
           </Button>
         </div>
       </form>
 
       <ProfileFields me={me} />
 
+      <LanguagePicker />
       <AppearanceSection me={me} />
 
       <NavigationSection me={me} />
@@ -80,7 +83,7 @@ export function ProfilePage() {
       <NotificationSettings me={me} />
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">Kalender abonnieren</h2>
+        <h2 className="text-lg font-semibold">{trK("Kalender abonnieren")}</h2>
         <CalendarFeedPanel boardId={null} />
       </section>
 
@@ -88,7 +91,7 @@ export function ProfilePage() {
 
       {!hasPassword && (
         <p className="rounded-xl border border-[var(--line)] p-3 text-sm text-[var(--ink-soft)]">
-          Dein Konto hat kein Passwort – du meldest dich über Single Sign-on oder einen Passkey an.
+          {trK("Dein Konto hat kein Passwort – du meldest dich über Single Sign-on oder einen Passkey an.")}
         </p>
       )}
       {hasPassword && (
@@ -96,32 +99,32 @@ export function ProfilePage() {
         className="flex flex-col gap-4"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (next !== next2) return toast.error('Die neuen Passwörter stimmen nicht überein.');
+          if (next !== next2) return toast.error(trK("Die neuen Passwörter stimmen nicht überein."));
           try {
             await api.post('/api/auth/change-password', { currentPassword: current, newPassword: next, revokeOtherSessions: true });
             setCurrent('');
             setNext('');
             setNext2('');
-            toast.info('Passwort geändert. Andere Geräte wurden abgemeldet.');
+            toast.info(trK("Passwort geändert. Andere Geräte wurden abgemeldet."));
           } catch (err) {
             const msg = (err as Error).message;
-            toast.error(/invalid password/i.test(msg) ? 'Das aktuelle Passwort stimmt nicht.' : msg);
+            toast.error(/invalid password/i.test(msg) ? trK("Das aktuelle Passwort stimmt nicht.") : msg);
           }
         }}
       >
-        <h2 className="text-lg font-semibold">Passwort ändern</h2>
-        <FormField label="Aktuelles Passwort" htmlFor="p-cur">
+        <h2 className="text-lg font-semibold">{trK("Passwort ändern")}</h2>
+        <FormField label={trK("Aktuelles Passwort")} htmlFor="p-cur">
           <PasswordInput id="p-cur" className={inputCls} value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required />
         </FormField>
-        <FormField label="Neues Passwort" htmlFor="p-new" hint="Mindestens 8 Zeichen.">
+        <FormField label={trK("Neues Passwort")} htmlFor="p-new" hint={trK("Mindestens 8 Zeichen.")}>
           <PasswordInput id="p-new" className={inputCls} value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" minLength={8} required />
         </FormField>
-        <FormField label="Neues Passwort wiederholen" htmlFor="p-new2">
+        <FormField label={trK("Neues Passwort wiederholen")} htmlFor="p-new2">
           <PasswordInput id="p-new2" className={inputCls} value={next2} onChange={(e) => setNext2(e.target.value)} autoComplete="new-password" minLength={8} required />
         </FormField>
         <div className="flex justify-end">
           <Button type="submit" variant="primary">
-            Passwort ändern
+            {trK("Passwort ändern")}
           </Button>
         </div>
       </form>
@@ -135,10 +138,10 @@ function GuestProfile({ name, setName, current, me }: { name: string; setName: (
   return (
     <main className="mx-auto flex min-h-full max-w-xl flex-col gap-6 px-4 pb-16">
       <header className="pt-safe flex items-center gap-2 py-3">
-        <IconButton label="Zur Übersicht" onClick={() => navigate('/')}>
+        <IconButton label={trK("Zur Übersicht")} onClick={() => navigate('/')}>
           <ArrowLeft size={20} />
         </IconButton>
-        <h1 className="text-xl font-bold">Gastzugang</h1>
+        <h1 className="text-xl font-bold">{trK("Gastzugang")}</h1>
       </header>
       <form
         className="flex flex-col gap-4"
@@ -147,33 +150,33 @@ function GuestProfile({ name, setName, current, me }: { name: string; setName: (
           try {
             await api.post('/api/auth/update-user', { name: name.trim() });
             await queryClient.invalidateQueries();
-            toast.info('Name gespeichert.');
+            toast.info(trK("Name gespeichert."));
           } catch (err) {
             toast.error((err as Error).message);
           }
         }}
       >
         <AvatarEditor me={me} />
-        <FormField label="Dein Name" htmlFor="g-name" hint="So erscheinst du bei Änderungen und Kommentaren.">
+        <FormField label={trK("Dein Name")} htmlFor="g-name" hint={trK("So erscheinst du bei Änderungen und Kommentaren.")}>
           <input id="g-name" className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} />
         </FormField>
         <div className="flex justify-end">
           <Button type="submit" variant="primary" disabled={!name.trim() || name.trim() === current}>
-            Speichern
+            {trK("Speichern")}
           </Button>
         </div>
       </form>
+      <LanguagePicker />
       <AppearanceSection me={me} />
       <div className="flex flex-col gap-3 rounded-xl border border-[var(--line)] p-4 text-sm">
         <p>
-          Du nutzt KaBa als Gast – ohne Konto. Dieses Gerät bleibt angemeldet. Nach dem Abmelden kommst du über den Gastlink wieder hinein, dann als
-          neuer Gast.
+          {trK("Du nutzt KaBa als Gast – ohne Konto. Dieses Gerät bleibt angemeldet. Nach dem Abmelden kommst du über den Gastlink wieder hinein, dann als neuer Gast.")}
         </p>
         <p className="text-[var(--ink-soft)]">
-          Hast du ein Konto auf dieser Instanz? Dann melde dich ab und öffne den Gastlink erneut – dort kannst du dich anmelden.
+          {trK("Hast du ein Konto auf dieser Instanz? Dann melde dich ab und öffne den Gastlink erneut – dort kannst du dich anmelden.")}
         </p>
         <Button className="self-start" onClick={() => void signOut()}>
-          Abmelden
+          {trK("Abmelden")}
         </Button>
       </div>
     </main>
@@ -195,13 +198,13 @@ function OfflineSection({ me }: { me: Me }) {
             const v = e.target.checked;
             setOn(v);
             await setOfflineEnabled(queryClient, me.id, v);
-            toast.info(v ? 'Zuletzt geöffnete Boards sind jetzt auch offline verfügbar.' : 'Der Offline-Stand wurde von diesem Gerät gelöscht.');
+            toast.info(v ? trK("Zuletzt geöffnete Boards sind jetzt auch offline verfügbar.") : trK("Der Offline-Stand wurde von diesem Gerät gelöscht."));
           }}
         />
         <span>
-          Zuletzt geöffnete Boards und Karten auf diesem Gerät für die Nutzung ohne Verbindung speichern
+          {trK("Zuletzt geöffnete Boards und Karten auf diesem Gerät für die Nutzung ohne Verbindung speichern")}
           <span className="block text-xs text-[var(--ink-soft)]">
-            Gilt nur für dieses Gerät. Beim Abmelden wird alles gelöscht. Auf fremden oder geteilten Geräten besser ausschalten. Änderungen ohne Verbindung werden in jedem Fall bis zur Übertragung hier aufbewahrt.
+            {trK("Gilt nur für dieses Gerät. Beim Abmelden wird alles gelöscht. Auf fremden oder geteilten Geräten besser ausschalten. Änderungen ohne Verbindung werden in jedem Fall bis zur Übertragung hier aufbewahrt.")}
           </span>
         </span>
       </label>

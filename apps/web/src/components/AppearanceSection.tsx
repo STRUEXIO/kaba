@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import type { Appearance, Me, ThemeChoice } from '@kaba/shared';
 import { api } from '../lib/api';
@@ -7,9 +8,9 @@ import { toast } from '../lib/toast';
 import { cx } from './ui/ui';
 
 const OPTIONS: { v: ThemeChoice; label: string; icon: typeof Sun }[] = [
-  { v: 'system', label: 'Wie das Gerät', icon: Monitor },
-  { v: 'light', label: 'Hell', icon: Sun },
-  { v: 'dark', label: 'Dunkel', icon: Moon },
+  { v: 'system', label: trK("Wie das Gerät"), icon: Monitor },
+  { v: 'light', label: trK("Hell"), icon: Sun },
+  { v: 'dark', label: trK("Dunkel"), icon: Moon },
 ];
 
 /** Persönliche Darstellung: ändert nur die eigene Ansicht, nie das gemeinsame Erscheinungsbild (B01) */
@@ -28,7 +29,7 @@ export function AppearanceSection({ me }: { me: Me }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="appearance-h">
       <h2 id="appearance-h" className="text-lg font-semibold">
-        Darstellung
+        {trK("Darstellung")}
       </h2>
       <div role="radiogroup" aria-labelledby="appearance-h" className="grid grid-cols-3 gap-2">
         {OPTIONS.map(({ v, label, icon: Icon }) => (
@@ -48,11 +49,11 @@ export function AppearanceSection({ me }: { me: Me }) {
       <label className="flex min-h-11 items-start gap-3 text-sm">
         <input type="checkbox" className="mt-0.5 size-5 accent-[var(--color-accent)]" checked={me.appearance.hideDecor} onChange={(e) => void save({ ...me.appearance, hideDecor: e.target.checked })} />
         <span>
-          Hintergrundbilder von Boards ausblenden
-          <span className="block text-xs text-[var(--ink-soft)]">Statt des Bildes erscheint eine ruhige Farbe. Logo und Markenfarbe bleiben.</span>
+          {trK("Hintergrundbilder von Boards ausblenden")}
+          <span className="block text-xs text-[var(--ink-soft)]">{trK("Statt des Bildes erscheint eine ruhige Farbe. Logo und Markenfarbe bleiben.")}</span>
         </span>
       </label>
-      <p className="text-xs text-[var(--ink-soft)]">Gilt nur für dich, auf allen deinen Geräten. Logo und Markenfarbe eines Boards bleiben erhalten.</p>
+      <p className="text-xs text-[var(--ink-soft)]">{trK("Gilt nur für dich, auf allen deinen Geräten. Logo und Markenfarbe eines Boards bleiben erhalten.")}</p>
     </section>
   );
 }

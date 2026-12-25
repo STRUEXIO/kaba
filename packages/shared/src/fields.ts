@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { approvalText } from './approval.js';
 import { formatNumberOf } from './aggregate.js';
 import type { CustomField } from './types.js';
@@ -77,25 +78,25 @@ export function normalizeFieldValue(field: CustomField, value: unknown): unknown
     case 'text':
     case 'phone': {
       const s = String(value).trim();
-      if (s.length > 500) throw new FieldValueError('Text zu lang (max. 500 Zeichen)');
+      if (s.length > 500) throw new FieldValueError(trK("Text zu lang (max. 500 Zeichen)"));
       return s || null;
     }
     case 'longtext': {
       const s = String(value);
-      if (s.length > 10_000) throw new FieldValueError('Text zu lang');
+      if (s.length > 10_000) throw new FieldValueError(trK("Text zu lang"));
       return s.trim() ? s : null;
     }
     case 'number':
     case 'currency': {
       const n = typeof value === 'number' ? value : parseDecimal(String(value));
-      if (n === null || !Number.isFinite(n)) throw new FieldValueError('Keine gültige Zahl');
+      if (n === null || !Number.isFinite(n)) throw new FieldValueError(trK("Keine gültige Zahl"));
       return field.type === 'currency' ? Math.round(n * 100) / 100 : n;
     }
     case 'checkbox':
       return value === true || value === 'true' ? true : null;
     case 'date': {
       const s = String(value);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new FieldValueError('Datum im Format JJJJ-MM-TT erwartet');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new FieldValueError(trK("Datum im Format JJJJ-MM-TT erwartet"));
       return s;
     }
     case 'url': {
@@ -105,37 +106,37 @@ export function normalizeFieldValue(field: CustomField, value: unknown): unknown
         if (!['http:', 'https:'].includes(u.protocol)) throw new Error();
         return u.toString();
       } catch {
-        throw new FieldValueError('Kein gültiger Link');
+        throw new FieldValueError(trK("Kein gültiger Link"));
       }
     }
     case 'email': {
       const s = String(value).trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) throw new FieldValueError('Keine gültige E-Mail-Adresse');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) throw new FieldValueError(trK("Keine gültige E-Mail-Adresse"));
       return s;
     }
     case 'rating': {
       const n = Math.round(Number(value));
-      if (!(n >= 1 && n <= 5)) throw new FieldValueError('Bewertung 1 bis 5');
+      if (!(n >= 1 && n <= 5)) throw new FieldValueError(trK("Bewertung 1 bis 5"));
       return n;
     }
     case 'select': {
       const id = String(value);
-      if (!field.options.some((o) => o.id === id)) throw new FieldValueError('Unbekannte Auswahl');
+      if (!field.options.some((o) => o.id === id)) throw new FieldValueError(trK("Unbekannte Auswahl"));
       return id;
     }
     case 'multiselect': {
-      if (!Array.isArray(value)) throw new FieldValueError('Liste erwartet');
+      if (!Array.isArray(value)) throw new FieldValueError(trK("Liste erwartet"));
       const ids = value.map(String).filter((id) => field.options.some((o) => o.id === id));
       return ids.length ? [...new Set(ids)] : null;
     }
     case 'person':
       return String(value);
     case 'approval':
-      throw new FieldValueError('Freigaben gibst du an der Karte über „Freigeben“ oder „Ablehnen“.');
+      throw new FieldValueError(trK("Freigaben gibst du an der Karte über „Freigeben“ oder „Ablehnen“."));
     case 'sequence':
-      throw new FieldValueError('Die laufende Nummer vergibt KaBa selbst – sie lässt sich nicht ändern.');
+      throw new FieldValueError(trK("Die laufende Nummer vergibt KaBa selbst – sie lässt sich nicht ändern."));
     case 'formula':
-      throw new FieldValueError('Berechnete Felder rechnet KaBa selbst aus.');
+      throw new FieldValueError(trK("Berechnete Felder rechnet KaBa selbst aus."));
   }
 }
 

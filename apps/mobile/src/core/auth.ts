@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { MOBILE_REDIRECT, pkceChallenge } from '@kaba/shared/native';
 import type { Fetch } from './types';
 
@@ -58,10 +59,10 @@ async function post(fetchFn: Fetch, url: string, body: unknown): Promise<LoginRe
   try {
     res = await fetchFn(url, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body), redirect: 'manual' });
   } catch {
-    throw new AuthError('Keine Verbindung zum Server.', 0);
+    throw new AuthError(trK("Keine Verbindung zum Server."), 0);
   }
   const data = (await res.json().catch(() => null)) as (LoginResult & { error?: string }) | null;
-  if (!res.ok || !data?.token) throw new AuthError(data?.error ?? `Anmeldung fehlgeschlagen (${res.status}).`, res.status);
+  if (!res.ok || !data?.token) throw new AuthError(data?.error ?? trK("Anmeldung fehlgeschlagen ({0}).", res.status), res.status);
   return { token: data.token, user: { id: data.user.id, name: data.user.name, email: data.user.email } };
 }
 

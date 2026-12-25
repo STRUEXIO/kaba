@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, Copy, Mail, RefreshCw, Trash2, Users, X } from 'lucide-react';
@@ -38,9 +39,9 @@ const accessKey = (boardId: string) => ['access', boardId];
 /** Eine Quelle in Worten: „Bearbeiter über Gruppe Gestaltung“ */
 export function sourceText(s: AccessSource): string {
   const r = ROLE_LABELS[s.role];
-  if (s.source === 'group') return `${r} über Gruppe „${s.via?.name ?? ''}“`;
-  if (s.source === 'link') return `${r} über Einladungslink „${s.via?.name ?? ''}“`;
-  return `${r} direkt`;
+  if (s.source === 'group') return trK("{0} über Gruppe „{1}“", r, s.via?.name ?? '');
+  if (s.source === 'link') return trK("{0} über Einladungslink „{1}“", r, s.via?.name ?? '');
+  return trK("{0} direkt", r);
 }
 
 /**
@@ -56,14 +57,14 @@ export function MembersDialog({ snapshot, open, onClose }: { snapshot: BoardSnap
     if (open) setTab('personen');
   }, [open]);
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={isOwner ? 'Freigaben' : 'Mitglieder'} side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={isOwner ? trK("Freigaben") : trK("Mitglieder")} side="center">
       {isOwner ? (
         <div className="flex flex-col gap-4 p-4">
-          <div role="tablist" aria-label="Freigaben" className="flex rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
+          <div role="tablist" aria-label={trK("Freigaben")} className="flex rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
             {(
               [
-                ['personen', 'Personen & Gruppen'],
-                ['links', 'Einladungslinks'],
+                ['personen', trK("Personen & Gruppen")],
+                ['links', trK("Einladungslinks")],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -77,7 +78,7 @@ export function MembersDialog({ snapshot, open, onClose }: { snapshot: BoardSnap
               </button>
             ))}
           </div>
-          <div role="tabpanel" aria-label={tab === 'personen' ? 'Personen & Gruppen' : 'Einladungslinks'}>
+          <div role="tabpanel" aria-label={tab === 'personen' ? trK("Personen & Gruppen") : trK("Einladungslinks")}>
             {tab === 'personen' ? <PeopleAndGroups snapshot={snapshot} open={open} /> : <LinksTab snapshot={snapshot} open={open} />}
           </div>
         </div>
@@ -121,12 +122,12 @@ function PeopleAndGroups({ snapshot, open }: { snapshot: BoardSnapshot; open: bo
     run(async () => {
       const res = await api.post<{ status: 'added' | 'invited'; inviteUrl?: string }>(`/api/boards/${boardId}/members`, { email: mail, role: r });
       if (res.status === 'added') {
-        toast.info(`${mail} hat jetzt Zugriff.`);
+        toast.info(trK("{0} hat jetzt Zugriff.", mail));
         setLink(null);
       } else if (res.inviteUrl) setLink({ email: mail, url: res.inviteUrl });
     });
 
-  if (!data) return <p className="text-sm text-[var(--ink-soft)]">Lade …</p>;
+  if (!data) return <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>;
   const team = !!data.teamId;
   const direct = data.people.filter((p) => p.direct);
   const headlineOf = (id: string) => snapshot.members.find((m) => m.id === id)?.headline;
@@ -140,7 +141,7 @@ function PeopleAndGroups({ snapshot, open }: { snapshot: BoardSnapshot; open: bo
           c.kind === 'group'
             ? run(async () => {
                 await api.put(`/api/boards/${boardId}/groups/${c.id}`, { role });
-                toast.info(`Gruppe „${c.name}“ hat jetzt Zugriff (${ROLE_LABELS[role]}).`);
+                toast.info(trK("Gruppe „{0}“ hat jetzt Zugriff ({1}).", c.name, ROLE_LABELS[role]));
               })
             : inviteEmail(c.detail, role)
         }
@@ -150,28 +151,27 @@ function PeopleAndGroups({ snapshot, open }: { snapshot: BoardSnapshot; open: bo
       {link && (
         <div role="status" className="flex flex-col gap-2 rounded-xl border border-accent/40 bg-accent-soft/40 p-3 text-sm">
           <p>
-            Einladung an <strong>{link.email}</strong> ist per E-Mail unterwegs (sofern E-Mail eingerichtet ist). Du kannst den Link auch selbst schicken – er
-            gilt 14 Tage und nur einmal:
+            {trK("Einladung an")} <strong>{link.email}</strong> {trK("ist per E-Mail unterwegs (sofern E-Mail eingerichtet ist). Du kannst den Link auch selbst schicken – er gilt 14 Tage und nur einmal:")}
           </p>
           <div className="flex gap-2">
-            <input readOnly value={link.url} aria-label="Einladungslink" onFocus={(e) => e.target.select()} className={cx(field, 'min-w-0 flex-1 text-xs')} />
+            <input readOnly value={link.url} aria-label={trK("Einladungslink")} onFocus={(e) => e.target.select()} className={cx(field, 'min-w-0 flex-1 text-xs')} />
             <Button
               onClick={async () => {
                 try {
                   await writeClipboard(link.url);
-                  toast.info('Link kopiert.');
+                  toast.info(trK("Link kopiert."));
                 } catch {
-                  toast.info('Kopieren nicht möglich – Link markieren und kopieren.');
+                  toast.info(trK("Kopieren nicht möglich – Link markieren und kopieren."));
                 }
               }}
             >
-              <Copy size={16} /> Kopieren
+              <Copy size={16} /> {trK("Kopieren")}
             </Button>
           </div>
         </div>
       )}
 
-      <ul aria-label="Freigaben" className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
+      <ul aria-label={trK("Freigaben")} className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
         {direct.map((p) => {
           const gainsMore = p.effective && p.direct && p.effective !== p.direct && roleAtLeast(p.effective, p.direct);
           const kind = p.guest ? 'linkgast' : p.external ? 'extern' : 'direkt';
@@ -181,18 +181,18 @@ function PeopleAndGroups({ snapshot, open }: { snapshot: BoardSnapshot; open: bo
               <div className="min-w-[65%] flex-1 sm:min-w-0">
                 <p className="truncate text-sm font-medium">
                   <PersonName id={p.id} name={p.name} />
-                  {p.id === me?.id && ' (du)'}
+                  {p.id === me?.id && trK(" (du)")}
                 </p>
                 <Headline text={headlineOf(p.id)} />
                 <p className="truncate text-xs text-[var(--ink-soft)]">
-                  <span className={BADGE[kind]}>{kind === 'direkt' ? 'Direkt' : kind === 'extern' ? 'Extern' : 'Linkgast'}</span>
+                  <span className={BADGE[kind]}>{kind === 'direkt' ? trK("Direkt") : kind === 'extern' ? trK("Extern") : trK("Linkgast")}</span>
                   {p.email}
-                  {p.links.length > 0 && ` · auch über Link „${p.links.map((l) => l.name).join('“, „')}“`}
+                  {p.links.length > 0 && (" " + trK("· auch über Link „{0}“", p.links.map((l) => l.name).join('“, „')))}
                 </p>
               </div>
               <select
                 value={p.direct!}
-                aria-label={`Rolle von ${p.name}`}
+                aria-label={trK("Rolle von {0}", p.name)}
                 aria-describedby={gainsMore ? `eff-${p.id}` : undefined}
                 className={cx(field, 'ml-11 flex-1 sm:ml-0 sm:flex-none')}
                 onChange={(e) => {
@@ -201,7 +201,7 @@ function PeopleAndGroups({ snapshot, open }: { snapshot: BoardSnapshot; open: bo
                     const r = await api.patch<{ effectiveRole: Role | null; sources: AccessSource[] }>(`/api/boards/${boardId}/members/${p.id}`, { role: next });
                     if (r.effectiveRole && r.effectiveRole !== next) {
                       const other = r.sources.filter((s) => s.source !== 'user').map(sourceText);
-                      toast.info(`Persönlich jetzt ${ROLE_LABELS[next]}. Insgesamt gilt weiter ${ROLE_LABELS[r.effectiveRole]}${other.length ? ` (${other.join(', ')})` : ''}.`);
+                      toast.info(trK("Persönlich jetzt {0}. Insgesamt gilt weiter {1}{2}.", ROLE_LABELS[next], ROLE_LABELS[r.effectiveRole], other.length ? ` (${other.join(', ')})` : ''));
                     }
                   });
                 }}
@@ -213,27 +213,27 @@ function PeopleAndGroups({ snapshot, open }: { snapshot: BoardSnapshot; open: bo
                 ))}
               </select>
               <RemoveButton
-                label={p.id === me?.id ? 'Board verlassen' : `Freigabe für ${p.name} entfernen`}
+                label={p.id === me?.id ? trK("Board verlassen") : trK("Freigabe für {0} entfernen", p.name)}
                 onClick={() => {
                   const self = p.id === me?.id;
                   if (
                     !window.confirm(
                       self
-                        ? 'Board wirklich verlassen? Deine persönliche Freigabe und Linkbeitritte enden. Zugriff über eine Gruppe bleibt bestehen.'
-                        : `Persönliche Freigabe für ${p.name} entfernen?${p.links.length ? ' Der Beitritt über einen Einladungslink bleibt bestehen.' : ''}`,
+                        ? trK("Board wirklich verlassen? Deine persönliche Freigabe und Linkbeitritte enden. Zugriff über eine Gruppe bleibt bestehen.")
+                        : trK("Persönliche Freigabe für {0} entfernen?{1}", p.name, p.links.length ? (" " + trK("Der Beitritt über einen Einladungslink bleibt bestehen.")) : ''),
                     )
                   )
                     return;
                   run(async () => {
                     const res = await api.del<{ remaining?: AccessSource[] }>(`/api/boards/${boardId}/members/${p.id}?quelle=${self ? 'alle' : 'direkt'}`);
                     const via = res?.remaining?.map(sourceText);
-                    toast.info(via?.length ? `Persönliche Freigabe entfernt. ${p.name} hat weiterhin Zugriff: ${via.join(', ')}.` : `${p.name} hat keinen Zugriff mehr.`);
+                    toast.info(via?.length ? trK("Persönliche Freigabe entfernt. {0} hat weiterhin Zugriff: {1}.", p.name, via.join(', ')) : trK("{0} hat keinen Zugriff mehr.", p.name));
                   });
                 }}
               />
               {gainsMore && (
                 <p id={`eff-${p.id}`} className="w-full pl-11 text-xs text-[var(--ink-soft)]">
-                  Insgesamt gilt {ROLE_LABELS[p.effective!]} – über eine weitere Freigabe. Diese Rolle hier ändert daran nichts.
+                  {trK("Insgesamt gilt")} {ROLE_LABELS[p.effective!]} {trK("– über eine weitere Freigabe. Diese Rolle hier ändert daran nichts.")}
                 </p>
               )}
             </li>
@@ -250,13 +250,13 @@ function PeopleAndGroups({ snapshot, open }: { snapshot: BoardSnapshot; open: bo
                 {g.name}
               </p>
               <p className="truncate text-xs text-[var(--ink-soft)]">
-                <span className={BADGE.gruppe}>Gruppe</span>
-                {g.memberCount === 1 ? '1 Mitglied' : `${g.memberCount} Mitglieder`}
+                <span className={BADGE.gruppe}>{trK("Gruppe")}</span>
+                {g.memberCount === 1 ? trK("1 Mitglied") : trK("{0} Mitglieder", g.memberCount)}
               </p>
             </div>
             <select
               value={g.role}
-              aria-label={`Rolle der Gruppe ${g.name}`}
+              aria-label={trK("Rolle der Gruppe {0}", g.name)}
               className={cx(field, 'ml-11 flex-1 sm:ml-0 sm:flex-none')}
               onChange={(e) => {
                 const next = e.target.value as Role;
@@ -270,12 +270,12 @@ function PeopleAndGroups({ snapshot, open }: { snapshot: BoardSnapshot; open: bo
               ))}
             </select>
             <RemoveButton
-              label={`Freigabe für Gruppe ${g.name} entfernen`}
+              label={trK("Freigabe für Gruppe {0} entfernen", g.name)}
               onClick={() => {
-                if (!window.confirm(`Freigabe für die Gruppe „${g.name}“ entfernen?\n\nIhre Mitglieder verlieren den Zugriff, sofern sie ihn nicht auf anderem Weg haben.`)) return;
+                if (!window.confirm(trK("Freigabe für die Gruppe „{0}“ entfernen?\n\nIhre Mitglieder verlieren den Zugriff, sofern sie ihn nicht auf anderem Weg haben.", g.name))) return;
                 run(async () => {
                   const r = await api.del<{ lost: number }>(`/api/boards/${boardId}/groups/${g.id}`);
-                  toast.info(r.lost ? `${r.lost === 1 ? 'Eine Person hat' : `${r.lost} Personen haben`} dadurch keinen Zugriff mehr.` : 'Freigabe entfernt. Alle Mitglieder haben weiterhin Zugriff auf anderem Weg.');
+                  toast.info(r.lost ? trK("{0} dadurch keinen Zugriff mehr.", r.lost === 1 ? trK("Eine Person hat") : trK("{0} Personen haben", r.lost)) : trK("Freigabe entfernt. Alle Mitglieder haben weiterhin Zugriff auf anderem Weg."));
                 });
               }}
             />
@@ -289,14 +289,14 @@ function PeopleAndGroups({ snapshot, open }: { snapshot: BoardSnapshot; open: bo
                 <PersonName id={p.id} name={p.name} />
               </p>
               <p className="truncate text-xs text-[var(--ink-soft)]">
-                <span className={p.guest ? BADGE.linkgast : BADGE.extern}>{p.guest ? 'Linkgast' : p.external ? 'Extern' : 'Über Link'}</span>
-                {p.effective ? ROLE_LABELS[p.effective] : 'abgelaufen'} über „{p.links.map((l) => l.name).join('“, „')}“
+                <span className={p.guest ? BADGE.linkgast : BADGE.extern}>{p.guest ? trK("Linkgast") : p.external ? trK("Extern") : trK("Über Link")}</span>
+                {p.effective ? ROLE_LABELS[p.effective] : trK("abgelaufen")} {trK("über „")}{p.links.map((l) => l.name).join('“, „')}“
               </p>
             </div>
             <RemoveButton
-              label={`Linkbeitritt von ${p.name} entfernen`}
+              label={trK("Linkbeitritt von {0} entfernen", p.name)}
               onClick={() => {
-                if (!window.confirm(`Linkbeitritt von ${p.name} entfernen? Solange der Einladungslink gilt, ist ein erneuter Beitritt möglich – zum Sperren den Link löschen.`)) return;
+                if (!window.confirm(trK("Linkbeitritt von {0} entfernen? Solange der Einladungslink gilt, ist ein erneuter Beitritt möglich – zum Sperren den Link löschen.", p.name))) return;
                 run(() => api.del(`/api/boards/${boardId}/members/${p.id}?quelle=link`));
               }}
             />
@@ -310,19 +310,19 @@ function PeopleAndGroups({ snapshot, open }: { snapshot: BoardSnapshot; open: bo
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm">{i.email}</p>
               <p className="text-xs text-[var(--ink-soft)]">
-                Eingeladen als {ROLE_LABELS[i.role]} – {!i.expiresAt || new Date(i.expiresAt) < new Date() ? 'Link abgelaufen' : 'noch nicht angenommen'}
+                {trK("Eingeladen als")} {ROLE_LABELS[i.role]} – {!i.expiresAt || new Date(i.expiresAt) < new Date() ? trK("Link abgelaufen") : trK("noch nicht angenommen")}
               </p>
             </div>
-            <IconButton label={`Neuen Einladungslink für ${i.email}`} onClick={() => inviteEmail(i.email, i.role)}>
+            <IconButton label={trK("Neuen Einladungslink für {0}", i.email)} onClick={() => inviteEmail(i.email, i.role)}>
               <RefreshCw size={16} />
             </IconButton>
-            <RemoveButton label={`Einladung für ${i.email} zurückziehen`} onClick={() => run(() => api.del(`/api/boards/${boardId}/invitations`, { email: i.email }))} />
+            <RemoveButton label={trK("Einladung für {0} zurückziehen", i.email)} onClick={() => run(() => api.del(`/api/boards/${boardId}/invitations`, { email: i.email }))} />
           </li>
         ))}
       </ul>
 
       <div className="flex flex-col gap-2">
-        {team && <p className="text-sm text-[var(--ink-soft)]">Teammitglieder ohne Freigabe haben keinen Zugriff.</p>}
+        {team && <p className="text-sm text-[var(--ink-soft)]">{trK("Teammitglieder ohne Freigabe haben keinen Zugriff.")}</p>}
         <button
           type="button"
           aria-expanded={showAccess}
@@ -331,7 +331,7 @@ function PeopleAndGroups({ snapshot, open }: { snapshot: BoardSnapshot; open: bo
           className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-1 text-sm font-medium text-accent-fg"
         >
           <ChevronDown size={16} className={cx('transition-transform', showAccess && 'rotate-180')} aria-hidden />
-          Tatsächlichen Zugriff anzeigen
+          {trK("Tatsächlichen Zugriff anzeigen")}
         </button>
         {showAccess && <AccessList boardId={boardId} />}
       </div>
@@ -379,16 +379,16 @@ function AddForm({ data, onPick, onEmail }: { data: BoardSharing; onPick: (c: Sh
       }}
     >
       <label className="text-sm font-medium" htmlFor="share-search">
-        Zu diesem Board einladen
+        {trK("Zu diesem Board einladen")}
       </label>
       <div className="flex flex-wrap gap-2">
         {picked ? (
           <span className="inline-flex min-h-11 min-w-0 flex-1 basis-full items-center gap-2 rounded-lg border border-accent bg-accent-soft/40 px-3 text-sm sm:basis-auto">
             {picked.kind === 'group' ? <Users size={15} aria-hidden /> : null}
             <span className="min-w-0 flex-1 truncate">
-              {picked.kind === 'group' ? `Gruppe „${picked.name}“` : picked.name}
+              {picked.kind === 'group' ? trK("Gruppe „{0}“", picked.name) : picked.name}
             </span>
-            <button type="button" aria-label="Auswahl aufheben" className="inline-flex size-8 items-center justify-center rounded" onClick={reset}>
+            <button type="button" aria-label={trK("Auswahl aufheben")} className="inline-flex size-8 items-center justify-center rounded" onClick={reset}>
               <X size={15} />
             </button>
           </span>
@@ -397,13 +397,13 @@ function AddForm({ data, onPick, onEmail }: { data: BoardSharing; onPick: (c: Sh
             id="share-search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={data.teamId ? 'Name, Gruppe oder E-Mail-Adresse' : 'E-Mail-Adresse'}
+            placeholder={data.teamId ? trK("Name, Gruppe oder E-Mail-Adresse") : trK("E-Mail-Adresse")}
             autoComplete="off"
             aria-describedby="share-hint"
             className={cx(field, 'min-w-0 flex-1 basis-full sm:basis-auto')}
           />
         )}
-        <select value={effectiveRole} onChange={(e) => setRole(e.target.value as Role)} aria-label="Rolle" className={cx(field, 'flex-1 sm:flex-none')}>
+        <select value={effectiveRole} onChange={(e) => setRole(e.target.value as Role)} aria-label={trK("Rolle")} className={cx(field, 'flex-1 sm:flex-none')}>
           {roles.map((r) => (
             <option key={r} value={r}>
               {ROLE_LABELS[r]}
@@ -411,11 +411,11 @@ function AddForm({ data, onPick, onEmail }: { data: BoardSharing; onPick: (c: Sh
           ))}
         </select>
         <Button type="submit" variant="primary" disabled={!canSubmit}>
-          Freigeben
+          {trK("Freigeben")}
         </Button>
       </div>
       {matches.length > 0 && (
-        <ul aria-label="Vorschläge" className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
+        <ul aria-label={trK("Vorschläge")} className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
           {matches.map((c) => (
             <li key={`${c.kind}-${c.id}`}>
               <button
@@ -425,7 +425,7 @@ function AddForm({ data, onPick, onEmail }: { data: BoardSharing; onPick: (c: Sh
               >
                 {c.kind === 'group' ? <span className={cx('size-2.5 rounded-full', GROUP_DOT[c.color ?? 'gray'])} aria-hidden /> : null}
                 <span className="min-w-0 flex-1 truncate">
-                  {c.kind === 'group' ? `Gruppe „${c.name}“` : c.name}
+                  {c.kind === 'group' ? trK("Gruppe „{0}“", c.name) : c.name}
                   <span className="ml-1.5 text-xs text-[var(--ink-soft)]">{c.detail}</span>
                 </span>
               </button>
@@ -434,10 +434,10 @@ function AddForm({ data, onPick, onEmail }: { data: BoardSharing; onPick: (c: Sh
         </ul>
       )}
       <p id="share-hint" className="text-xs text-[var(--ink-soft)]">
-        Gibt nur dieses Board frei.
+        {trK("Gibt nur dieses Board frei.")}
         {data.teamId
-          ? ' Gruppen erhalten höchstens „Bearbeiter“, Besitzer sind immer einzelne Teammitglieder. Personen außerhalb des Teams lädst du per E-Mail ein – sie bleiben Extern.'
-          : ' Wer noch kein Konto hat, bekommt einen Einladungslink.'}
+          ? (" " + trK("Gruppen erhalten höchstens „Bearbeiter“, Besitzer sind immer einzelne Teammitglieder. Personen außerhalb des Teams lädst du per E-Mail ein – sie bleiben Extern."))
+          : (" " + trK("Wer noch kein Konto hat, bekommt einen Einladungslink."))}
       </p>
     </form>
   );
@@ -445,9 +445,9 @@ function AddForm({ data, onPick, onEmail }: { data: BoardSharing; onPick: (c: Sh
 
 function AccessList({ boardId }: { boardId: string }) {
   const { data } = useQuery({ queryKey: accessKey(boardId), queryFn: () => api.get<AccessEntry[]>(`/api/boards/${boardId}/access`) });
-  if (!data) return <p className="text-sm text-[var(--ink-soft)]">Lade …</p>;
+  if (!data) return <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>;
   return (
-    <ul id="tatsaechlicher-zugriff" aria-label="Tatsächlicher Zugriff" className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
+    <ul id="tatsaechlicher-zugriff" aria-label={trK("Tatsächlicher Zugriff")} className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
       {data.map((e) => (
         <li key={e.id} className="px-3 py-2">
           <details>
@@ -455,16 +455,16 @@ function AccessList({ boardId }: { boardId: string }) {
               <Avatar user={e} size={26} />
               <span className="min-w-0 flex-1 truncate">
                 {e.name}
-                {e.guest ? <span className={cx(BADGE.linkgast, 'ml-1.5')}>Linkgast</span> : e.external ? <span className={cx(BADGE.extern, 'ml-1.5')}>Extern</span> : null}
+                {e.guest ? <span className={cx(BADGE.linkgast, 'ml-1.5')}>{trK("Linkgast")}</span> : e.external ? <span className={cx(BADGE.extern, 'ml-1.5')}>{trK("Extern")}</span> : null}
               </span>
               <span className="text-xs font-medium">{ROLE_LABELS[e.role]}</span>
-              <span className="sr-only">– Quellen anzeigen</span>
+              <span className="sr-only">{trK("– Quellen anzeigen")}</span>
             </summary>
             <ul className="mt-1 mb-1 ml-9 list-disc pl-4 text-xs text-[var(--ink-soft)]">
               {e.sources.map((s, i) => (
                 <li key={i}>{sourceText(s)}</li>
               ))}
-              {e.sources.length > 1 && <li className="list-none">Es gilt die höchste Rolle. Wer eine Quelle entfernt, lässt die anderen bestehen.</li>}
+              {e.sources.length > 1 && <li className="list-none">{trK("Es gilt die höchste Rolle. Wer eine Quelle entfernt, lässt die anderen bestehen.")}</li>}
             </ul>
           </details>
         </li>
@@ -497,7 +497,7 @@ function TransferSection({ boardId, data, meId, snapshot }: { boardId: string; d
         className="flex min-h-11 w-full items-center gap-1.5 text-left text-sm font-medium"
       >
         <ChevronDown size={16} className={cx('transition-transform', openForm && 'rotate-180')} aria-hidden />
-        Besitz übergeben
+        {trK("Besitz übergeben")}
       </button>
       {openForm && (
         <form
@@ -506,21 +506,21 @@ function TransferSection({ boardId, data, meId, snapshot }: { boardId: string; d
             e.preventDefault();
             const who = unique.find((u) => u.id === target);
             if (!who) return;
-            const after = myRole === 'none' ? 'keinen Zugriff mehr' : `nur noch ${ROLE_LABELS[myRole]}`;
-            if (!window.confirm(`${who.name} wird Besitzer von „${snapshot.board.title}“. Du hast danach ${after}. Fortfahren?`)) return;
+            const after = myRole === 'none' ? trK("keinen Zugriff mehr") : trK("nur noch {0}", ROLE_LABELS[myRole]);
+            if (!window.confirm(trK("{0} wird Besitzer von „{1}“. Du hast danach {2}. Fortfahren?", who.name, snapshot.board.title, after))) return;
             action.mutate(async () => {
               await api.post(`/api/boards/${boardId}/transfer`, { userId: target, myRole });
-              toast.info(`${who.name} ist jetzt Besitzer.`);
+              toast.info(trK("{0} ist jetzt Besitzer.", who.name));
             });
           }}
         >
           <p className="text-xs text-[var(--ink-soft)]">
-            Nötig, bevor du ein Team verlässt, in dem du Boards allein besitzt.{data.teamId ? ' Besitzer können nur Teammitglieder werden.' : ''}
+            {trK("Nötig, bevor du ein Team verlässt, in dem du Boards allein besitzt.")}{data.teamId ? (" " + trK("Besitzer können nur Teammitglieder werden.")) : ''}
           </p>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Neuer Besitzer
+            {trK("Neuer Besitzer")}
             <select className={field} value={target} onChange={(e) => setTarget(e.target.value)} required>
-              <option value="">Bitte wählen …</option>
+              <option value="">{trK("Bitte wählen …")}</option>
               {unique.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name}
@@ -529,16 +529,16 @@ function TransferSection({ boardId, data, meId, snapshot }: { boardId: string; d
             </select>
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Deine Rolle danach
+            {trK("Deine Rolle danach")}
             <select className={field} value={myRole} onChange={(e) => setMyRole(e.target.value as typeof myRole)}>
               <option value="editor">{ROLE_LABELS.editor}</option>
               <option value="commenter">{ROLE_LABELS.commenter}</option>
               <option value="viewer">{ROLE_LABELS.viewer}</option>
-              <option value="none">Keine (Board verlassen)</option>
+              <option value="none">{trK("Keine (Board verlassen)")}</option>
             </select>
           </label>
           <Button type="submit" variant="primary" className="self-start" disabled={!target}>
-            Besitz übergeben
+            {trK("Besitz übergeben")}
           </Button>
         </form>
       )}
@@ -554,32 +554,32 @@ function ReadOnlyMembers({ snapshot }: { snapshot: BoardSnapshot }) {
   const { data: me } = useMe();
   return (
     <div className="flex flex-col gap-3 p-4">
-      <p className="text-sm text-[var(--ink-soft)]">Freigaben verwalten die Besitzer dieses Boards.</p>
-      <ul aria-label="Personen mit Zugriff" className="flex flex-col divide-y divide-[var(--line)]">
+      <p className="text-sm text-[var(--ink-soft)]">{trK("Freigaben verwalten die Besitzer dieses Boards.")}</p>
+      <ul aria-label={trK("Personen mit Zugriff")} className="flex flex-col divide-y divide-[var(--line)]">
         {snapshot.members.map((m) => (
           <li key={m.id} className="flex min-h-14 items-center gap-3">
             <Avatar user={m} size={34} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">
                 <PersonName id={m.id} name={m.name} />
-                {m.id === me?.id && ' (du)'}
+                {m.id === me?.id && trK(" (du)")}
               </p>
               <Headline text={m.headline} />
               <p className="truncate text-xs text-[var(--ink-soft)]">
-                {m.guest ? <span className={BADGE.linkgast}>Linkgast</span> : m.external ? <span className={BADGE.extern}>Extern</span> : null}
+                {m.guest ? <span className={BADGE.linkgast}>{trK("Linkgast")}</span> : m.external ? <span className={BADGE.extern}>{trK("Extern")}</span> : null}
                 {m.email}
               </p>
             </div>
             <span className="text-xs text-[var(--ink-soft)]">{ROLE_LABELS[m.role]}</span>
             {m.id === me?.id && (
               <RemoveButton
-                label="Board verlassen"
+                label={trK("Board verlassen")}
                 onClick={() => {
-                  if (!window.confirm('Board wirklich verlassen?')) return;
+                  if (!window.confirm(trK("Board wirklich verlassen?"))) return;
                   action.mutate(async () => {
                     const res = await api.del<{ remaining?: AccessSource[] }>(`/api/boards/${boardId}/members/${m.id}`);
                     const via = res?.remaining?.map(sourceText);
-                    if (via?.length) toast.info(`Deine persönliche Freigabe ist entfernt. Du hast weiterhin Zugriff: ${via.join(', ')}.`);
+                    if (via?.length) toast.info(trK("Deine persönliche Freigabe ist entfernt. Du hast weiterhin Zugriff: {0}.", via.join(', ')));
                   });
                 }}
               />

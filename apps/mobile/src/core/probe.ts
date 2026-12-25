@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { checkMobileConfig, INSTANCE_URL_ERRORS, normalizeInstanceUrl, type MobileConfig } from '@kaba/shared/native';
 import type { Fetch } from './types';
 
@@ -8,13 +9,13 @@ export type ProbeResult =
 export type ProbeError = 'input' | 'unreachable' | 'timeout' | 'redirect' | 'not-kaba' | 'server-too-old' | 'app-too-old' | 'server-error';
 
 const MESSAGES: Record<Exclude<ProbeError, 'input'>, string> = {
-  unreachable: 'Der Server ist nicht erreichbar. Prüfe die Adresse und deine Verbindung (WLAN, Mobilfunk, VPN). Auch ein ungültiges Zertifikat führt zu diesem Fehler.',
-  timeout: 'Der Server antwortet nicht. Bitte versuche es gleich noch einmal.',
-  redirect: 'Der Server leitet auf eine andere Adresse um. Bitte gib die Adresse ein, unter der KaBa direkt erreichbar ist.',
-  'not-kaba': 'Unter dieser Adresse läuft kein KaBa – oder eine Version vor 0.56.',
-  'server-too-old': 'Dieser KaBa-Server ist zu alt für die App. Bitte den Betreiber, KaBa zu aktualisieren.',
-  'app-too-old': 'Dieser Server braucht eine neuere Version der App. Bitte aktualisiere die App.',
-  'server-error': 'Der Server meldet einen Fehler. Bitte versuche es später noch einmal.',
+  unreachable: trK("Der Server ist nicht erreichbar. Prüfe die Adresse und deine Verbindung (WLAN, Mobilfunk, VPN). Auch ein ungültiges Zertifikat führt zu diesem Fehler."),
+  timeout: trK("Der Server antwortet nicht. Bitte versuche es gleich noch einmal."),
+  redirect: trK("Der Server leitet auf eine andere Adresse um. Bitte gib die Adresse ein, unter der KaBa direkt erreichbar ist."),
+  'not-kaba': trK("Unter dieser Adresse läuft kein KaBa – oder eine Version vor 0.56."),
+  'server-too-old': trK("Dieser KaBa-Server ist zu alt für die App. Bitte den Betreiber, KaBa zu aktualisieren."),
+  'app-too-old': trK("Dieser Server braucht eine neuere Version der App. Bitte aktualisiere die App."),
+  'server-error': trK("Der Server meldet einen Fehler. Bitte versuche es später noch einmal."),
 };
 
 /**

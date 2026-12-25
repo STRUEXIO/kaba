@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * 0.87: Wochen- und Monatsbaustein der Übersicht. Reine Datumsrechnung – Server (Auswahl der Karten) und Browser
  * (Anordnung, Umplanen per Ziehen) rechnen gleich. Kalendertage als „JJJJ-MM-TT“; Termine mit Uhrzeit liegen in
@@ -7,16 +8,16 @@ import { allDayIso, calendarDate, localDateKey, moveToDate, shiftStartWithDue, s
 
 export const CAL_RANGES = ['week', 'workweek', 'twoWeeks', 'month'] as const;
 export type CalRange = (typeof CAL_RANGES)[number];
-export const CAL_RANGE_TEXT: Record<CalRange, string> = { week: 'Woche', workweek: 'Arbeitswoche (Mo–Fr)', twoWeeks: 'Zwei Wochen', month: 'Monat' };
+export const CAL_RANGE_TEXT: Record<CalRange, string> = { week: trK("Woche"), workweek: trK("Arbeitswoche (Mo–Fr)"), twoWeeks: trK("Zwei Wochen"), month: trK("Monat") };
 
 /** Welche Termine: Frist, Start, Zeitraum Start–Frist als ein Eintrag, Start und Frist einzeln */
 export const CAL_DATES = ['due', 'start', 'span', 'both'] as const;
 export type CalDates = (typeof CAL_DATES)[number];
 export const CAL_DATES_TEXT: Record<CalDates, string> = {
-  due: 'Fristen',
-  start: 'Starts',
-  span: 'Zeitraum von Start bis Frist',
-  both: 'Start und Frist als eigene Einträge',
+  due: trK("Fristen"),
+  start: trK("Starts"),
+  span: trK("Zeitraum von Start bis Frist"),
+  both: trK("Start und Frist als eigene Einträge"),
 };
 
 /** Streifen (eine Zeile mit Titel) oder Flächen (Zeitraster mit genauer Uhrzeit bzw. große Kacheln) */
@@ -26,22 +27,22 @@ export type CalLook = (typeof CAL_LOOKS)[number];
 export const CAL_SHOW = ['time', 'board', 'column', 'assignees', 'labels', 'priority'] as const;
 export type CalShow = (typeof CAL_SHOW)[number];
 export const CAL_SHOW_TEXT: Record<CalShow, string> = {
-  time: 'Uhrzeit',
+  time: trK("Uhrzeit"),
   board: 'Board',
-  column: 'Spalte',
-  assignees: 'Zuständige',
+  column: trK("Spalte"),
+  assignees: trK("Zuständige"),
   labels: 'Labels',
-  priority: 'Priorität',
+  priority: trK("Priorität"),
 };
 
 export const CAL_COLORS = ['status', 'board', 'label', 'priority', 'none'] as const;
 export type CalColor = (typeof CAL_COLORS)[number];
 export const CAL_COLOR_TEXT: Record<CalColor, string> = {
-  status: 'Nach Fristlage (überfällig rot)',
-  board: 'Nach Board',
-  label: 'Nach erstem Label',
-  priority: 'Nach Priorität',
-  none: 'Einheitlich',
+  status: trK("Nach Fristlage (überfällig rot)"),
+  board: trK("Nach Board"),
+  label: trK("Nach erstem Label"),
+  priority: trK("Nach Priorität"),
+  none: trK("Einheitlich"),
 };
 
 /* ---------- Tage ---------- */

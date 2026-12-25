@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 /*
  * 0.106: Codeblöcke in Beschreibung und Kommentaren – Knopf in der Leiste, Kopierknopf beim Lesen und Schreiben.
  * Umwandeln aus der Markierung übernommen aus Werft (ADR 0367): nur die markierten Zeilen, nicht der ganze Absatz.
@@ -101,7 +102,7 @@ const DONE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke
 
 async function copyCode(text: string): Promise<boolean> {
   const ok = await copyText(text);
-  if (!ok) toast.error('Kopieren hat nicht geklappt. Bitte den Code markieren und von Hand kopieren.');
+  if (!ok) toast.error(trK("Kopieren hat nicht geklappt. Bitte den Code markieren und von Hand kopieren."));
   return ok;
 }
 
@@ -111,8 +112,8 @@ function copyWidget(): HTMLElement {
   b.type = 'button';
   b.className = 'kaba-code-copy';
   b.contentEditable = 'false';
-  b.setAttribute('aria-label', 'Code kopieren');
-  b.title = 'Code kopieren';
+  b.setAttribute('aria-label', trK("Code kopieren"));
+  b.title = trK("Code kopieren");
   b.innerHTML = COPY;
   b.addEventListener('mousedown', (e) => e.preventDefault());
   b.addEventListener('click', (e) => {
@@ -167,8 +168,8 @@ export function CopyCode({ text, children }: { text: string; children: ReactNode
       <button
         type="button"
         className="kaba-code-copy"
-        aria-label={done ? 'Code kopiert' : 'Code kopieren'}
-        title="Code kopieren"
+        aria-label={done ? trK("Code kopiert") : trK("Code kopieren")}
+        title={trK("Code kopieren")}
         data-copied={done ? '' : undefined}
         onClick={() =>
           void copyCode(text.replace(/\n$/, '')).then((ok) => {

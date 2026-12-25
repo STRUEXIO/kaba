@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import * as Crypto from 'expo-crypto';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
@@ -7,7 +8,7 @@ export function deviceLabel(): string {
   const name = Device.deviceName?.trim();
   const model = Device.modelName?.trim();
   if (name && model && !name.includes(model)) return `${name} (${model})`;
-  return name || model || (Platform.OS === 'ios' ? 'iPhone' : 'Android-Gerät');
+  return name || model || (Platform.OS === 'ios' ? 'iPhone' : trK("Android-Gerät"));
 }
 
 export const randomBytes = (n: number) => Crypto.getRandomBytes(n);

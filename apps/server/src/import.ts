@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Import fremder Boards. Der Plan (packages/shared/trello.ts) ist formatunabhängig;
  * hier wird er in einer Transaktion als neues Board angelegt – in Blöcken, damit auch
@@ -29,7 +30,7 @@ export function cardDescription(text: string, attachments: { name: string; url: 
   let html = markdownToHtml(text);
   if (attachments.length) {
     html +=
-      '<p><strong>Anhänge aus Trello:</strong></p><ul>' +
+      `<p><strong>${trK("Anhänge aus Trello:")}</strong></p><ul>` +
       attachments.map((a) => `<li><p><a href="${escapeHtml(a.url)}">${escapeHtml(a.name)}</a></p></li>`).join('') +
       '</ul>';
   }
@@ -39,7 +40,7 @@ export function cardDescription(text: string, attachments: { name: string; url: 
 /** Nicht zugeordnete Personen gehen nicht verloren: Name am Ende der Beschreibung */
 export function withUnmapped(description: string, names: string[]): string {
   if (!names.length) return description;
-  const line = `**Zuständig laut Import:** ${names.map((n) => n.replace(/[*_`[\]<>\\]/g, '')).join(', ')}`;
+  const line = trK("**Zuständig laut Import:** {0}", names.map((n) => n.replace(/[*_`[\]<>\\]/g, '')).join(', '));
   return description.trim() ? `${description.trimEnd()}\n\n${line}` : line;
 }
 
@@ -96,7 +97,7 @@ export async function applyImport(
     for (const id of others) await grantUser(tx, boardId, id, 'editor', userId);
 
     // Spalten (leeres Board bekommt wenigstens eine)
-    const columns = plan.columns.length ? plan.columns : [{ key: '_', title: 'Offen' }];
+    const columns = plan.columns.length ? plan.columns : [{ key: '_', title: trK("Offen") }];
     const colKeys = keysBetween(null, null, columns.length);
     const colId = new Map<string, string>();
     const colTitle = new Map<string, string>();
@@ -160,7 +161,7 @@ export async function applyImport(
         updatedAt: now,
       });
       history.push({ cardId: id, toColumnId: columnId, actorId: userId, at: createdAt });
-      activity.push({ cardId: id, actorId: userId, type: 'created', data: { column: colTitle.get(columnId), source: opts.source ?? 'Trello' } });
+      activity.push({ cardId: id, actorId: userId, type: 'created', data: { column: colTitle.get(columnId), source: opts.source ?? trK("Trello") } });
       for (const k of c.labelKeys) {
         const l = labelId.get(k);
         if (l) cardLabels.push({ cardId: id, labelId: l });
@@ -175,7 +176,7 @@ export async function applyImport(
           boardId,
           authorId: author ?? userId,
           // Nicht zugeordnete Personen: Name bleibt im Text erhalten
-          body: (author ? m.text : `${m.authorName} (aus Trello):\n${m.text}`).slice(0, 10_000),
+          body: (author ? m.text : trK("{0} (aus Trello):\n{1}", m.authorName, m.text)).slice(0, 10_000),
           createdAt: m.at ? new Date(m.at) : now,
         });
       }

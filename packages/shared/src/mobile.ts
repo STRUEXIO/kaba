@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Vertrag zwischen selbst gehosteter Instanz und der KaBa-App (iOS/Android).
  * Wird vom Server ausgeliefert (GET /api/mobile/config) und von der App gelesen. Additiv erweitern:
@@ -87,12 +88,12 @@ export function normalizeInstanceUrl(input: string, opts: { allowHttpLocal?: boo
 }
 
 export const INSTANCE_URL_ERRORS: Record<Exclude<InstanceUrlResult, { ok: true }>['reason'], string> = {
-  empty: 'Bitte die Adresse deines KaBa-Servers eingeben.',
-  invalid: 'Das ist keine gültige Serveradresse.',
-  credentials: 'Die Adresse darf keinen Benutzernamen und kein Passwort enthalten.',
-  http: 'Die Verbindung muss verschlüsselt sein (https).',
-  subpath: 'KaBa muss direkt unter der Adresse laufen, nicht in einem Unterordner.',
-  query: 'Bitte nur die Serveradresse ohne weitere Angaben eingeben.',
+  empty: trK("Bitte die Adresse deines KaBa-Servers eingeben."),
+  invalid: trK("Das ist keine gültige Serveradresse."),
+  credentials: trK("Die Adresse darf keinen Benutzernamen und kein Passwort enthalten."),
+  http: trK("Die Verbindung muss verschlüsselt sein (https)."),
+  subpath: trK("KaBa muss direkt unter der Adresse laufen, nicht in einem Unterordner."),
+  query: trK("Bitte nur die Serveradresse ohne weitere Angaben eingeben."),
 };
 
 /** Prüft die Antwort von /api/mobile/config, bevor die App ihr vertraut */

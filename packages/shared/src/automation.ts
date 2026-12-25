@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /* ---------- Automationen: „Wenn … (unter Bedingungen) dann …“ ---------- */
 /*
  * 0.59 (Paket A, Entwicklerbericht „Automationen gezielt erweitern“):
@@ -159,15 +160,15 @@ export type ActorRef =
 
 export const ACTOR_KINDS: ActorRef['kind'][] = ['creator', 'owner', 'assignee', 'boardOwner', 'movedTo', 'fieldSetBy', 'approvedBy', 'user', 'group'];
 export const ACTOR_KIND_LABEL: Record<ActorRef['kind'], string> = {
-  creator: 'wer die Karte angelegt hat',
+  creator: trK("wer die Karte angelegt hat"),
   owner: 'hauptverantwortlich',
-  assignee: 'zuständig',
-  boardOwner: 'Besitzer*in des Boards',
-  movedTo: 'wer die Karte in eine Spalte gebracht hat',
-  fieldSetBy: 'wer ein Feld gesetzt hat',
-  approvedBy: 'wer freigegeben hat',
-  user: 'eine bestimmte Person',
-  group: 'Mitglied einer Gruppe',
+  assignee: trK("zuständig"),
+  boardOwner: trK("Besitzer*in des Boards"),
+  movedTo: trK("wer die Karte in eine Spalte gebracht hat"),
+  fieldSetBy: trK("wer ein Feld gesetzt hat"),
+  approvedBy: trK("wer freigegeben hat"),
+  user: trK("eine bestimmte Person"),
+  group: trK("Mitglied einer Gruppe"),
 };
 
 /** 0.79: Personen rund um eine Karte – nur gefüllt, wenn Bedingungen sie brauchen (`usesActor`) */
@@ -281,7 +282,7 @@ export const AUTOMATION_MAX_ACTIONS = 8;
 /** 0.61: größter Abstand je Einheit bei Terminaktionen */
 /** „ (Arbeitstage ohne Feiertage in Bayern)“ */
 const workdayNote = (a: { unit: DateUnit; holidays?: HolidayRegion | null }) =>
-  a.unit !== 'workdays' ? '' : a.holidays ? ` (ohne Wochenenden und Feiertage in ${HOLIDAY_REGION_NAME[a.holidays]})` : ' (ohne Wochenenden)';
+  a.unit !== 'workdays' ? '' : a.holidays ? (" " + trK("(ohne Wochenenden und Feiertage in {0})", HOLIDAY_REGION_NAME[a.holidays])) : (" " + trK("(ohne Wochenenden)"));
 
 export const AMOUNT_MAX: Record<DateUnit, number> = { minutes: 60 * 24 * 60, hours: 24 * 366, days: 366 * 3, weeks: 156, workdays: 260 * 3 };
 
@@ -309,15 +310,15 @@ export const TRIGGER_TYPES: AutomationTrigger['type'][] = [
 
 /** Gruppierung im Editor (durchsuchbar nach Kategorien) */
 export const TRIGGER_GROUPS: { label: string; types: AutomationTrigger['type'][] }[] = [
-  { label: 'Zustand', types: ['stateMet'] },
-  { label: 'Manuell', types: ['manual'] },
-  { label: 'Karte', types: ['created', 'moved', 'left', 'completed', 'reopened', 'checklistDone'] },
+  { label: trK("Zustand"), types: ['stateMet'] },
+  { label: trK("Manuell"), types: ['manual'] },
+  { label: trK("Karte"), types: ['created', 'moved', 'left', 'completed', 'reopened', 'checklistDone'] },
   { label: 'Labels', types: ['labelAdded', 'labelRemoved'] },
-  { label: 'Eigene Felder', types: ['fieldChanged'] },
-  { label: 'Dateien', types: ['fileAdded', 'fileRemoved'] },
-  { label: 'Termine', types: ['dateReached', 'dateChanged', 'overdue'] },
-  { label: 'Aufwand', types: ['effortChanged'] },
-  { label: 'Abhängigkeiten', types: ['predecessorsDone', 'ready'] },
+  { label: trK("Eigene Felder"), types: ['fieldChanged'] },
+  { label: trK("Dateien"), types: ['fileAdded', 'fileRemoved'] },
+  { label: trK("Termine"), types: ['dateReached', 'dateChanged', 'overdue'] },
+  { label: trK("Aufwand"), types: ['effortChanged'] },
+  { label: trK("Abhängigkeiten"), types: ['predecessorsDone', 'ready'] },
 ];
 
 export const ACTION_TYPES: AutomationAction['type'][] = [
@@ -350,76 +351,76 @@ export const ACTION_TYPES: AutomationAction['type'][] = [
 export const ACTION_TYPES_EDITOR: AutomationAction['type'][] = ACTION_TYPES.filter((t) => t !== 'addLabel' && t !== 'removeLabel' && t !== 'setDue' && t !== 'clearDue');
 
 export const TRIGGER_LABEL: Record<AutomationTrigger['type'], string> = {
-  moved: 'eine Karte in eine Spalte kommt',
-  created: 'eine Karte angelegt wird',
-  completed: 'eine Karte erledigt wird',
-  checklistDone: 'die Checkliste komplett abgehakt ist',
-  overdue: 'die Frist überschritten ist',
-  left: 'eine Karte eine Spalte verlässt',
-  reopened: 'eine Karte wieder geöffnet wird',
-  labelAdded: 'ein Label hinzugefügt wird',
-  labelRemoved: 'ein Label entfernt wird',
-  fieldChanged: 'ein eigenes Feld geändert wird',
-  fileAdded: 'eine Datei verfügbar wird',
-  fileRemoved: 'eine Datei entfernt wird',
-  stateMet: 'Sobald die Bedingungen erfüllt sind',
-  dateChanged: 'Start oder Frist geändert wird',
-  dateReached: 'Start oder Frist erreicht ist (oder davor/danach)',
-  effortChanged: 'Schätzung oder gebuchte Zeit sich ändert',
-  predecessorsDone: 'alle erforderlichen Vorgänger erledigt sind',
-  ready: 'eine Karte startbereit wird',
-  manual: 'jemand den Knopf an der Karte wählt',
+  moved: trK("eine Karte in eine Spalte kommt"),
+  created: trK("eine Karte angelegt wird"),
+  completed: trK("eine Karte erledigt wird"),
+  checklistDone: trK("die Checkliste komplett abgehakt ist"),
+  overdue: trK("die Frist überschritten ist"),
+  left: trK("eine Karte eine Spalte verlässt"),
+  reopened: trK("eine Karte wieder geöffnet wird"),
+  labelAdded: trK("ein Label hinzugefügt wird"),
+  labelRemoved: trK("ein Label entfernt wird"),
+  fieldChanged: trK("ein eigenes Feld geändert wird"),
+  fileAdded: trK("eine Datei verfügbar wird"),
+  fileRemoved: trK("eine Datei entfernt wird"),
+  stateMet: trK("Sobald die Bedingungen erfüllt sind"),
+  dateChanged: trK("Start oder Frist geändert wird"),
+  dateReached: trK("Start oder Frist erreicht ist (oder davor/danach)"),
+  effortChanged: trK("Schätzung oder gebuchte Zeit sich ändert"),
+  predecessorsDone: trK("alle erforderlichen Vorgänger erledigt sind"),
+  ready: trK("eine Karte startbereit wird"),
+  manual: trK("jemand den Knopf an der Karte wählt"),
 };
 
 export const ACTION_LABEL: Record<AutomationAction['type'], string> = {
-  move: 'in Spalte verschieben',
-  complete: 'als erledigt markieren',
-  reopen: 'wieder öffnen',
-  assign: 'Person zuweisen',
-  unassignAll: 'alle Zuständigen entfernen',
-  addLabel: 'Label hinzufügen',
-  removeLabel: 'Label entfernen',
-  setDue: 'Frist setzen',
-  clearDue: 'Frist entfernen',
-  setPriority: 'Priorität setzen',
-  addChecklist: 'Checkliste ergänzen',
-  notify: 'Nachricht senden',
+  move: trK("in Spalte verschieben"),
+  complete: trK("als erledigt markieren"),
+  reopen: trK("wieder öffnen"),
+  assign: trK("Person zuweisen"),
+  unassignAll: trK("alle Zuständigen entfernen"),
+  addLabel: trK("Label hinzufügen"),
+  removeLabel: trK("Label entfernen"),
+  setDue: trK("Frist setzen"),
+  clearDue: trK("Frist entfernen"),
+  setPriority: trK("Priorität setzen"),
+  addChecklist: trK("Checkliste ergänzen"),
+  notify: trK("Nachricht senden"),
   archive: 'archivieren',
-  labels: 'Labels ergänzen/entfernen',
-  setField: 'eigenes Feld setzen',
-  clearField: 'eigenes Feld leeren',
-  fieldOptions: 'Auswahlwerte ergänzen/entfernen',
-  setDate: 'Start/Frist setzen',
-  shiftDate: 'Start/Frist verschieben',
-  clearDate: 'Start/Frist entfernen',
-  setEstimate: 'Schätzung setzen',
-  calcField: 'Zahl rechnen',
-  createCard: 'Folgekarte anlegen',
+  labels: trK("Labels ergänzen/entfernen"),
+  setField: trK("eigenes Feld setzen"),
+  clearField: trK("eigenes Feld leeren"),
+  fieldOptions: trK("Auswahlwerte ergänzen/entfernen"),
+  setDate: trK("Start/Frist setzen"),
+  shiftDate: trK("Start/Frist verschieben"),
+  clearDate: trK("Start/Frist entfernen"),
+  setEstimate: trK("Schätzung setzen"),
+  calcField: trK("Zahl rechnen"),
+  createCard: trK("Folgekarte anlegen"),
 };
 
 export const PREDICATE_TYPES = ['labels', 'column', 'done', 'priority', 'assignees', 'blocked', 'dates', 'dateWindow', 'checklist', 'effort', 'estimate', 'predecessors', 'ready', 'dwell', 'inactive', 'files', 'field', 'actor'] as const;
 export const PREDICATE_LABEL: Record<(typeof PREDICATE_TYPES)[number], string> = {
   labels: 'Labels',
-  column: 'Spalte',
-  done: 'Erledigt',
-  priority: 'Priorität',
-  assignees: 'Zuständige',
-  blocked: 'Blockiert',
-  files: 'Dateien',
-  field: 'Eigenes Feld',
+  column: trK("Spalte"),
+  done: trK("Erledigt"),
+  priority: trK("Priorität"),
+  assignees: trK("Zuständige"),
+  blocked: trK("Blockiert"),
+  files: trK("Dateien"),
+  field: trK("Eigenes Feld"),
   dates: 'Start/Frist',
-  checklist: 'Checkliste',
-  dateWindow: 'Start/Frist erreicht',
-  effort: 'Aufwand',
-  estimate: 'Schätzung',
-  predecessors: 'Vorgänger',
-  ready: 'Startbereit',
-  dwell: 'Zeit in der Spalte',
-  inactive: 'Ohne Bearbeitung',
-  actor: 'Auslösende Person',
+  checklist: trK("Checkliste"),
+  dateWindow: trK("Start/Frist erreicht"),
+  effort: trK("Aufwand"),
+  estimate: trK("Schätzung"),
+  predecessors: trK("Vorgänger"),
+  ready: trK("Startbereit"),
+  dwell: trK("Zeit in der Spalte"),
+  inactive: trK("Ohne Bearbeitung"),
+  actor: trK("Auslösende Person"),
 };
 
-const PRIO = ['keine', 'niedrig', 'mittel', 'hoch', 'dringend'];
+const PRIO = [trK("keine"), trK("niedrig"), trK("mittel"), trK("hoch"), trK("dringend")];
 
 /* ---------- Felder ---------- */
 
@@ -440,33 +441,33 @@ export const FIELD_TEST_OPS: Record<FieldTestKind, FieldTestOp[]> = {
   approval: ['approved', 'notApproved', 'rejected', 'empty'],
 };
 export const FIELD_TEST_LABEL: Record<FieldTestOp, string> = {
-  empty: 'ist leer',
-  filled: 'ist ausgefüllt',
-  is: 'ist gleich',
-  isNot: 'ist nicht',
-  contains: 'enthält',
-  startsWith: 'beginnt mit',
-  gt: 'größer als',
-  gte: 'mindestens',
-  lt: 'kleiner als',
-  lte: 'höchstens',
+  empty: trK("ist leer"),
+  filled: trK("ist ausgefüllt"),
+  is: trK("ist gleich"),
+  isNot: trK("ist nicht"),
+  contains: trK("enthält"),
+  startsWith: trK("beginnt mit"),
+  gt: trK("größer als"),
+  gte: trK("mindestens"),
+  lt: trK("kleiner als"),
+  lte: trK("höchstens"),
   between: 'zwischen',
-  anyOf: 'ist eine von',
-  allOf: 'enthält alle',
-  noneOf: 'ist keine von',
+  anyOf: trK("ist eine von"),
+  allOf: trK("enthält alle"),
+  noneOf: trK("ist keine von"),
   before: 'vor',
-  after: 'nach',
-  checked: 'ist angehakt',
-  unchecked: 'ist nicht angehakt',
-  approved: 'ist freigegeben',
-  notApproved: 'ist nicht (vollständig) freigegeben',
-  rejected: 'ist abgelehnt',
+  after: trK("nach"),
+  checked: trK("ist angehakt"),
+  unchecked: trK("ist nicht angehakt"),
+  approved: trK("ist freigegeben"),
+  notApproved: trK("ist nicht (vollständig) freigegeben"),
+  rejected: trK("ist abgelehnt"),
 };
 /** „ist eine von“ heißt bei Mehrfachauswahl „enthält eine von“ */
 export function fieldTestLabel(kind: FieldTestKind, op: FieldTestOp): string {
-  if (kind === 'approval' && op === 'empty') return 'ist noch offen (keine Entscheidung)';
-  if (kind === 'multiselect' && op === 'anyOf') return 'enthält eine von';
-  if (kind === 'multiselect' && op === 'noneOf') return 'enthält keine von';
+  if (kind === 'approval' && op === 'empty') return trK("ist noch offen (keine Entscheidung)");
+  if (kind === 'multiselect' && op === 'anyOf') return trK("enthält eine von");
+  if (kind === 'multiselect' && op === 'noneOf') return trK("enthält keine von");
   return FIELD_TEST_LABEL[op];
 }
 
@@ -782,9 +783,9 @@ export function predicateTarget(p: AutomationPredicate): HintTarget | null {
 
 /** Meldung für Menschen: eigener Hinweis oder „Nur wenn …“ */
 export function gateMessage(gate: { message?: string | null }, side: 'entry' | 'exit', columnTitle: string, unmet: string[]): string {
-  const head = side === 'entry' ? `„${columnTitle}“ nimmt die Karte noch nicht an` : `Die Karte darf „${columnTitle}“ noch nicht verlassen`;
+  const head = side === 'entry' ? trK("„{0}“ nimmt die Karte noch nicht an", columnTitle) : trK("Die Karte darf „{0}“ noch nicht verlassen", columnTitle);
   if (gate.message) return `${head}: ${gate.message}`;
-  return `${head} – erst, wenn ${unmet.join(' und ')}.`;
+  return trK("{0} – erst, wenn {1}.", head, unmet.join(trK(" und ")));
 }
 
 /** Verweise einer Spaltenregel prüfen (wie Regeln: gelöschte Spalten/Felder/Labels machen sie reparaturbedürftig) */
@@ -876,49 +877,49 @@ function countPredicates(g: ConditionGroup): number {
  */
 export function ruleProblems(a: { trigger: AutomationTrigger; when: ConditionGroup; actions: AutomationAction[] }, r: RuleRefs): string[] {
   const out: string[] = [];
-  const col = (id: string, where: string) => !r.columns.has(id) && out.push(`${where}: Die Spalte gibt es nicht mehr.`);
-  const lab = (id: string, where: string) => !r.labels.has(id) && out.push(`${where}: Ein Label gibt es nicht mehr.`);
+  const col = (id: string, where: string) => !r.columns.has(id) && out.push(trK("{0}: Die Spalte gibt es nicht mehr.", where));
+  const lab = (id: string, where: string) => !r.labels.has(id) && out.push(trK("{0}: Ein Label gibt es nicht mehr.", where));
   const fieldOk = (id: string, where: string, kinds?: FieldTestKind[]): FieldInfo | null => {
     const f = r.fields.get(id);
     if (!f) {
-      out.push(`${where}: Das eigene Feld gibt es nicht mehr.`);
+      out.push(trK("{0}: Das eigene Feld gibt es nicht mehr.", where));
       return null;
     }
     if (kinds && !kinds.includes(fieldTestKind(f.type))) {
-      out.push(`${where}: „${f.name}“ hat inzwischen einen anderen Typ.`);
+      out.push(trK("{0}: „{1}“ hat inzwischen einen anderen Typ.", where, f.name));
       return null;
     }
     return f;
   };
   const testOk = (f: FieldInfo, t: FieldTest, where: string) => {
     const kind = fieldTestKind(f.type);
-    if (!FIELD_TEST_OPS[kind].includes(t.op)) out.push(`${where}: Dieser Vergleich passt nicht (mehr) zum Typ von „${f.name}“.`);
-    for (const o of t.optionIds ?? []) if (!f.options.some((x) => x.id === o)) out.push(`${where}: Eine Auswahl von „${f.name}“ gibt es nicht mehr.`);
+    if (!FIELD_TEST_OPS[kind].includes(t.op)) out.push(trK("{0}: Dieser Vergleich passt nicht (mehr) zum Typ von „{1}“.", where, f.name));
+    for (const o of t.optionIds ?? []) if (!f.options.some((x) => x.id === o)) out.push(trK("{0}: Eine Auswahl von „{1}“ gibt es nicht mehr.", where, f.name));
   };
   const t = a.trigger;
-  if (t.type === 'moved' || t.type === 'left') col(t.columnId, 'Auslöser');
-  if (t.type === 'created' && t.columnId) col(t.columnId, 'Auslöser');
-  if (t.type === 'labelAdded' || t.type === 'labelRemoved') t.labelIds.forEach((l) => lab(l, 'Auslöser'));
+  if (t.type === 'moved' || t.type === 'left') col(t.columnId, trK("Auslöser"));
+  if (t.type === 'created' && t.columnId) col(t.columnId, trK("Auslöser"));
+  if (t.type === 'labelAdded' || t.type === 'labelRemoved') t.labelIds.forEach((l) => lab(l, trK("Auslöser")));
   if (t.type === 'fieldChanged') {
-    const f = fieldOk(t.fieldId, 'Auslöser');
-    if (f) for (const x of [t.from, t.to]) if (x) testOk(f, x, 'Auslöser');
+    const f = fieldOk(t.fieldId, trK("Auslöser"));
+    if (f) for (const x of [t.from, t.to]) if (x) testOk(f, x, trK("Auslöser"));
   }
-  if (t.type === 'dateReached' && t.repeat && !(t.repeat.every > 0 && t.repeat.max >= 1)) out.push('Auslöser: Eine Wiederholung braucht Abstand und Höchstzahl.');
-  if (t.type === 'dateReached' && t.fieldId) fieldOk(t.fieldId, 'Auslöser', ['date']);
-  if (countPredicates(a.when) > AUTOMATION_MAX_PREDICATES) out.push(`Höchstens ${AUTOMATION_MAX_PREDICATES} Bedingungen.`);
-  if (t.type === 'stateMet' && countPredicates(a.when) === 0) out.push('„Sobald erfüllt“ braucht mindestens eine Bedingung.');
+  if (t.type === 'dateReached' && t.repeat && !(t.repeat.every > 0 && t.repeat.max >= 1)) out.push(trK("Auslöser: Eine Wiederholung braucht Abstand und Höchstzahl."));
+  if (t.type === 'dateReached' && t.fieldId) fieldOk(t.fieldId, trK("Auslöser"), ['date']);
+  if (countPredicates(a.when) > AUTOMATION_MAX_PREDICATES) out.push(trK("Höchstens {0} Bedingungen.", AUTOMATION_MAX_PREDICATES));
+  if (t.type === 'stateMet' && countPredicates(a.when) === 0) out.push(trK("„Sobald erfüllt“ braucht mindestens eine Bedingung."));
   const walk = (g: ConditionGroup, depth: number) => {
     for (const x of g.items) {
       if (isGroup(x)) {
-        if (depth >= 1) out.push('Gruppen lassen sich nur eine Ebene tief verschachteln.');
+        if (depth >= 1) out.push(trK("Gruppen lassen sich nur eine Ebene tief verschachteln."));
         else walk(x, depth + 1);
         continue;
       }
-      const w = 'Bedingung';
+      const w = trK("Bedingung");
       if (x.type === 'hasLabel' || x.type === 'notLabel') lab(x.labelId, w);
       if (x.type === 'labels') x.labelIds.forEach((l) => lab(l, w));
       if (x.type === 'column') x.columnIds.forEach((c) => col(c, w));
-      if (x.type === 'assignees' && x.mode === 'includes' && (!x.userId || !r.members.has(x.userId))) out.push(`${w}: Die Person ist nicht mehr im Board.`);
+      if (x.type === 'assignees' && x.mode === 'includes' && (!x.userId || !r.members.has(x.userId))) out.push(trK("{0}: Die Person ist nicht mehr im Board.", w));
       if (x.type === 'field') {
         const f = fieldOk(x.fieldId, w);
         if (f) testOk(f, x.test, w);
@@ -928,56 +929,56 @@ export function ruleProblems(a: { trigger: AutomationTrigger; when: ConditionGro
   };
   walk(a.when, 0);
   for (const x of a.actions) {
-    const w = 'Aktion';
+    const w = trK("Aktion");
     if (x.type === 'move') col(x.columnId, w);
     if (x.type === 'addLabel' || x.type === 'removeLabel') lab(x.labelId, w);
     if (x.type === 'labels') [...x.add, ...x.remove].forEach((l) => lab(l, w));
-    if (x.type === 'assign' && x.userId !== 'actor' && !r.members.has(x.userId)) out.push(`${w}: Die Person ist nicht mehr im Board.`);
+    if (x.type === 'assign' && x.userId !== 'actor' && !r.members.has(x.userId)) out.push(trK("{0}: Die Person ist nicht mehr im Board.", w));
     if (x.type === 'clearField') fieldOk(x.fieldId, w);
     if (x.type === 'notify' && x.recipients) {
-      if (x.recipients.users.some((u) => !r.members.has(u))) out.push(`${w}: Eine Empfängerin oder ein Empfänger ist nicht mehr im Board.`);
-      if (r.groups && x.recipients.groups.some((g) => !r.groups!.has(g))) out.push(`${w}: Eine Gruppe gibt es nicht mehr (oder das Board gehört nicht zu ihrem Team).`);
+      if (x.recipients.users.some((u) => !r.members.has(u))) out.push(trK("{0}: Eine Empfängerin oder ein Empfänger ist nicht mehr im Board.", w));
+      if (r.groups && x.recipients.groups.some((g) => !r.groups!.has(g))) out.push(trK("{0}: Eine Gruppe gibt es nicht mehr (oder das Board gehört nicht zu ihrem Team).", w));
     }
-    if (x.type === 'setField' && ['sequence', 'formula'].includes(r.fields.get(x.fieldId)?.type ?? '')) out.push(`${w}: Dieses Feld rechnet bzw. vergibt KaBa selbst.`);
-    if (x.type === 'calcField' && r.fields.get(x.fieldId)?.type === 'formula') out.push(`${w}: Ein berechnetes Feld lässt sich nicht verändern.`);
-    if (x.type === 'setField' && r.fields.get(x.fieldId)?.type === 'approval') out.push(`${w}: Eine Freigabe lässt sich nicht von einer Regel setzen – nur leeren (zurücksetzen).`);
+    if (x.type === 'setField' && ['sequence', 'formula'].includes(r.fields.get(x.fieldId)?.type ?? '')) out.push(trK("{0}: Dieses Feld rechnet bzw. vergibt KaBa selbst.", w));
+    if (x.type === 'calcField' && r.fields.get(x.fieldId)?.type === 'formula') out.push(trK("{0}: Ein berechnetes Feld lässt sich nicht verändern.", w));
+    if (x.type === 'setField' && r.fields.get(x.fieldId)?.type === 'approval') out.push(trK("{0}: Eine Freigabe lässt sich nicht von einer Regel setzen – nur leeren (zurücksetzen).", w));
     if (x.type === 'setField') {
       const f = fieldOk(x.fieldId, w);
       const ids = f && (f.type === 'select' || f.type === 'multiselect') ? (Array.isArray(x.value) ? x.value : [x.value]).map(String) : [];
-      if (f && ids.some((o) => !f.options.some((y) => y.id === o))) out.push(`${w}: Eine Auswahl von „${f.name}“ gibt es nicht mehr.`);
+      if (f && ids.some((o) => !f.options.some((y) => y.id === o))) out.push(trK("{0}: Eine Auswahl von „{1}“ gibt es nicht mehr.", w, f.name));
     }
     if (x.type === 'fieldOptions') {
       const f = fieldOk(x.fieldId, w, ['multiselect']);
-      if (f) for (const o of [...x.add, ...x.remove]) if (!f.options.some((y) => y.id === o)) out.push(`${w}: Eine Auswahl von „${f.name}“ gibt es nicht mehr.`);
+      if (f) for (const o of [...x.add, ...x.remove]) if (!f.options.some((y) => y.id === o)) out.push(trK("{0}: Eine Auswahl von „{1}“ gibt es nicht mehr.", w, f.name));
     }
     if (x.type === 'setDate') {
       if (x.which === 'field') fieldOk(x.fieldId ?? '', w, ['date']);
       if (x.base === 'field') fieldOk(x.baseFieldId ?? '', w, ['date']);
-      if (x.base === 'fixed' && !/^\d{4}-\d{2}-\d{2}$/.test(x.baseDate ?? '')) out.push(`${w}: Wähle ein festes Datum.`);
-      if (x.which === x.base && x.amount === 0) out.push(`${w}: Der Termin würde auf sich selbst gesetzt.`);
+      if (x.base === 'fixed' && !/^\d{4}-\d{2}-\d{2}$/.test(x.baseDate ?? '')) out.push(trK("{0}: Wähle ein festes Datum.", w));
+      if (x.which === x.base && x.amount === 0) out.push(trK("{0}: Der Termin würde auf sich selbst gesetzt.", w));
     }
     if (x.type === 'calcField') {
       fieldOk(x.fieldId, w, ['number']);
       if (x.fromFieldId) fieldOk(x.fromFieldId, w, ['number']);
-      else if (x.value === null || !Number.isFinite(x.value)) out.push(`${w}: Gib eine Zahl an oder wähle ein Feld.`);
-      if (r.fields.get(x.fieldId)?.type === 'rating') out.push(`${w}: Mit einer Bewertung lässt sich nicht rechnen.`);
+      else if (x.value === null || !Number.isFinite(x.value)) out.push(trK("{0}: Gib eine Zahl an oder wähle ein Feld.", w));
+      if (r.fields.get(x.fieldId)?.type === 'rating') out.push(trK("{0}: Mit einer Bewertung lässt sich nicht rechnen.", w));
     }
     if (x.type === 'createCard') {
       if (!x.boardId) col(x.columnId, w);
-      if (!x.title.trim()) out.push(`${w}: Die Folgekarte braucht einen Titel.`);
+      if (!x.title.trim()) out.push(trK("{0}: Die Folgekarte braucht einen Titel.", w));
     }
-    if ((x.type === 'setDate' || x.type === 'shiftDate') && Math.abs(x.amount) > AMOUNT_MAX[x.unit]) out.push(`${w}: Der Abstand ist zu groß (höchstens ${unitText(AMOUNT_MAX[x.unit], x.unit)}).`);
+    if ((x.type === 'setDate' || x.type === 'shiftDate') && Math.abs(x.amount) > AMOUNT_MAX[x.unit]) out.push(trK("{0}: Der Abstand ist zu groß (höchstens {1}).", w, unitText(AMOUNT_MAX[x.unit], x.unit)));
   }
   return [...new Set(out)];
 }
 
 /** 0.79: Verweise einer Personenbedingung (Spalte, Feld, Person, Gruppe) */
 export function actorProblems(w: ActorRef, r: RuleRefs, where: string): string[] {
-  if (w.kind === 'movedTo' && !r.columns.has(w.columnId)) return [`${where}: Die Spalte gibt es nicht mehr.`];
-  if (w.kind === 'fieldSetBy' && !r.fields.has(w.fieldId)) return [`${where}: Das eigene Feld gibt es nicht mehr.`];
-  if (w.kind === 'approvedBy' && r.fields.get(w.fieldId)?.type !== 'approval') return [`${where}: Das Freigabefeld gibt es nicht mehr.`];
-  if (w.kind === 'user' && !r.members.has(w.userId)) return [`${where}: Die Person ist nicht mehr im Board.`];
-  if (w.kind === 'group' && r.groups && !r.groups.has(w.groupId)) return [`${where}: Eine Gruppe gibt es nicht mehr (oder das Board gehört nicht zu ihrem Team).`];
+  if (w.kind === 'movedTo' && !r.columns.has(w.columnId)) return [trK("{0}: Die Spalte gibt es nicht mehr.", where)];
+  if (w.kind === 'fieldSetBy' && !r.fields.has(w.fieldId)) return [trK("{0}: Das eigene Feld gibt es nicht mehr.", where)];
+  if (w.kind === 'approvedBy' && r.fields.get(w.fieldId)?.type !== 'approval') return [trK("{0}: Das Freigabefeld gibt es nicht mehr.", where)];
+  if (w.kind === 'user' && !r.members.has(w.userId)) return [trK("{0}: Die Person ist nicht mehr im Board.", where)];
+  if (w.kind === 'group' && r.groups && !r.groups.has(w.groupId)) return [trK("{0}: Eine Gruppe gibt es nicht mehr (oder das Board gehört nicht zu ihrem Team).", where)];
   return [];
 }
 
@@ -994,9 +995,9 @@ export interface DescribeContext {
 }
 
 const q = (s: string | undefined) => `„${s ?? '?'}“`;
-const list = (xs: string[], word = 'oder') => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} ${word} ${xs.at(-1)}`);
-const FILE_KIND: Record<FileKind, string> = { any: 'Datei', image: 'Bild', pdf: 'PDF-Datei', other: 'sonstige Datei' };
-const FILE_KIND_PL: Record<FileKind, string> = { any: 'Dateien', image: 'Bilder', pdf: 'PDF-Dateien', other: 'sonstige Dateien' };
+const list = (xs: string[], word = trK("oder")) => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} ${word} ${xs.at(-1)}`);
+const FILE_KIND: Record<FileKind, string> = { any: trK("Datei"), image: trK("Bild"), pdf: trK("PDF-Datei"), other: trK("sonstige Datei") };
+const FILE_KIND_PL: Record<FileKind, string> = { any: trK("Dateien"), image: trK("Bilder"), pdf: trK("PDF-Dateien"), other: trK("sonstige Dateien") };
 
 function dateDe(v: unknown): string {
   const s = String(v ?? '');
@@ -1010,7 +1011,7 @@ export function describeFieldTest(f: FieldInfo | undefined, t: FieldTest, ctx?: 
   const opt = (ids?: string[]) =>
     list(
       (ids ?? []).map((id) => q(f.options.find((o) => o.id === id)?.label)),
-      t.op === 'allOf' ? 'und' : 'oder',
+      t.op === 'allOf' ? trK("und") : trK("oder"),
     );
   const val = (v: unknown) => (kind === 'date' ? dateDe(v) : kind === 'person' ? (ctx?.person(String(v)) ?? 'Person') : `„${String(v ?? '')}“`);
   switch (t.op) {
@@ -1027,7 +1028,7 @@ export function describeFieldTest(f: FieldInfo | undefined, t: FieldTest, ctx?: 
     case 'noneOf':
       return `${op} ${opt(t.optionIds)}`;
     case 'between':
-      return `${op} ${val(t.value)} und ${val(t.value2)}`;
+      return trK("{0} {1} und {2}", op, val(t.value), val(t.value2));
     default:
       return `${op} ${val(t.value)}`;
   }
@@ -1036,44 +1037,44 @@ export function describeFieldTest(f: FieldInfo | undefined, t: FieldTest, ctx?: 
 export function describeTrigger(t: AutomationTrigger, ctx: DescribeContext): string {
   switch (t.type) {
     case 'moved':
-      return `eine Karte in ${q(ctx.column(t.columnId))} kommt`;
+      return trK("eine Karte in {0} kommt", q(ctx.column(t.columnId)));
     case 'created':
-      return t.columnId ? `eine Karte in ${q(ctx.column(t.columnId))} angelegt wird` : 'eine Karte angelegt wird';
+      return t.columnId ? trK("eine Karte in {0} angelegt wird", q(ctx.column(t.columnId))) : trK("eine Karte angelegt wird");
     case 'left':
-      return `eine Karte ${q(ctx.column(t.columnId))} verlässt`;
+      return trK("eine Karte {0} verlässt", q(ctx.column(t.columnId)));
     case 'labelAdded':
     case 'labelRemoved': {
-      const verb = t.type === 'labelAdded' ? 'hinzugefügt' : 'entfernt';
-      if (!t.labelIds.length) return `ein Label ${verb} wird`;
+      const verb = t.type === 'labelAdded' ? trK("hinzugefügt") : trK("entfernt");
+      if (!t.labelIds.length) return trK("ein Label {0} wird", verb);
       return t.labelIds.length === 1
-        ? `das Label ${q(ctx.label(t.labelIds[0]!))} ${verb} wird`
-        : `eines der Labels ${list(t.labelIds.map((l) => q(ctx.label(l))))} ${verb} wird`;
+        ? trK("das Label {0} {1} wird", q(ctx.label(t.labelIds[0]!)), verb)
+        : trK("eines der Labels {0} {1} wird", list(t.labelIds.map((l) => q(ctx.label(l)))), verb);
     }
     case 'fieldChanged': {
       const f = ctx.field?.(t.fieldId);
-      const from = t.from ? ` von „${describeFieldTest(f, t.from, ctx)}“` : '';
-      const to = t.to ? ` auf „${describeFieldTest(f, t.to, ctx)}“` : '';
-      return `${q(f?.name)} sich${from}${to} ändert`;
+      const from = t.from ? trK(" von „{0}“", describeFieldTest(f, t.from, ctx)) : '';
+      const to = t.to ? trK(" auf „{0}“", describeFieldTest(f, t.to, ctx)) : '';
+      return trK("{0} sich{1}{2} ändert", q(f?.name), from, to);
     }
     case 'dateChanged': {
       const n = DATE_NAME[t.which].nom;
-      const verb = t.change === 'set' ? 'gesetzt' : t.change === 'changed' ? 'geändert' : t.change === 'removed' ? 'entfernt' : 'gesetzt, geändert oder entfernt';
-      return `${n} ${verb} wird`;
+      const verb = t.change === 'set' ? trK("gesetzt") : t.change === 'changed' ? trK("geändert") : t.change === 'removed' ? trK("entfernt") : trK("gesetzt, geändert oder entfernt");
+      return trK("{0} {1} wird", n, verb);
     }
     case 'dateReached': {
       const r = t.repeat;
-      const every = !r ? '' : r.every === 1 ? (r.unit === 'hours' ? 'stündlich' : 'täglich') : `alle ${unitText(r.every, r.unit)}`;
-      const rep = r ? ` (danach ${every}, höchstens ${r.max}-mal)` : '';
-      return `${dateOffsetText(t.which, t.offset, t.fieldId ? (ctx.field?.(t.fieldId)?.name ?? 'Datumsfeld') : undefined)}${rep}`;
+      const every = !r ? '' : r.every === 1 ? (r.unit === 'hours' ? trK("stündlich") : trK("täglich")) : trK("alle {0}", unitText(r.every, r.unit));
+      const rep = r ? (" " + trK("(danach {0}, höchstens {1}-mal)", every, r.max)) : '';
+      return `${dateOffsetText(t.which, t.offset, t.fieldId ? (ctx.field?.(t.fieldId)?.name ?? trK("Datumsfeld")) : undefined)}${rep}`;
     }
     case 'effortChanged':
-      return t.what === 'estimate' ? 'die Schätzung geändert wird' : 'Zeit gebucht oder korrigiert wird';
+      return t.what === 'estimate' ? trK("die Schätzung geändert wird") : trK("Zeit gebucht oder korrigiert wird");
     case 'manual':
-      return `jemand an der Karte ${q(t.label)} wählt`;
+      return trK("jemand an der Karte {0} wählt", q(t.label));
     case 'fileAdded':
     case 'fileRemoved': {
-      const what = `${t.kind === 'any' ? 'eine Datei' : t.kind === 'image' ? 'ein Bild' : t.kind === 'pdf' ? 'eine PDF-Datei' : 'eine sonstige Datei'}${t.includeComments ? ' (auch aus Kommentaren)' : ''}`;
-      return t.type === 'fileAdded' ? `${what} an der Karte verfügbar wird` : `${what} von der Karte entfernt wird`;
+      const what = `${t.kind === 'any' ? trK("eine Datei") : t.kind === 'image' ? trK("ein Bild") : t.kind === 'pdf' ? trK("eine PDF-Datei") : trK("eine sonstige Datei")}${t.includeComments ? (" " + trK("(auch aus Kommentaren)")) : ''}`;
+      return t.type === 'fileAdded' ? trK("{0} an der Karte verfügbar wird", what) : trK("{0} von der Karte entfernt wird", what);
     }
     default:
       return TRIGGER_LABEL[t.type];
@@ -1083,196 +1084,196 @@ export function describeTrigger(t: AutomationTrigger, ctx: DescribeContext): str
 export function describeCondition(c: AutomationPredicate, ctx: DescribeContext): string {
   switch (c.type) {
     case 'hasLabel':
-      return `sie das Label ${q(ctx.label(c.labelId))} hat`;
+      return trK("sie das Label {0} hat", q(ctx.label(c.labelId)));
     case 'notLabel':
-      return `sie das Label ${q(ctx.label(c.labelId))} nicht hat`;
+      return trK("sie das Label {0} nicht hat", q(ctx.label(c.labelId)));
     case 'priorityAtLeast':
-      return `die Priorität mindestens „${PRIO[c.value]}“ ist`;
+      return trK("die Priorität mindestens „{0}“ ist", PRIO[c.value]);
     case 'labels': {
       const names = c.labelIds.map((l) => q(ctx.label(l)));
-      if (c.labelIds.length === 1) return c.mode === 'none' ? `sie das Label ${names[0]} nicht hat` : `sie das Label ${names[0]} hat`;
+      if (c.labelIds.length === 1) return c.mode === 'none' ? trK("sie das Label {0} nicht hat", names[0]) : trK("sie das Label {0} hat", names[0]);
       return c.mode === 'any'
-        ? `sie eines der Labels ${list(names)} hat`
+        ? trK("sie eines der Labels {0} hat", list(names))
         : c.mode === 'all'
-          ? `sie die Labels ${list(names, 'und')} hat`
-          : `sie keines der Labels ${list(names)} hat`;
+          ? trK("sie die Labels {0} hat", list(names, trK("und")))
+          : trK("sie keines der Labels {0} hat", list(names));
     }
     case 'priority':
-      return `die Priorität ${c.op === 'gte' ? 'mindestens' : c.op === 'lte' ? 'höchstens' : ''} „${PRIO[c.value]}“ ist`.replace('  ', ' ');
+      return trK("die Priorität {0} „{1}“ ist", c.op === 'gte' ? trK("mindestens") : c.op === 'lte' ? trK("höchstens") : '', PRIO[c.value]).replace('  ', ' ');
     case 'column': {
       const names = list(c.columnIds.map((x) => q(ctx.column(x))));
-      return c.mode === 'in' ? `sie in ${names} liegt` : `sie nicht in ${names} liegt`;
+      return c.mode === 'in' ? trK("sie in {0} liegt", names) : trK("sie nicht in {0} liegt", names);
     }
     case 'done':
-      return c.value ? 'sie erledigt ist' : 'sie offen ist';
+      return c.value ? trK("sie erledigt ist") : trK("sie offen ist");
     case 'files':
       return c.min <= 0
-        ? `sie keine ${FILE_KIND_PL[c.kind]}${c.includeComments ? ' (auch aus Kommentaren)' : ''} hat`
-        : `sie mindestens ${c.min === 1 ? `eine ${FILE_KIND[c.kind]}`.replace('eine Bild', 'ein Bild') : `${c.min} ${FILE_KIND_PL[c.kind]}`}${c.includeComments ? ' (auch aus Kommentaren)' : ''} hat`;
+        ? trK("sie keine {0}{1} hat", FILE_KIND_PL[c.kind], c.includeComments ? (" " + trK("(auch aus Kommentaren)")) : '')
+        : trK("sie mindestens {0}{1} hat", c.min === 1 ? trK("eine {0}", FILE_KIND[c.kind]).replace(trK("eine Bild"), trK("ein Bild")) : `${c.min} ${FILE_KIND_PL[c.kind]}`, c.includeComments ? (" " + trK("(auch aus Kommentaren)")) : '');
     case 'field': {
       const f = ctx.field?.(c.fieldId);
       return `${q(f?.name)} ${describeFieldTest(f, c.test, ctx)}`;
     }
     case 'assignees':
-      return c.mode === 'none' ? 'niemand zuständig ist' : c.mode === 'some' ? 'jemand zuständig ist' : `${ctx.person(c.userId ?? '') ?? 'Person'} zuständig ist`;
+      return c.mode === 'none' ? trK("niemand zuständig ist") : c.mode === 'some' ? trK("jemand zuständig ist") : trK("{0} zuständig ist", ctx.person(c.userId ?? '') ?? 'Person');
     case 'blocked':
-      return c.value ? 'sie blockiert ist' : 'sie nicht blockiert ist';
+      return c.value ? trK("sie blockiert ist") : trK("sie nicht blockiert ist");
     case 'dates':
-      return `${c.which === 'start' ? 'der Start' : 'die Frist'} ${c.op === 'set' ? 'gesetzt ist' : 'fehlt'}`;
+      return `${c.which === 'start' ? trK("der Start") : trK("die Frist")} ${c.op === 'set' ? trK("gesetzt ist") : trK("fehlt")}`;
     case 'checklist':
-      return c.op === 'none' ? 'sie keine Checkliste hat' : c.op === 'complete' ? 'die Checkliste vollständig ist' : 'die Checkliste noch offene Punkte hat';
+      return c.op === 'none' ? trK("sie keine Checkliste hat") : c.op === 'complete' ? trK("die Checkliste vollständig ist") : trK("die Checkliste noch offene Punkte hat");
     case 'dateWindow': {
       const n = DATE_NAME[c.which].nom;
       const m = minutesText(c.minutes ?? 0);
-      if (c.op === 'reached') return `${n} erreicht ist`;
-      if (c.op === 'notReached') return `${n} noch nicht erreicht ist`;
-      if (c.op === 'within') return `${n} in höchstens ${m} erreicht ist`;
-      return c.which === 'due' ? `die Frist seit mindestens ${m} überschritten ist` : `der Start seit mindestens ${m} erreicht ist`;
+      if (c.op === 'reached') return trK("{0} erreicht ist", n);
+      if (c.op === 'notReached') return trK("{0} noch nicht erreicht ist", n);
+      if (c.op === 'within') return trK("{0} in höchstens {1} erreicht ist", n, m);
+      return c.which === 'due' ? trK("die Frist seit mindestens {0} überschritten ist", m) : trK("der Start seit mindestens {0} erreicht ist", m);
     }
     case 'effort': {
-      const running = c.includeRunning ? ' (mit laufenden Timern)' : '';
-      if (c.measure === 'percent') return `die gebuchte Zeit${running} ${c.op === 'gte' ? 'mindestens' : 'unter'} ${c.value} % der Schätzung ${c.op === 'gte' ? 'erreicht' : 'liegt'}`;
-      return `${c.op === 'gte' ? 'mindestens' : 'weniger als'} ${minutesText(c.value)} gebucht ${c.value === 1 ? 'ist' : 'sind'}${running}`;
+      const running = c.includeRunning ? (" " + trK("(mit laufenden Timern)")) : '';
+      if (c.measure === 'percent') return trK("die gebuchte Zeit{0} {1} {2} % der Schätzung {3}", running, c.op === 'gte' ? trK("mindestens") : 'unter', c.value, c.op === 'gte' ? trK("erreicht") : 'liegt');
+      return trK("{0} {1} gebucht {2}{3}", c.op === 'gte' ? trK("mindestens") : trK("weniger als"), minutesText(c.value), c.value === 1 ? trK("ist") : trK("sind"), running);
     }
     case 'estimate':
-      return c.op === 'set' ? 'eine Schätzung vorhanden ist' : 'keine Schätzung vorhanden ist';
+      return c.op === 'set' ? trK("eine Schätzung vorhanden ist") : trK("keine Schätzung vorhanden ist");
     case 'predecessors':
-      return c.op === 'none' ? 'sie keine Vorgänger hat' : c.op === 'allDone' ? 'alle Vorgänger erledigt sind' : 'noch Vorgänger offen sind';
+      return c.op === 'none' ? trK("sie keine Vorgänger hat") : c.op === 'allDone' ? trK("alle Vorgänger erledigt sind") : trK("noch Vorgänger offen sind");
     case 'ready':
-      return c.value ? 'sie startbereit ist' : 'sie nicht startbereit ist';
+      return c.value ? trK("sie startbereit ist") : trK("sie nicht startbereit ist");
     case 'dwell':
-      return `sie seit ${c.op === 'atLeast' ? 'mindestens' : 'weniger als'} ${minutesDat(c.minutes)} in ihrer Spalte liegt`;
+      return trK("sie seit {0} {1} in ihrer Spalte liegt", c.op === 'atLeast' ? trK("mindestens") : trK("weniger als"), minutesDat(c.minutes));
     case 'inactive':
-      return c.op === 'atLeast' ? `seit mindestens ${minutesDat(c.minutes)} niemand an ihr gearbeitet hat` : `ihre letzte Bearbeitung weniger als ${minutesText(c.minutes)} zurückliegt`;
+      return c.op === 'atLeast' ? trK("seit mindestens {0} niemand an ihr gearbeitet hat", minutesDat(c.minutes)) : trK("ihre letzte Bearbeitung weniger als {0} zurückliegt", minutesText(c.minutes));
     case 'actor':
-      return `die auslösende Person ${describeActorRef(c.who, c.mode === 'isNot', ctx)}`;
+      return trK("die auslösende Person {0}", describeActorRef(c.who, c.mode === 'isNot', ctx));
   }
 }
 
 /** Satzrest hinter „die auslösende Person“ */
 export function describeActorRef(w: ActorRef, not: boolean, ctx: DescribeContext): string {
-  const n = not ? 'nicht ' : '';
+  const n = not ? trK("nicht ") : '';
   switch (w.kind) {
     case 'creator':
-      return `die Karte ${n}angelegt hat`;
+      return trK("die Karte {0}angelegt hat", n);
     case 'owner':
-      return `${n}hauptverantwortlich ist`;
+      return trK("{0}hauptverantwortlich ist", n);
     case 'assignee':
-      return `${n}zuständig ist`;
+      return trK("{0}zuständig ist", n);
     case 'boardOwner':
-      return `${n}Besitzer*in des Boards ist`;
+      return trK("{0}Besitzer*in des Boards ist", n);
     case 'movedTo':
-      return `die Karte ${not ? 'nicht selbst' : 'selbst'} nach ${q(ctx.column(w.columnId))} gebracht hat`;
+      return trK("die Karte {0} nach {1} gebracht hat", not ? trK("nicht selbst") : trK("selbst"), q(ctx.column(w.columnId)));
     case 'fieldSetBy':
-      return `${q(ctx.field?.(w.fieldId)?.name)} ${not ? 'nicht selbst' : 'selbst'} gesetzt hat`;
+      return trK("{0} {1} gesetzt hat", q(ctx.field?.(w.fieldId)?.name), not ? trK("nicht selbst") : trK("selbst"));
     case 'approvedBy':
-      return `bei ${q(ctx.field?.(w.fieldId)?.name)} ${not ? 'nicht ' : ''}freigegeben hat`;
+      return trK("bei {0} {1}freigegeben hat", q(ctx.field?.(w.fieldId)?.name), not ? trK("nicht ") : '');
     case 'user':
-      return `${n}${ctx.person(w.userId) ?? 'die gewählte Person'} ist`;
+      return trK("{0}{1} ist", n, ctx.person(w.userId) ?? trK("die gewählte Person"));
     case 'group':
-      return `${n}in der Gruppe ${q(ctx.group?.(w.groupId))} ist`;
+      return trK("{0}in der Gruppe {1} ist", n, q(ctx.group?.(w.groupId)));
   }
 }
 
 /** „3 Tagen“, „2 Stunden“ (Dativ) */
-const minutesDat = (m: number) => minutesText(m).replace(/ Tage$/, ' Tagen').replace(/^1 Tag$/, 'einem Tag').replace(/^1 Stunde$/, 'einer Stunde');
+const minutesDat = (m: number) => minutesText(m).replace(/ Tage$/, (" " + trK("Tagen"))).replace(/^1 Tag$/, trK("einem Tag")).replace(/^1 Stunde$/, trK("einer Stunde"));
 
 export function describeGroup(g: ConditionGroup, ctx: DescribeContext, nested = false): string {
   const parts = g.items.map((x) => (isGroup(x) ? describeGroup(x, ctx, true) : describeCondition(x, ctx)));
-  const text = parts.join(g.op === 'all' ? ' und ' : ' oder ');
+  const text = parts.join(g.op === 'all' ? trK(" und ") : trK(" oder "));
   return nested && parts.length > 1 ? `(${text})` : text;
 }
 
 export function describeAction(a: AutomationAction, ctx: DescribeContext): string {
   switch (a.type) {
     case 'move':
-      return `${a.placement === 'top' ? 'oben' : 'unten'} in ${q(ctx.column(a.columnId))} verschieben`;
+      return trK("{0} in {1} verschieben", a.placement === 'top' ? 'oben' : 'unten', q(ctx.column(a.columnId)));
     case 'assign':
-      return a.userId === 'actor' ? 'die auslösende Person zuweisen' : `${ctx.person(a.userId) ?? 'Person'} zuweisen`;
+      return a.userId === 'actor' ? trK("die auslösende Person zuweisen") : trK("{0} zuweisen", ctx.person(a.userId) ?? 'Person');
     case 'addLabel':
-      return `Label ${q(ctx.label(a.labelId))} hinzufügen`;
+      return trK("Label {0} hinzufügen", q(ctx.label(a.labelId)));
     case 'removeLabel':
-      return `Label ${q(ctx.label(a.labelId))} entfernen`;
+      return trK("Label {0} entfernen", q(ctx.label(a.labelId)));
     case 'labels': {
-      const add = a.add.length ? `${a.add.length === 1 ? 'Label' : 'Labels'} ${list(a.add.map((l) => q(ctx.label(l))), 'und')} hinzufügen` : '';
-      const rem = a.remove.length ? `${a.remove.length === 1 ? 'Label' : 'Labels'} ${list(a.remove.map((l) => q(ctx.label(l))), 'und')} entfernen` : '';
-      return [add, rem].filter(Boolean).join(' und ') || 'Labels unverändert lassen';
+      const add = a.add.length ? trK("{0} {1} hinzufügen", a.add.length === 1 ? trK("Label") : 'Labels', list(a.add.map((l) => q(ctx.label(l))), trK("und"))) : '';
+      const rem = a.remove.length ? trK("{0} {1} entfernen", a.remove.length === 1 ? trK("Label") : 'Labels', list(a.remove.map((l) => q(ctx.label(l))), trK("und"))) : '';
+      return [add, rem].filter(Boolean).join(trK(" und ")) || trK("Labels unverändert lassen");
     }
     case 'setField': {
       const f = ctx.field?.(a.fieldId);
       const kind = f ? fieldTestKind(f.type) : 'text';
       const v =
         kind === 'select' || kind === 'multiselect'
-          ? list((Array.isArray(a.value) ? a.value : [a.value]).map((id) => q(f?.options.find((o) => o.id === id)?.label)), 'und')
+          ? list((Array.isArray(a.value) ? a.value : [a.value]).map((id) => q(f?.options.find((o) => o.id === id)?.label)), trK("und"))
           : kind === 'checkbox'
             ? a.value
-              ? 'angehakt'
-              : 'nicht angehakt'
+              ? trK("angehakt")
+              : trK("nicht angehakt")
             : kind === 'date'
               ? dateDe(a.value)
               : kind === 'person'
                 ? (ctx.person(String(a.value)) ?? 'Person')
                 : `„${String(a.value)}“`;
-      return `${q(f?.name)} auf ${v} setzen`;
+      return trK("{0} auf {1} setzen", q(f?.name), v);
     }
     case 'clearField':
-      return `${q(ctx.field?.(a.fieldId)?.name)} leeren`;
+      return trK("{0} leeren", q(ctx.field?.(a.fieldId)?.name));
     case 'fieldOptions': {
       const f = ctx.field?.(a.fieldId);
-      const n = (ids: string[]) => list(ids.map((id) => q(f?.options.find((o) => o.id === id)?.label)), 'und');
-      return [a.add.length ? `in ${q(f?.name)} ${n(a.add)} ergänzen` : '', a.remove.length ? `aus ${q(f?.name)} ${n(a.remove)} entfernen` : ''].filter(Boolean).join(' und ');
+      const n = (ids: string[]) => list(ids.map((id) => q(f?.options.find((o) => o.id === id)?.label)), trK("und"));
+      return [a.add.length ? trK("in {0} {1} ergänzen", q(f?.name), n(a.add)) : '', a.remove.length ? trK("aus {0} {1} entfernen", q(f?.name), n(a.remove)) : ''].filter(Boolean).join(trK(" und "));
     }
     case 'setDate': {
-      const target = a.which === 'field' ? q(ctx.field?.(a.fieldId ?? '')?.name) : a.which === 'start' ? 'Start' : 'Frist';
+      const target = a.which === 'field' ? q(ctx.field?.(a.fieldId ?? '')?.name) : a.which === 'start' ? 'Start' : trK("Frist");
       const baseAcc =
         a.base === 'now'
-          ? 'jetzt'
+          ? trK("jetzt")
           : a.base === 'event'
-            ? 'den Zeitpunkt des Auslösers'
+            ? trK("den Zeitpunkt des Auslösers")
             : a.base === 'start' || a.base === 'due'
               ? DATE_NAME[a.base].acc
               : a.base === 'field'
                 ? q(ctx.field?.(a.baseFieldId ?? '')?.name)
-                : `${dateDe(a.baseDate)}${a.baseTime ? ` ${a.baseTime} Uhr` : ''}`;
+                : `${dateDe(a.baseDate)}${a.baseTime ? (" " + trK("{0} Uhr", a.baseTime)) : ''}`;
       const baseDat =
         a.base === 'now'
           ? null
           : a.base === 'event'
-            ? 'dem Auslöser'
+            ? trK("dem Auslöser")
             : a.base === 'start' || a.base === 'due'
               ? DATE_NAME[a.base].dat
               : a.base === 'field'
                 ? q(ctx.field?.(a.baseFieldId ?? '')?.name)
-                : `dem ${dateDe(a.baseDate)}${a.baseTime ? ` ${a.baseTime} Uhr` : ''}`;
+                : trK("dem {0}{1}", dateDe(a.baseDate), a.baseTime ? (" " + trK("{0} Uhr", a.baseTime)) : '');
       const when =
         a.amount === 0
           ? baseAcc
           : baseDat
-            ? `${unitText(a.amount, a.unit)} ${a.amount < 0 ? 'vor' : 'nach'} ${baseDat}`
-            : `${a.amount < 0 ? 'vor' : 'in'} ${unitText(a.amount, a.unit).replace(/Kalendertage$/, 'Kalendertagen').replace(/Arbeitstage$/, 'Arbeitstagen')}`;
+            ? `${unitText(a.amount, a.unit)} ${a.amount < 0 ? trK("vor") : trK("nach")} ${baseDat}`
+            : `${a.amount < 0 ? trK("vor") : 'in'} ${unitText(a.amount, a.unit).replace(/Kalendertage$/, trK("Kalendertagen")).replace(/Arbeitstage$/, trK("Arbeitstagen"))}`;
       const calendar = a.unit === 'days' || a.unit === 'weeks' || a.unit === 'workdays';
-      const time = a.which === 'field' || !calendar ? '' : a.time === 'allDay' ? ', ganztägig' : a.time === 'base' ? '' : `, ${a.time} Uhr`;
-      return `${target} auf ${when} setzen${time}${workdayNote(a)}${a.onlyIfEmpty ? ' (nur wenn leer)' : ''}`;
+      const time = a.which === 'field' || !calendar ? '' : a.time === 'allDay' ? trK(", ganztägig") : a.time === 'base' ? '' : trK(", {0} Uhr", a.time);
+      return trK("{0} auf {1} setzen{2}{3}{4}", target, when, time, workdayNote(a), a.onlyIfEmpty ? (" " + trK("(nur wenn leer)")) : '');
     }
     case 'shiftDate':
-      return `${a.which === 'start' ? 'Start' : 'Frist'} um ${unitText(a.amount, a.unit)} ${a.amount < 0 ? 'vorziehen' : 'verschieben'}${workdayNote(a)}`;
+      return trK("{0} um {1} {2}{3}", a.which === 'start' ? 'Start' : trK("Frist"), unitText(a.amount, a.unit), a.amount < 0 ? trK("vorziehen") : trK("verschieben"), workdayNote(a));
     case 'clearDate':
-      return a.which === 'start' ? 'Start entfernen' : 'Frist entfernen';
+      return a.which === 'start' ? trK("Start entfernen") : trK("Frist entfernen");
     case 'setEstimate':
-      return a.minutes === null ? 'Schätzung leeren' : `Schätzung auf ${minutesText(a.minutes)} setzen`;
+      return a.minutes === null ? trK("Schätzung leeren") : trK("Schätzung auf {0} setzen", minutesText(a.minutes));
     case 'calcField': {
       const f = q(ctx.field?.(a.fieldId)?.name);
       const v = a.fromFieldId ? q(ctx.field?.(a.fromFieldId)?.name) : (a.value ?? 0).toLocaleString('de-DE');
-      return a.op === 'add' ? `${v} zu ${f} addieren` : a.op === 'sub' ? `${v} von ${f} abziehen` : a.op === 'mul' ? `${f} mit ${v} malnehmen` : `${f} auf ${v} setzen`;
+      return a.op === 'add' ? trK("{0} zu {1} addieren", v, f) : a.op === 'sub' ? trK("{0} von {1} abziehen", v, f) : a.op === 'mul' ? trK("{0} mit {1} malnehmen", f, v) : trK("{0} auf {1} setzen", f, v);
     }
     case 'createCard':
-      return `Folgekarte „${a.title}“ ${a.boardId ? 'in einem anderen Board' : `in ${q(ctx.column(a.columnId))}`} anlegen`;
+      return trK("Folgekarte „{0}“ {1} anlegen", a.title, a.boardId ? trK("in einem anderen Board") : trK("in {0}", q(ctx.column(a.columnId))));
     case 'setDue':
-      return a.days === 0 ? 'Frist auf heute setzen' : a.days === 1 ? 'Frist auf morgen setzen' : `Frist in ${a.days} Tagen setzen`;
+      return a.days === 0 ? trK("Frist auf heute setzen") : a.days === 1 ? trK("Frist auf morgen setzen") : trK("Frist in {0} Tagen setzen", a.days);
     case 'setPriority':
-      return `Priorität „${PRIO[a.value]}“ setzen`;
+      return trK("Priorität „{0}“ setzen", PRIO[a.value]);
     case 'addChecklist':
-      return `Checkliste ergänzen (${a.items.length} ${a.items.length === 1 ? 'Punkt' : 'Punkte'})`;
+      return trK("Checkliste ergänzen ({0} {1})", a.items.length, a.items.length === 1 ? trK("Punkt") : trK("Punkte"));
     case 'notify':
       return `${notifyRecipientsText(a.recipients, ctx)} benachrichtigen: „${a.text}“`;
     default:
@@ -1282,15 +1283,15 @@ export function describeAction(a: AutomationAction, ctx: DescribeContext): strin
 
 /** „Zuständige, Hauptverantwortliche und Olga“ – Gruppen über `ctx.group` */
 export function notifyRecipientsText(r: NotifyRecipients | undefined, ctx: DescribeContext): string {
-  if (!r) return 'Zuständige';
+  if (!r) return trK("Zuständige");
   const parts = [
-    ...(r.assignees ? ['Zuständige'] : []),
-    ...(r.owner ? ['Hauptverantwortliche'] : []),
-    ...(r.watchers ? ['Beobachtende'] : []),
+    ...(r.assignees ? [trK("Zuständige")] : []),
+    ...(r.owner ? [trK("Hauptverantwortliche")] : []),
+    ...(r.watchers ? [trK("Beobachtende")] : []),
     ...r.users.map((u) => ctx.person(u) ?? 'Person'),
-    ...r.groups.map((g) => `Gruppe ${q(ctx.group?.(g) ?? 'Gruppe')}`),
+    ...r.groups.map((g) => trK("Gruppe {0}", q(ctx.group?.(g) ?? trK("Gruppe")))),
   ];
-  return parts.length ? list(parts, 'und') : 'niemanden';
+  return parts.length ? list(parts, trK("und")) : trK("niemanden");
 }
 
 export function describeAutomation(
@@ -1299,12 +1300,12 @@ export function describeAutomation(
 ): string {
   const g = ruleWhen(a);
   if (a.trigger.type === 'stateMet') {
-    const cond = g.items.length ? describeGroup(g, ctx, false).replace(/^sie /, 'eine Karte ') : '…';
-    const text = `Sobald ${cond}: ${a.actions.map((x) => describeAction(x, ctx)).join(', ')}${a.once ? ' (nur einmal je Karte)' : ''}`;
+    const cond = g.items.length ? describeGroup(g, ctx, false).replace(/^sie /, (trK("eine Karte") + " ")) : '…';
+    const text = trK("Sobald {0}: {1}{2}", cond, a.actions.map((x) => describeAction(x, ctx)).join(', '), a.once ? (" " + trK("(nur einmal je Karte)")) : '');
     return /[.!?]“$/.test(text) ? text : `${text}.`;
   }
-  const cond = g.items.length ? ` und ${describeGroup(g, ctx, g.op === 'any' && g.items.length > 1)}` : '';
-  const text = `Wenn ${describeTrigger(a.trigger, ctx)}${cond}: ${a.actions.map((x) => describeAction(x, ctx)).join(', ')}`;
+  const cond = g.items.length ? trK(" und {0}", describeGroup(g, ctx, g.op === 'any' && g.items.length > 1)) : '';
+  const text = trK("Wenn {0}{1}: {2}", describeTrigger(a.trigger, ctx), cond, a.actions.map((x) => describeAction(x, ctx)).join(', '));
   // Kein doppeltes Satzzeichen nach einem Zitat, das schon mit . ! ? endet
   return /[.!?]“$/.test(text) ? text : `${text}.`;
 }

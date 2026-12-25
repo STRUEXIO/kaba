@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import type { BoardParticipant, CardParticipation, CardRelation, LaneChange, ResolvedBranding } from '@kaba/shared';
 import { MutationCache, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
@@ -40,9 +41,9 @@ let hooks: OfflineHooks = {
   mustQueue: () => false,
   queueUpdate: async () => undefined,
   queueMove: async () => undefined,
-  createOffline: () => Promise.reject(new ApiError(0, 'Keine Verbindung zum Server')),
+  createOffline: () => Promise.reject(new ApiError(0, trK("Keine Verbindung zum Server"))),
   isOfflineCreated: () => false,
-  queueCardOp: () => Promise.reject(new ApiError(0, 'Keine Verbindung zum Server')),
+  queueCardOp: () => Promise.reject(new ApiError(0, trK("Keine Verbindung zum Server"))),
 };
 export function setOfflineHooks(h: OfflineHooks) {
   hooks = h;
@@ -92,10 +93,10 @@ export const queryClient = new QueryClient({
       if (e.inline) return; // wird an Ort und Stelle angezeigt (z. B. Beschreibung mit Konflikt)
       reportSaveError(
         e.status === 409
-          ? 'Nicht gespeichert: Jemand anderes hat gleichzeitig geändert. Bitte erneut eintragen.'
+          ? trK("Nicht gespeichert: Jemand anderes hat gleichzeitig geändert. Bitte erneut eintragen.")
           : e.status === 0 || e.status === undefined
-            ? 'Nicht gespeichert: keine Verbindung zum Server.'
-            : `Nicht gespeichert: ${e.message ?? 'Unbekannter Fehler'}`,
+            ? trK("Nicht gespeichert: keine Verbindung zum Server.")
+            : trK("Nicht gespeichert: {0}", e.message ?? trK("Unbekannter Fehler")),
         cardId,
       );
     },
@@ -351,11 +352,11 @@ export function applyEvent(qc: QueryClient, e: BoardEvent): void {
 
 function onFail(qc: QueryClient, boardId: string, err: unknown) {
   const msg = isNetworkError(err)
-    ? 'Ohne Verbindung geht das nicht. Offline speichert KaBa neue Karten, Verschieben, Archivieren, Kartenangaben, eigene Felder, Labels, Zuständige, Checkliste und Kommentare ohne Dateien.'
+    ? trK("Ohne Verbindung geht das nicht. Offline speichert KaBa neue Karten, Verschieben, Archivieren, Kartenangaben, eigene Felder, Labels, Zuständige, Checkliste und Kommentare ohne Dateien.")
     : err instanceof Error
       ? err.message
-      : 'Unbekannter Fehler';
-  toast.error(`Nicht gespeichert: ${msg}`);
+      : trK("Unbekannter Fehler");
+  toast.error(trK("Nicht gespeichert: {0}", msg));
   void qc.invalidateQueries({ queryKey: boardKey(boardId) });
 }
 
@@ -493,7 +494,7 @@ function handleGateBlock(qc: QueryClient, boardId: string, t: MoveTarget, err: E
     return;
   }
   toast.info(message, {
-    label: 'Trotzdem …',
+    label: trK("Trotzdem …"),
     run: () =>
       askGateOverride(message, async (reason) => {
         try {
@@ -522,7 +523,7 @@ function announceColumnRules(qc: QueryClient, boardId: string, card: CardSummary
   const to = snap?.columns.find((c) => c.id === toColumnId);
   const parts = [
     from?.exitRule ? `„${from.title}“ verlassen: ${from.exitRule}` : null,
-    to?.entryRule ? `„${to.title}“ übernehmen: ${to.entryRule}` : null,
+    to?.entryRule ? trK("„{0}“ übernehmen: {1}", to.title, to.entryRule) : null,
   ].filter(Boolean);
   if (!parts.length || !from) return;
   // Alte Nachbarn für „Rückgängig“
@@ -530,7 +531,7 @@ function announceColumnRules(qc: QueryClient, boardId: string, card: CardSummary
   const prev = old.filter((c) => c.position < card.position).at(-1) ?? null;
   const next = old.find((c) => c.position > card.position) ?? null;
   toast.info(parts.join(' · '), {
-    label: 'Rückgängig',
+    label: trK("Rückgängig"),
     run: () =>
       void api
         .post<{ cards: CardSummary[] }>(`/api/cards/${card.id}/move`, { columnId: from.id, beforeId: prev?.id ?? null, afterId: next?.id ?? null, opId: newOpId() })
@@ -622,7 +623,7 @@ export function useUpdateCard(boardId: string) {
           if (data.card) upsertCards(qc, boardId, [data.card]);
           if (data.detail) qc.setQueryData(cardKey(id), data.detail);
           if (inlineConflict) throw Object.assign(err, { handled: true, inline: true });
-          toast.error('Jemand anderes hat diese Karte gerade geändert. Der aktuelle Stand wurde geladen – deine Änderung bitte erneut eintragen.');
+          toast.error(trK("Jemand anderes hat diese Karte gerade geändert. Der aktuelle Stand wurde geladen – deine Änderung bitte erneut eintragen."));
           throw Object.assign(err, { handled: true });
         }
         throw err;
@@ -710,15 +711,15 @@ export function useLaneChange(boardId: string) {
           card.id,
           () => api.patch<CardSummary>(`/api/cards/${card.id}/labels`, change).then((r) => upsertCards(qc, boardId, [r])),
           { kind: 'labels', boardId, cardId: card.id, ...change },
-          'Labels geändert',
+          trK("Labels geändert"),
         ),
       ).catch((err) => onFail(qc, boardId, err));
     };
     void save(change.labelIds);
     const removed = before.filter((id) => !change.labelIds.includes(id));
     if (removed.length) {
-      const names = qc.getQueryData<BoardSnapshot>(boardKey(boardId))?.labels.filter((l) => removed.includes(l.id)).map((l) => `„${l.name || 'ohne Namen'}“`);
-      toast.info(`${removed.length === 1 ? 'Label' : 'Labels'} ${names?.join(', ')} entfernt.`, { label: 'Rückgängig', run: () => void save(before) });
+      const names = qc.getQueryData<BoardSnapshot>(boardKey(boardId))?.labels.filter((l) => removed.includes(l.id)).map((l) => `„${l.name || trK("ohne Namen")}“`);
+      toast.info(`${removed.length === 1 ? trK("Label") : 'Labels'} ${names?.join(', ')} entfernt.`, { label: trK("Rückgängig"), run: () => void save(before) });
     }
   };
 }

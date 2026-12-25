@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -9,7 +10,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(method: string, url: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
-  const init: RequestInit = { method, credentials: 'same-origin', headers: { ...headers } };
+  const init: RequestInit = { method, credentials: 'same-origin', headers: { 'Accept-Language': document.documentElement.lang, ...headers } };
   if (body instanceof FormData) {
     init.body = body;
   } else if (body !== undefined) {
@@ -20,7 +21,7 @@ async function request<T>(method: string, url: string, body?: unknown, headers?:
   try {
     res = await fetch(url, init);
   } catch {
-    throw new ApiError(0, 'Keine Verbindung zum Server');
+    throw new ApiError(0, trK("Keine Verbindung zum Server"));
   }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
@@ -29,7 +30,7 @@ async function request<T>(method: string, url: string, body?: unknown, headers?:
     const msg =
       (data && typeof data === 'object' && ('error' in data || 'message' in data)
         ? String((data as Record<string, unknown>).error ?? (data as Record<string, unknown>).message)
-        : null) ?? `Fehler ${res.status}`;
+        : null) ?? trK("Fehler {0}", res.status);
     throw new ApiError(res.status, msg, data);
   }
   return data as T;

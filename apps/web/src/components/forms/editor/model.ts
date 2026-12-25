@@ -1,3 +1,4 @@
+import { trK } from '../../../locale';
 /* Unveränderliche Bearbeitungshilfen für die Formulardefinition im Editor */
 import { flattenQuestions, formId, type FormDefinition, type FormItem, type FormPage, type FormQuestion, type FormQuestionType, type FormSection } from '@kaba/shared';
 
@@ -7,8 +8,8 @@ export function newQuestion(type: FormQuestionType): FormQuestion {
   const q: FormQuestion = { kind: 'question', id: formId('q'), type, label: '' };
   if (type === 'choice' || type === 'multichoice')
     q.options = [
-      { id: formId('o'), label: 'Antwort 1' },
-      { id: formId('o'), label: 'Antwort 2' },
+      { id: formId('o'), label: trK("Antwort 1") },
+      { id: formId('o'), label: trK("Antwort 2") },
     ];
   if (type === 'choice') q.display = 'auto';
   if (type === 'number') q.decimals = 0;
@@ -18,7 +19,7 @@ export function newQuestion(type: FormQuestionType): FormQuestion {
     q.accept = ['image', 'pdf'];
   }
   if (type === 'calc') q.decimals = 2;
-  if (type === 'info') q.label = 'Hinweis';
+  if (type === 'info') q.label = trK("Hinweis");
   return q;
 }
 
@@ -26,9 +27,9 @@ export function newSection(repeat: boolean): FormSection {
   return {
     kind: 'section',
     id: formId('s'),
-    title: repeat ? 'Positionen' : 'Abschnitt',
+    title: repeat ? trK("Positionen") : trK("Abschnitt"),
     repeat: repeat ? { min: 1, max: 10, itemLabel: 'Position' } : null,
-    items: [newQuestion('text')].map((q) => ({ ...q, label: repeat ? 'Bezeichnung' : 'Frage' })),
+    items: [newQuestion('text')].map((q) => ({ ...q, label: repeat ? trK("Bezeichnung") : trK("Frage") })),
   };
 }
 
@@ -99,8 +100,8 @@ export function moveToPage(def: Def, id: string, pageId: string): Def {
 export function duplicateItem(def: Def, id: string): Def {
   const loc = locate(def, id);
   if (!loc) return def;
-  const copyQ = (q: FormQuestion): FormQuestion => ({ ...structuredClone(q), id: formId('q'), label: `${q.label} (Kopie)`, options: q.options?.map((o) => ({ ...o, id: formId('o') })) });
-  const copy: FormItem = loc.item.kind === 'section' ? { ...structuredClone(loc.item), id: formId('s'), title: `${loc.item.title} (Kopie)`, items: loc.item.items.map(copyQ) } : copyQ(loc.item);
+  const copyQ = (q: FormQuestion): FormQuestion => ({ ...structuredClone(q), id: formId('q'), label: trK("{0} (Kopie)", q.label), options: q.options?.map((o) => ({ ...o, id: formId('o') })) });
+  const copy: FormItem = loc.item.kind === 'section' ? { ...structuredClone(loc.item), id: formId('s'), title: trK("{0} (Kopie)", loc.item.title), items: loc.item.items.map(copyQ) } : copyQ(loc.item);
   const insert = <T extends { id: string }>(arr: T[], x: T) => {
     const i = arr.findIndex((y) => y.id === id);
     return [...arr.slice(0, i + 1), x, ...arr.slice(i + 1)];
@@ -134,17 +135,17 @@ export function refsBefore(def: Def, at: string | 'end'): Ref[] {
       if (it.kind === 'section') {
         if (it.repeat) {
           const inside = it.items.findIndex((q) => q.id === at);
-          if (inside >= 0) return [...out, ...it.items.slice(0, inside).filter((q) => q.type !== 'info').map((q) => ({ id: q.id, label: q.label || 'Ohne Beschriftung', type: q.type, q }))];
+          if (inside >= 0) return [...out, ...it.items.slice(0, inside).filter((q) => q.type !== 'info').map((q) => ({ id: q.id, label: q.label || trK("Ohne Beschriftung"), type: q.type, q }))];
           out.push({ id: it.id, label: it.title, type: 'section' });
           continue;
         }
         for (const q of it.items) {
           if (q.id === at) return out;
-          if (q.type !== 'info') out.push({ id: q.id, label: q.label || 'Ohne Beschriftung', type: q.type, q });
+          if (q.type !== 'info') out.push({ id: q.id, label: q.label || trK("Ohne Beschriftung"), type: q.type, q });
         }
         continue;
       }
-      if (it.type !== 'info') out.push({ id: it.id, label: it.label || 'Ohne Beschriftung', type: it.type, q: it });
+      if (it.type !== 'info') out.push({ id: it.id, label: it.label || trK("Ohne Beschriftung"), type: it.type, q: it });
     }
   }
   return out;

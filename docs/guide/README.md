@@ -2,9 +2,9 @@
 
 [KaBa](../../README.md) · [Deutsch](README.de.md)
 
-Start with one small project. The examples follow a bakery replacing its website. German labels match the interface. Use sample data until you have tested permissions and recovery.
+Start with one small project. The examples follow a bakery replacing its website. Choose English or German on the sign-in page. [Language settings](../languages.md#english) also cover mobile and notifications. Use sample data until you have tested permissions and recovery.
 
-![Bakery project](../images/board.png)
+![Bakery project](../images/en/board.png)
 
 ## Choose a path
 

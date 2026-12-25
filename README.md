@@ -4,9 +4,9 @@
 
 <p align="center"><a href="README.de.md">Deutsch</a> · <a href="#run-locally">Install</a> · <a href="docs/guide/README.md">Handbook</a> · <a href="#portainer">Portainer</a> · <a href="SECURITY.md">Security</a> · <a href="LICENSE">AGPL-3.0-only</a></p>
 
-![Bakery website project from idea to completion](docs/images/board.png)
+![Bakery website project from idea to completion](docs/images/en/board.png)
 
-The interface and the screenshots below are in German.
+KaBa supports English and German. [Choose a language for the web app, mobile app and notifications](docs/languages.md#english).
 
 ## From a request to a finished task
 
@@ -17,11 +17,11 @@ The interface and the screenshots below are in German.
 
 | Card details | Timeline and dependencies |
 |---|---|
-| [![KaBa card](docs/images/card.png)](docs/images/card.png) | [![KaBa timeline](docs/images/timeline.png)](docs/images/timeline.png) |
+| [![KaBa card](docs/images/en/card.png)](docs/images/en/card.png) | [![KaBa timeline](docs/images/en/timeline.png)](docs/images/en/timeline.png) |
 
 ## Run locally
 
-In the extracted release directory, use Docker Compose v2, OpenSSL and a POSIX shell. The configured image reference is `ghcr.io/struexio/kaba:0.108.3`.
+In the extracted release directory, use Docker Compose v2, OpenSSL and a POSIX shell. The configured image reference is `ghcr.io/struexio/kaba:0.109.0`.
 
     sh tools/init-env.sh
     docker compose up -d

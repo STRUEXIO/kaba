@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../../locale';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, CloudOff, Loader2 } from 'lucide-react';
 import type { EntryBrand, FormAnswers, FormFillState, FormIssue, FormSubmitResult, FormUploadInfo } from '@kaba/shared';
@@ -30,25 +31,25 @@ export function DraftSaveStatus({ state, until, onKeepMine, onLoadOther, onReloa
   if (state.kind === 'saving')
     return (
       <>
-        <Loader2 size={12} className="animate-spin" aria-hidden /> Speichere …
+        <Loader2 size={12} className="animate-spin" aria-hidden /> {trK("Speichere …")}
       </>
     );
   if (state.kind === 'failed' && state.reason === 'offline')
     return (
       <>
-        <CloudOff size={12} aria-hidden /> Nicht gespeichert – keine Verbindung. Deine Eingaben bleiben hier erhalten, wir versuchen es weiter.
+        <CloudOff size={12} aria-hidden /> {trK("Nicht gespeichert – keine Verbindung. Deine Eingaben bleiben hier erhalten, wir versuchen es weiter.")}
       </>
     );
   if (state.kind === 'failed' && state.reason === 'conflict')
     return (
       <span className="flex flex-col gap-1.5 rounded-lg bg-amber-50 p-2.5 text-amber-900 dark:bg-amber-950 dark:text-amber-100" role="alert">
-        <span>Dieser Entwurf wurde inzwischen an anderer Stelle gespeichert (z. B. in einem zweiten Fenster). Deine Eingaben hier sind noch nicht gespeichert.</span>
+        <span>{trK("Dieser Entwurf wurde inzwischen an anderer Stelle gespeichert (z. B. in einem zweiten Fenster). Deine Eingaben hier sind noch nicht gespeichert.")}</span>
         <span className="flex flex-wrap gap-2">
           <Button size="sm" variant="primary" onClick={onKeepMine}>
-            Meine Eingaben speichern
+            {trK("Meine Eingaben speichern")}
           </Button>
           <Button size="sm" onClick={onLoadOther}>
-            Anderen Stand laden …
+            {trK("Anderen Stand laden …")}
           </Button>
         </span>
       </span>
@@ -56,14 +57,14 @@ export function DraftSaveStatus({ state, until, onKeepMine, onLoadOther, onReloa
   if (state.kind === 'failed' && state.reason === 'gone')
     return (
       <>
-        Deine Sitzung ist abgelaufen.{' '}
+        {trK("Deine Sitzung ist abgelaufen.")}{' '}
         <button className="underline" onClick={onReload}>
-          Neu laden
+          {trK("Neu laden")}
         </button>
       </>
     );
-  if (state.kind === 'failed') return <>Nicht gespeichert: {state.message}</>;
-  return savedUntil ? <>{`Entwurf ${deviceNote ? 'auf diesem Gerät ' : ''}gespeichert bis ${new Date(savedUntil).toLocaleDateString('de-DE')}`}</> : null;
+  if (state.kind === 'failed') return <>{trK("Nicht gespeichert:")} {state.message}</>;
+  return savedUntil ? <>{trK("Entwurf {0}gespeichert bis {1}", deviceNote ? (trK("auf diesem Gerät") + " ") : '', new Date(savedUntil).toLocaleDateString(uiRegion()))}</> : null;
 }
 
 /**
@@ -91,12 +92,12 @@ export function uploadWithProgress(url: string, form: FormData, onProgress: (p: 
       try {
         data = JSON.parse(x.responseText);
       } catch {
-        return reject(new Error(`Fehler ${x.status}`));
+        return reject(new Error(trK("Fehler {0}", x.status)));
       }
       if (x.status >= 200 && x.status < 300) resolve(data);
-      else reject(new Error(data.error ?? `Fehler ${x.status}`));
+      else reject(new Error(data.error ?? trK("Fehler {0}", x.status)));
     };
-    x.onerror = () => reject(new Error('Keine Verbindung'));
+    x.onerror = () => reject(new Error(trK("Keine Verbindung")));
     x.send(form);
   });
 }
@@ -157,7 +158,7 @@ export function FormFillPage({ formId }: { formId: string }) {
     saver.change(a);
   };
   const loadOther = () => {
-    if (window.confirm('Den anderen gespeicherten Stand laden? Deine Eingaben hier seit dem letzten Speichern gehen dabei verloren.')) void load();
+    if (window.confirm(trK("Den anderen gespeicherten Stand laden? Deine Eingaben hier seit dem letzten Speichern gehen dabei verloren."))) void load();
   };
 
   const uploadApi: UploadApi = {
@@ -179,7 +180,7 @@ export function FormFillPage({ formId }: { formId: string }) {
 
   if (error)
     return (
-      <Shell title="Formular">
+      <Shell title={trK("Formular")}>
         <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800 dark:bg-rose-950 dark:text-rose-100">
           {error}
         </p>
@@ -187,8 +188,8 @@ export function FormFillPage({ formId }: { formId: string }) {
     );
   if (!state)
     return (
-      <Shell title="Formular">
-        <p className="text-sm text-[var(--ink-soft)]">Lade …</p>
+      <Shell title={trK("Formular")}>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>
       </Shell>
     );
   if (done)
@@ -198,17 +199,17 @@ export function FormFillPage({ formId }: { formId: string }) {
           <CheckCircle2 size={32} className="text-emerald-600" aria-hidden />
           <p className="text-lg font-semibold">{done.confirmation}</p>
           <p className="text-sm">
-            Eingangsnummer: <strong className="tabular-nums">{done.number}</strong>
+            {trK("Eingangsnummer:")} <strong className="tabular-nums">{done.number}</strong>
           </p>
           <WaitlistPlace place={done.waitlist} />
           {done.expectation && <p className="text-sm">{done.expectation}</p>}
           <div className="flex flex-wrap gap-2">
             {done.canOpenCard && done.cardId && (
               <Button variant="primary" onClick={() => navigate(`/b/${done.boardId}?card=${done.cardId}`)}>
-                Karte öffnen
+                {trK("Karte öffnen")}
               </Button>
             )}
-            <Button onClick={() => navigate('/')}>Zur Übersicht</Button>
+            <Button onClick={() => navigate('/')}>{trK("Zur Übersicht")}</Button>
             <Button
               onClick={() => {
                 setDone(null);
@@ -216,7 +217,7 @@ export function FormFillPage({ formId }: { formId: string }) {
                 void load();
               }}
             >
-              Weitere Einsendung
+              {trK("Weitere Einsendung")}
             </Button>
           </div>
         </div>
@@ -225,21 +226,21 @@ export function FormFillPage({ formId }: { formId: string }) {
   if (state.closed || !state.definition || !state.session)
     return (
       <Shell title={state.form.title} brand={state.brand}>
-        <p className="rounded-xl bg-[var(--column)] p-4 text-sm">{state.closed ?? 'Dieses Formular ist gerade nicht verfügbar.'}</p>
+        <p className="rounded-xl bg-[var(--column)] p-4 text-sm">{state.closed ?? trK("Dieses Formular ist gerade nicht verfügbar.")}</p>
       </Shell>
     );
 
   return (
-    <Shell title={state.definition.title} brand={state.brand} sub={`Eingang für das Board „${state.form.boardTitle}“`}>
+    <Shell title={state.definition.title} brand={state.brand} sub={trK("Eingang für das Board „{0}“", state.form.boardTitle)}>
       {state.definition.intro && <p className="text-sm whitespace-pre-line">{state.definition.intro}</p>}
       {state.withdrawn && (
         <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          Das Formular wurde geändert. Passende Antworten haben wir übernommen – bitte prüfe sie vor dem Absenden.
+          {trK("Das Formular wurde geändert. Passende Antworten haben wir übernommen – bitte prüfe sie vor dem Absenden.")}
         </p>
       )}
       {state.newerVersion && (
         <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-100">
-          Es gibt eine neuere Fassung dieses Formulars. Du kannst diese Einsendung trotzdem abschließen.
+          {trK("Es gibt eine neuere Fassung dieses Formulars. Du kannst diese Einsendung trotzdem abschließen.")}
         </p>
       )}
       {state.waitlist && <WaitlistNotice />}
@@ -262,7 +263,7 @@ export function FormFillPage({ formId }: { formId: string }) {
             // Nie eine erfolgreiche Einsendung behaupten (E01); Entwurf bleibt erhalten
             const d = e instanceof ApiError ? (e.data as { details?: { issues?: FormIssue[] } } | undefined) : undefined;
             if (d?.details?.issues?.length) setServerIssues(d.details.issues);
-            setSubmitError(e instanceof ApiError && e.status === 0 ? 'Keine Verbindung. Deine Angaben bleiben erhalten – bitte erneut absenden.' : (e as Error).message);
+            setSubmitError(e instanceof ApiError && e.status === 0 ? trK("Keine Verbindung. Deine Angaben bleiben erhalten – bitte erneut absenden.") : (e as Error).message);
             saver.open();
             void saver.flush();
           } finally {
@@ -282,14 +283,14 @@ export function FormFillPage({ formId }: { formId: string }) {
         <button
           className="min-h-10 underline"
           onClick={async () => {
-            if (!window.confirm('Entwurf verwerfen? Deine Antworten und hochgeladenen Dateien werden gelöscht.')) return;
+            if (!window.confirm(trK("Entwurf verwerfen? Deine Antworten und hochgeladenen Dateien werden gelöscht."))) return;
             saver.close();
             await api.del(`/api/form-sessions/${state.session!.id}`);
             prefill.current = true;
             void load();
           }}
         >
-          Entwurf verwerfen
+          {trK("Entwurf verwerfen")}
         </button>
       </div>
     </Shell>
@@ -320,7 +321,7 @@ export function Shell({ title, sub, brand, children }: { title: string; sub?: st
     <div className="min-h-full bg-[var(--surface)]">
       <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6 sm:py-10">
         <header className="flex flex-col gap-1">
-          {brand?.logo && <BrandLogo logo={brand.logo} name="Logo des Boards" size="preview-desktop" className="mb-2 self-start" />}
+          {brand?.logo && <BrandLogo logo={brand.logo} name={trK("Logo des Boards")} size="preview-desktop" className="mb-2 self-start" />}
           <h1 className="text-2xl font-semibold">{title}</h1>
           {sub && <p className="text-sm text-[var(--ink-soft)]">{sub}</p>}
         </header>

@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /**
  * 0.80: Feldtyp „Freigabe“ (Vier-Augen-Prinzip, Paket B). Der Wert entsteht nur über „Freigeben“,
  * „Ablehnen“, „Zurückziehen“ und „Zurücksetzen“ (Server: `POST /cards/:id/approval`) – nie durch
@@ -79,18 +80,18 @@ export interface ApprovalCard {
 /** Warum diese Person (gerade) nicht entscheiden darf – null = darf */
 export function approvalProblem(cfg: ApprovalConfig, value: unknown, decision: ApprovalDecision, a: ApprovalActor, card: ApprovalCard): string | null {
   const v = approvalOf(value);
-  if (decision === 'reset') return a.isBoardOwner ? (v ? null : 'Es gibt noch keine Entscheidung.') : 'Zurücksetzen dürfen nur Besitzer*innen des Boards.';
+  if (decision === 'reset') return a.isBoardOwner ? (v ? null : trK("Es gibt noch keine Entscheidung.")) : trK("Zurücksetzen dürfen nur Besitzer*innen des Boards.");
   if (decision === 'withdraw') {
     const mine = !!v && (v.by.some((b) => b.userId === a.userId) || v.rejected?.userId === a.userId);
-    return mine ? null : 'Du hast hier nichts entschieden, das du zurückziehen könntest.';
+    return mine ? null : trK("Du hast hier nichts entschieden, das du zurückziehen könntest.");
   }
-  if (!a.canEdit) return 'Dafür brauchst du Bearbeitungsrecht am Board.';
+  if (!a.canEdit) return trK("Dafür brauchst du Bearbeitungsrecht am Board.");
   const { users, groups } = cfg.approvers;
-  if ((users.length || groups.length) && !users.includes(a.userId) && !groups.some((g) => a.groups.includes(g))) return 'Du gehörst nicht zu den Personen, die hier freigeben dürfen.';
-  if (cfg.notCreator && card.createdBy === a.userId) return 'Du hast die Karte angelegt – eine andere Person muss entscheiden.';
-  if (cfg.notAssignee && card.assigneeIds.includes(a.userId)) return 'Du bist zuständig – eine andere Person muss entscheiden.';
-  if (decision === 'approve' && v?.status !== 'rejected' && v?.by.some((b) => b.userId === a.userId)) return 'Du hast schon freigegeben – die zweite Freigabe muss eine andere Person geben.';
-  if (decision === 'approve' && v?.status === 'approved') return 'Schon freigegeben.';
+  if ((users.length || groups.length) && !users.includes(a.userId) && !groups.some((g) => a.groups.includes(g))) return trK("Du gehörst nicht zu den Personen, die hier freigeben dürfen.");
+  if (cfg.notCreator && card.createdBy === a.userId) return trK("Du hast die Karte angelegt – eine andere Person muss entscheiden.");
+  if (cfg.notAssignee && card.assigneeIds.includes(a.userId)) return trK("Du bist zuständig – eine andere Person muss entscheiden.");
+  if (decision === 'approve' && v?.status !== 'rejected' && v?.by.some((b) => b.userId === a.userId)) return trK("Du hast schon freigegeben – die zweite Freigabe muss eine andere Person geben.");
+  if (decision === 'approve' && v?.status === 'approved') return trK("Schon freigegeben.");
   return null;
 }
 
@@ -118,14 +119,14 @@ export function approvalText(value: unknown, people?: Map<string, { name: string
   const v = approvalOf(value);
   if (!v) return null;
   const who = (u: string) => people?.get(u)?.name ?? 'jemand';
-  if (v.status === 'rejected') return opts.long && v.rejected ? `Abgelehnt von ${who(v.rejected.userId)} am ${day(v.rejected.at)}${v.rejected.reason ? `: ${v.rejected.reason}` : ''}` : 'Abgelehnt';
-  if (v.status === 'partial') return opts.long ? `${v.by.length} von ${v.need} Freigaben (${v.by.map((b) => who(b.userId)).join(', ')})` : `${v.by.length}/${v.need} freigegeben`;
-  return opts.long ? `Freigegeben von ${v.by.map((b) => `${who(b.userId)} am ${day(b.at)}`).join(' und ')}` : 'Freigegeben';
+  if (v.status === 'rejected') return opts.long && v.rejected ? trK("Abgelehnt von {0} am {1}{2}", who(v.rejected.userId), day(v.rejected.at), v.rejected.reason ? `: ${v.rejected.reason}` : '') : trK("Abgelehnt");
+  if (v.status === 'partial') return opts.long ? trK("{0} von {1} Freigaben ({2})", v.by.length, v.need, v.by.map((b) => who(b.userId)).join(', ')) : `${v.by.length}/${v.need} freigegeben`;
+  return opts.long ? trK("Freigegeben von {0}", v.by.map((b) => trK("{0} am {1}", who(b.userId), day(b.at))).join(trK(" und "))) : trK("Freigegeben");
 }
 
 export const APPROVAL_DECISION_TEXT: Record<ApprovalDecision, string> = {
   approve: 'freigegeben',
-  reject: 'abgelehnt',
-  withdraw: 'die eigene Entscheidung zurückgezogen',
-  reset: 'zurückgesetzt',
+  reject: trK("abgelehnt"),
+  withdraw: trK("die eigene Entscheidung zurückgezogen"),
+  reset: trK("zurückgesetzt"),
 };

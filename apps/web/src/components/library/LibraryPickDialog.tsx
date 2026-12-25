@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useState } from "react";
 import type { BoardSnapshot } from "@kaba/shared";
 import { api } from "../../lib/api";
@@ -40,14 +41,14 @@ export function LibraryPickDialog({
     <Sheet
       open={open}
       onOpenChange={(o) => !o && onClose()}
-      title={cover ? "Titelbild aus Bibliothek" : onPickFile ? "Datei aus der Bibliothek wählen" : "Aus Bibliothek hinzufügen"}
+      title={cover ? trK("Titelbild aus Bibliothek") : onPickFile ? trK("Datei aus der Bibliothek wählen") : trK("Aus Bibliothek hinzufügen")}
       side="wide"
     >
       <div className="flex flex-col gap-3 p-4">
         {teamId && (
           <div
             role="group"
-            aria-label="Bibliothek"
+            aria-label={trK("Bibliothek")}
             className="flex gap-1 self-start rounded-lg bg-black/5 p-0.5 dark:bg-white/10"
           >
             {(
@@ -81,7 +82,7 @@ export function LibraryPickDialog({
             canEdit
             mode="pick"
             pickCover={cover}
-            pickLabel={onPickFile ? "Auswählen" : undefined}
+            pickLabel={onPickFile ? trK("Auswählen") : undefined}
             onPick={async ({ file, asCover }) => {
               if (onPickFile || !cardId) {
                 onPickFile?.(file);
@@ -99,8 +100,8 @@ export function LibraryPickDialog({
                 ]);
                 toast.info(
                   cover
-                    ? `„${file.name}“ ist jetzt das Titelbild.`
-                    : `„${file.name}“ hinzugefügt${asCover ? " – als Titelbild" : ""}.`,
+                    ? trK("„{0}“ ist jetzt das Titelbild.", file.name)
+                    : trK("„{0}“ hinzugefügt{1}.", file.name, asCover ? (" " + trK("– als Titelbild")) : ""),
                 );
                 onClose();
               } catch (err) {

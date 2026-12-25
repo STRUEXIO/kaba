@@ -46,3 +46,5 @@ export * from './navigationPrefsSchema.js';
 export * from './naturalDate.js';
 export { SYMBOL_IDS, type SymbolId } from './symbols.js';
 export * from './cardSearch.js';
+
+export { parseLanguage, currentLanguage, useLanguageProvider, uiRegion, translateMessage, builtinInLanguage, type KabaLanguage } from './locale.js';

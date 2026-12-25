@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { api, newOpId, ApiError } from '../../lib/api';
 import { useMe } from '../../lib/auth';
 import { newUuid, queryClient } from '../../lib/board';
@@ -48,7 +49,7 @@ export const plannerWrite = async (
       kind: 'planning',
       boardId: '',
       cardId: 'planning:' + target,
-      label: 'Persönliche Tagesplanung',
+      label: trK("Persönliche Tagesplanung"),
       method,
       url,
       body,

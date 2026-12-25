@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, CloudOff, Loader2, Mail, Smartphone } from 'lucide-react';
 import type { EntryBrand, FormAnswers, FormIssue, FormPublicFillState, FormSubmitResult, FormUploadInfo } from '@kaba/shared';
@@ -77,7 +78,7 @@ export function PublicFormPage({ token }: { token: string }) {
         if (Object.keys(pre).length) saver.change(start);
       }
     } catch (e) {
-      setError(e instanceof ApiError && e.status === 404 ? 'Dieses Formular gibt es nicht (mehr). Vielleicht wurde der Link ersetzt – frag bei der Stelle nach, von der du ihn hast.' : (e as Error).message);
+      setError(e instanceof ApiError && e.status === 404 ? trK("Dieses Formular gibt es nicht (mehr). Vielleicht wurde der Link ersetzt – frag bei der Stelle nach, von der du ihn hast.") : (e as Error).message);
     }
   }, [api, base, token, saver, setSave]);
   useEffect(() => {
@@ -93,7 +94,7 @@ export function PublicFormPage({ token }: { token: string }) {
   const flush = () => saver.flush();
   const loadOther = () => {
     // Eingebettet ist `confirm` gesperrt
-    if (EMBEDDED || window.confirm('Den anderen gespeicherten Stand laden? Deine Eingaben hier seit dem letzten Speichern gehen dabei verloren.')) void load();
+    if (EMBEDDED || window.confirm(trK("Den anderen gespeicherten Stand laden? Deine Eingaben hier seit dem letzten Speichern gehen dabei verloren."))) void load();
   };
 
   const uploadApi: UploadApi = {
@@ -135,16 +136,16 @@ export function PublicFormPage({ token }: { token: string }) {
       if (e instanceof ApiError && e.status === 428 && d?.challenge) {
         setChallenge(d.challenge);
         setChallengeAnswer('');
-        if (withChallenge) setSubmitError('Die Antwort stimmt nicht. Hier ist eine neue Frage.');
+        if (withChallenge) setSubmitError(trK("Die Antwort stimmt nicht. Hier ist eine neue Frage."));
         requestAnimationFrame(() => challengeRef.current?.focus());
         return;
       }
       if (d?.details?.issues?.length) setServerIssues(d.details.issues);
       setSubmitError(
         e instanceof ApiError && e.status === 0
-          ? 'Keine Verbindung. Deine Angaben bleiben erhalten – bitte erneut absenden.'
+          ? trK("Keine Verbindung. Deine Angaben bleiben erhalten – bitte erneut absenden.")
           : e instanceof ApiError && e.status === 410
-            ? 'Deine Sitzung ist abgelaufen oder der Link wurde ersetzt. Bitte lade das Formular neu.'
+            ? trK("Deine Sitzung ist abgelaufen oder der Link wurde ersetzt. Bitte lade das Formular neu.")
             : (e as Error).message,
       );
     } finally {
@@ -158,7 +159,7 @@ export function PublicFormPage({ token }: { token: string }) {
 
   if (error)
     return (
-      <Shell title="Formular">
+      <Shell title={trK("Formular")}>
         <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800 dark:bg-rose-950 dark:text-rose-100">
           {error}
         </p>
@@ -166,15 +167,15 @@ export function PublicFormPage({ token }: { token: string }) {
     );
   if (!state)
     return (
-      <Shell title="Formular">
-        <p className="text-sm text-[var(--ink-soft)]">Lade …</p>
+      <Shell title={trK("Formular")}>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>
       </Shell>
     );
   if (done) return <PublicDone api={api} base={base} title={state.title} done={done} mailEnabled={state.mailEnabled} brand={state.brand} />;
   if (state.closed || !state.definition || !state.session)
     return (
       <Shell title={state.title} brand={state.brand}>
-        <p className="rounded-xl bg-[var(--column)] p-4 text-sm">{state.closed ?? 'Dieses Formular ist gerade nicht verfügbar.'}</p>
+        <p className="rounded-xl bg-[var(--column)] p-4 text-sm">{state.closed ?? trK("Dieses Formular ist gerade nicht verfügbar.")}</p>
       </Shell>
     );
 
@@ -183,13 +184,13 @@ export function PublicFormPage({ token }: { token: string }) {
       {state.definition.intro && <p className="text-sm whitespace-pre-line">{state.definition.intro}</p>}
       {state.resumed && (
         <p role="status" className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-100">
-          Dein Entwurf ist da. Du kannst hier weitermachen.
+          {trK("Dein Entwurf ist da. Du kannst hier weitermachen.")}
         </p>
       )}
       {/* Fangfeld: für Menschen unsichtbar und nicht erreichbar */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label>
-          Webseite
+          {trK("Webseite")}
           <input tabIndex={-1} autoComplete="off" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
         </label>
       </div>
@@ -204,7 +205,7 @@ export function PublicFormPage({ token }: { token: string }) {
           }}
         >
           <label htmlFor="kaba-challenge" className="text-sm font-medium">
-            Zur Sicherheit noch eine kurze Frage: {challenge}
+            {trK("Zur Sicherheit noch eine kurze Frage:")} {challenge}
           </label>
           <div className="flex gap-2">
             <input
@@ -217,7 +218,7 @@ export function PublicFormPage({ token }: { token: string }) {
               onChange={(e) => setChallengeAnswer(e.target.value)}
             />
             <Button variant="primary" type="submit" disabled={submitting || !challengeAnswer.trim()}>
-              Absenden
+              {trK("Absenden")}
             </Button>
           </div>
         </form>
@@ -232,8 +233,8 @@ export function PublicFormPage({ token }: { token: string }) {
           <DraftSaveStatus state={save} until={until} deviceNote onKeepMine={() => void saver.overwrite(conflictRev.current ?? saver.revision)} onLoadOther={loadOther} onReload={() => void load()} />
         </span>
         {askDiscard ? (
-          <span className="flex flex-wrap items-center gap-x-3" role="group" aria-label="Entwurf verwerfen?">
-            Antworten und Dateien löschen?
+          <span className="flex flex-wrap items-center gap-x-3" role="group" aria-label={trK("Entwurf verwerfen?")}>
+            {trK("Antworten und Dateien löschen?")}
             <button
               className="min-h-10 font-semibold underline"
               onClick={async () => {
@@ -244,15 +245,15 @@ export function PublicFormPage({ token }: { token: string }) {
                 void load();
               }}
             >
-              Verwerfen
+              {trK("Verwerfen")}
             </button>
             <button className="min-h-10 underline" onClick={() => setAskDiscard(false)}>
-              Behalten
+              {trK("Behalten")}
             </button>
           </span>
         ) : (
           <button className="min-h-10 underline" onClick={() => setAskDiscard(true)}>
-            Entwurf verwerfen
+            {trK("Entwurf verwerfen")}
           </button>
         )}
       </div>
@@ -270,7 +271,7 @@ function ResumeByMail({ api, base, beforeSend }: { api: Api; base: string; befor
   if (!open)
     return (
       <button className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm underline" onClick={() => setOpen(true)}>
-        <Smartphone size={14} aria-hidden /> Auf einem anderen Gerät fortsetzen
+        <Smartphone size={14} aria-hidden /> {trK("Auf einem anderen Gerät fortsetzen")}
       </button>
     );
   return (
@@ -283,7 +284,7 @@ function ResumeByMail({ api, base, beforeSend }: { api: Api; base: string; befor
         try {
           await beforeSend();
           await api.post(`${base}/resume`, { email });
-          setMsg({ ok: true, text: 'Wir haben dir einen Link geschickt. Er gilt 24 Stunden und funktioniert einmal.' });
+          setMsg({ ok: true, text: trK("Wir haben dir einen Link geschickt. Er gilt 24 Stunden und funktioniert einmal.") });
         } catch (err) {
           setMsg({ ok: false, text: (err as Error).message });
         } finally {
@@ -292,13 +293,13 @@ function ResumeByMail({ api, base, beforeSend }: { api: Api; base: string; befor
       }}
     >
       <label htmlFor="kaba-resume" className="text-sm font-medium">
-        E-Mail-Adresse für den Fortsetzungslink
+        {trK("E-Mail-Adresse für den Fortsetzungslink")}
       </label>
-      <p className="text-xs text-[var(--ink-soft)]">Deine Antworten stehen nicht in der E-Mail. Wir speichern die Adresse nicht.</p>
+      <p className="text-xs text-[var(--ink-soft)]">{trK("Deine Antworten stehen nicht in der E-Mail. Wir speichern die Adresse nicht.")}</p>
       <div className="flex flex-wrap gap-2">
         <input id="kaba-resume" type="email" required autoComplete="email" className={`${fieldCls} max-w-72 flex-1`} value={email} onChange={(e) => setEmail(e.target.value)} />
         <Button type="submit" disabled={busy}>
-          Link senden
+          {trK("Link senden")}
         </Button>
       </div>
       {msg && (
@@ -320,11 +321,11 @@ function PublicDone({ api, base, title, done, mailEnabled, brand }: { api: Api; 
         <CheckCircle2 size={32} className="text-emerald-600" aria-hidden />
         <p className="text-lg font-semibold">{done.confirmation}</p>
         <p className="text-sm">
-          Eingangsnummer: <strong className="tabular-nums">{done.number}</strong>
+          {trK("Eingangsnummer:")} <strong className="tabular-nums">{done.number}</strong>
         </p>
         <WaitlistPlace place={done.waitlist} />
         {done.expectation && <p className="text-sm">{done.expectation}</p>}
-        <p className="text-xs text-[var(--ink-soft)]">Notiere dir die Eingangsnummer, wenn du später nachfragen möchtest.</p>
+        <p className="text-xs text-[var(--ink-soft)]">{trK("Notiere dir die Eingangsnummer, wenn du später nachfragen möchtest.")}</p>
       </div>
       {mailEnabled && (
         <form
@@ -335,7 +336,7 @@ function PublicDone({ api, base, title, done, mailEnabled, brand }: { api: Api; 
             setMsg(null);
             try {
               await api.post(`${base}/confirmation`, { email });
-              setMsg({ ok: true, text: 'Bitte bestätige deine Adresse über den Link in der E-Mail. Danach schicken wir die Eingangsbestätigung.' });
+              setMsg({ ok: true, text: trK("Bitte bestätige deine Adresse über den Link in der E-Mail. Danach schicken wir die Eingangsbestätigung.") });
             } catch (err) {
               setMsg({ ok: false, text: (err as Error).message });
             } finally {
@@ -344,13 +345,13 @@ function PublicDone({ api, base, title, done, mailEnabled, brand }: { api: Api; 
           }}
         >
           <label htmlFor="kaba-confirm" className="inline-flex items-center gap-1.5 text-sm font-medium">
-            <Mail size={14} aria-hidden /> Bestätigung per E-Mail (optional)
+            <Mail size={14} aria-hidden /> {trK("Bestätigung per E-Mail (optional)")}
           </label>
-          <p className="text-xs text-[var(--ink-soft)]">Die Bestätigung enthält nur Eingangsnummer und Formularname, keine Inhalte.</p>
+          <p className="text-xs text-[var(--ink-soft)]">{trK("Die Bestätigung enthält nur Eingangsnummer und Formularname, keine Inhalte.")}</p>
           <div className="flex flex-wrap gap-2">
             <input id="kaba-confirm" type="email" required autoComplete="email" className={`${fieldCls} max-w-72 flex-1`} value={email} onChange={(e) => setEmail(e.target.value)} />
             <Button type="submit" disabled={busy}>
-              Senden
+              {trK("Senden")}
             </Button>
           </div>
           {msg && (
@@ -368,9 +369,9 @@ function PublicDone({ api, base, title, done, mailEnabled, brand }: { api: Api; 
 export function FormConfirmedPage() {
   const ok = new URLSearchParams(window.location.search).get('ok') === '1';
   return (
-    <Shell title={ok ? 'Adresse bestätigt' : 'Link ungültig'}>
+    <Shell title={ok ? trK("Adresse bestätigt") : trK("Link ungültig")}>
       <p className="text-sm" role="status">
-        {ok ? 'Danke! Die Eingangsbestätigung ist unterwegs.' : 'Dieser Bestätigungslink ist ungültig oder abgelaufen.'}
+        {ok ? trK("Danke! Die Eingangsbestätigung ist unterwegs.") : trK("Dieser Bestätigungslink ist ungültig oder abgelaufen.")}
       </p>
     </Shell>
   );

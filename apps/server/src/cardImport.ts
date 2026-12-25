@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * 0.88: Karten in ein bestehendes Board importieren. Anders als der Board-Import (import.ts)
  * läuft jede Karte wie von Hand angelegt: Verlauf, Beobachtende, Zuweisungs-Meldungen,
@@ -16,11 +17,11 @@ import { assertGates, GateError } from './gates.js';
 import { cardDescription, dependencyRows, withUnmapped } from './import.js';
 
 export const CARD_IMPORT_SOURCE = {
-  paste: 'eingefügtem Text',
-  text: 'einer Textliste',
-  csv: 'einer CSV-Datei',
-  xlsx: 'einer Excel-Datei',
-  planner: 'Microsoft Planner',
+  paste: trK("eingefügtem Text"),
+  text: trK("einer Textliste"),
+  csv: trK("einer CSV-Datei"),
+  xlsx: trK("einer Excel-Datei"),
+  planner: trK("Microsoft Planner"),
   asana: 'Asana',
   jira: 'Jira',
   todoist: 'Todoist',
@@ -59,7 +60,7 @@ export async function importIntoBoard(
   const { boardId, userId } = opts;
   return db.transaction(async (tx: Tx) => {
     const columns = await tx.select().from(schema.column).where(eq(schema.column.boardId, boardId)).orderBy(schema.column.position);
-    if (!columns.some((c) => c.id === opts.columnId)) throw new HTTPException(400, { message: 'Spalte gehört nicht zu diesem Board' });
+    if (!columns.some((c) => c.id === opts.columnId)) throw new HTTPException(400, { message: trK("Spalte gehört nicht zu diesem Board") });
     const labels = await tx.select().from(schema.label).where(eq(schema.label.boardId, boardId));
     const targets = matchImportTargets(plan, { columns, labels }, { columnId: opts.columnId, useSourceColumns: opts.useSourceColumns });
 
@@ -193,8 +194,8 @@ export async function importIntoBoard(
       throw new HTTPException(422, {
         message:
           failures.length === 1
-            ? `„${failures[0]!.title}“ erfüllt die Regel der Spalte „${failures[0]!.column}“ nicht. Es wurde nichts importiert.`
-            : `${failures.length} Karten erfüllen die Spaltenregeln nicht. Es wurde nichts importiert.`,
+            ? trK("„{0}“ erfüllt die Regel der Spalte „{1}“ nicht. Es wurde nichts importiert.", failures[0]!.title, failures[0]!.column)
+            : trK("{0} Karten erfüllen die Spaltenregeln nicht. Es wurde nichts importiert.", failures.length),
         cause: { importGates: failures.slice(0, 20), total: failures.length },
       });
     }

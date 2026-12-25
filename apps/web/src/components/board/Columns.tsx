@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { StatusAppearance, StatusBadge, ListStatus } from './StatusBadge';
 import { SymbolPicker } from '../ui/SymbolPicker';
 import { memo, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -42,63 +43,63 @@ function ColumnMenu({ boardId, column, cardCount }: { boardId: string; column: C
     <>
       <DropdownMenu>
         <DropdownTrigger asChild>
-          <IconButton label={`Menü der Spalte ${column.title}`} onPointerDown={(e) => e.stopPropagation()}>
+          <IconButton label={trK("Menü der Spalte {0}", column.title)} onPointerDown={(e) => e.stopPropagation()}>
             <MoreHorizontal size={18} />
           </IconButton>
         </DropdownTrigger>
         <DropdownContent>
           <DropdownItem icon={<Pencil size={16} />} onSelect={() => setDialog('rename')}>
-            Umbenennen
+            {trK("Umbenennen")}
           </DropdownItem>
           <DropdownItem icon={<Gauge size={16} />} onSelect={() => setDialog('wip')}>
-            WIP-Limit {column.wipLimit ? `(${column.wipLimit})` : ''}
+            {trK("WIP-Limit")} {column.wipLimit ? `(${column.wipLimit})` : ''}
           </DropdownItem>
           <DropdownItem icon={<ListChecks size={16} />} onSelect={() => setDialog('rules')}>
-            Spaltenregeln …
+            {trK("Spaltenregeln …")}
           </DropdownItem>
           {(numericFields.length > 0 || column.sumLimit) && (
             <DropdownItem icon={<Sigma size={16} />} onSelect={() => setDialog('sum')}>
-              Summenlimit {column.sumLimit ? '(an)' : '…'}
+              {trK("Summenlimit")} {column.sumLimit ? '(an)' : '…'}
             </DropdownItem>
           )}
           <DropdownItem icon={<Paperclip size={16} />} onSelect={() => pickFiles((files) => addFileCards({ boardId, columnId: column.id, files }))}>
-            Karten aus Dateien …
+            {trK("Karten aus Dateien …")}
           </DropdownItem>
           <DropdownItem icon={<Upload size={16} />} onSelect={() => openCardImport({ boardId, columnId: column.id })}>
-            Karten importieren …
+            {trK("Karten importieren …")}
           </DropdownItem>
-          <DropdownItem icon={<Shapes size={16} aria-hidden />} onSelect={() => setDialog('icon')}>Symbol …</DropdownItem>
+          <DropdownItem icon={<Shapes size={16} aria-hidden />} onSelect={() => setDialog('icon')}>{trK("Symbol …")}</DropdownItem>
           <DropdownItem icon={<Palette size={16} />} onSelect={() => setDialog('color')}>
-            Farbe {column.color ? `(${columnColorName(column.color)})` : '…'}
+            {trK("Farbe")} {column.color ? `(${columnColorName(column.color)})` : '…'}
           </DropdownItem>
           <DropdownItem icon={<ArrowLeft size={16} />} onSelect={() => shift(-1)}>
-            Nach links
+            {trK("Nach links")}
           </DropdownItem>
           <DropdownItem icon={<ArrowRight size={16} />} onSelect={() => shift(1)}>
-            Nach rechts
+            {trK("Nach rechts")}
           </DropdownItem>
           <DropdownItem
             danger
             icon={<Trash2 size={16} />}
             onSelect={() => {
               if (cardCount > 0) {
-                toast.error('Die Spalte enthält noch Karten. Verschiebe oder archiviere sie zuerst.');
+                toast.error(trK("Die Spalte enthält noch Karten. Verschiebe oder archiviere sie zuerst."));
                 return;
               }
               action.mutate(async () => {
                 const res = await withFormConfirm((q) => api.del<{ archivedMoved: number; to: string } | null>(`/api/columns/${column.id}${q}`));
                 if (res?.archivedMoved)
-                  toast.info(`Spalte gelöscht. ${res.archivedMoved} archivierte Karte(n) liegen jetzt (weiter archiviert) in „${res.to}“.`);
+                  toast.info(trK("Spalte gelöscht. {0} archivierte Karte(n) liegen jetzt (weiter archiviert) in „{1}“.", res.archivedMoved, res.to));
               });
             }}
           >
-            Spalte löschen
+            {trK("Spalte löschen")}
           </DropdownItem>
         </DropdownContent>
       </DropdownMenu>
       <PromptDialog
         open={dialog === 'rename'}
-        title="Spalte umbenennen"
+        title={trK("Spalte umbenennen")}
         label="Name"
         initial={column.title}
         onClose={() => setDialog(null)}
@@ -107,7 +108,7 @@ function ColumnMenu({ boardId, column, cardCount }: { boardId: string; column: C
           if (v.trim() && v.trim() !== column.title) action.mutate(() => api.patch(`/api/columns/${column.id}`, { title: v.trim() }));
         }}
       />
-      <Sheet open={dialog === 'icon'} onOpenChange={o => !o && setDialog(null)} title={`Symbol der Spalte „${column.title}“`} side="center"><div className="p-4"><SymbolPicker value={column.icon} onChange={icon => { setDialog(null); action.mutate(() => api.patch(`/api/columns/${column.id}`, {icon})); }} /></div></Sheet>
+      <Sheet open={dialog === 'icon'} onOpenChange={o => !o && setDialog(null)} title={trK("Symbol der Spalte „{0}“", column.title)} side="center"><div className="p-4"><SymbolPicker value={column.icon} onChange={icon => { setDialog(null); action.mutate(() => api.patch(`/api/columns/${column.id}`, {icon})); }} /></div></Sheet>
       <ColorDialog
         open={dialog === 'color'}
         column={column}
@@ -138,11 +139,11 @@ function ColumnMenu({ boardId, column, cardCount }: { boardId: string; column: C
       />
       <PromptDialog
         open={dialog === 'wip'}
-        title="WIP-Limit"
-        label="Maximale Anzahl Karten (leer = kein Limit)"
+        title={trK("WIP-Limit")}
+        label={trK("Maximale Anzahl Karten (leer = kein Limit)")}
         type="number"
         initial={column.wipLimit ? String(column.wipLimit) : ''}
-        hint="Wird das Limit überschritten, färbt sich der Zähler rot. Gezählt werden alle Karten der Spalte, auch ausgefilterte."
+        hint={trK("Wird das Limit überschritten, färbt sich der Zähler rot. Gezählt werden alle Karten der Spalte, auch ausgefilterte.")}
         onClose={() => setDialog(null)}
         onSubmit={(v) => {
           setDialog(null);
@@ -167,18 +168,18 @@ function SumLimitDialog({ open, column, fields, onClose, onSave }: { open: boole
   }, [open, column.sumLimit, fields]);
   const cls = 'min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2.5 text-base sm:text-sm';
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={`Summenlimit: ${column.title}`} side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Summenlimit: {0}", column.title)} side="center">
       <form
         className="flex flex-col gap-3 p-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!fieldId || max === null) return toast.error('Bitte Feld und Höchstwert angeben.');
+          if (!fieldId || max === null) return toast.error(trK("Bitte Feld und Höchstwert angeben."));
           onSave({ fieldId, max });
         }}
       >
-        <p className="text-sm text-[var(--ink-soft)]">Übersteigt die Summe aller Karten dieser Spalte den Höchstwert, färbt sich die Anzeige im Spaltenkopf rot – etwa ein Budget je Spalte. Nichts wird blockiert.</p>
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Übersteigt die Summe aller Karten dieser Spalte den Höchstwert, färbt sich die Anzeige im Spaltenkopf rot – etwa ein Budget je Spalte. Nichts wird blockiert.")}</p>
         <label className="flex flex-col gap-1 text-sm">
-          Feld
+          {trK("Feld")}
           <select className={cls} value={fieldId} onChange={(e) => setFieldId(e.target.value)}>
             {fields.map((f) => (
               <option key={f.id} value={f.id}>
@@ -188,20 +189,20 @@ function SumLimitDialog({ open, column, fields, onClose, onSave }: { open: boole
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          Höchstens
-          <DecimalInput className={cls} value={max} onChange={setMax} min={0} placeholder="z. B. 5.000" aria-label="Höchstens" />
+          {trK("Höchstens")}
+          <DecimalInput className={cls} value={max} onChange={setMax} min={0} placeholder={trK("z. B. 5.000")} aria-label={trK("Höchstens")} />
         </label>
         <div className="flex justify-end gap-2">
           {column.sumLimit && (
             <Button type="button" variant="ghost" onClick={() => onSave(null)}>
-              Entfernen
+              {trK("Entfernen")}
             </Button>
           )}
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary">
-            Speichern
+            {trK("Speichern")}
           </Button>
         </div>
       </form>
@@ -238,16 +239,16 @@ function ColorDialog({ open, column, onClose, onPick }: { open: boolean; column:
     </button>
   );
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={`Farbe der Spalte „${column.title}“`} side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Farbe der Spalte „{0}“", column.title)} side="center">
       <div className="flex flex-col gap-3 p-4">
-        <p className="text-sm text-[var(--ink-soft)]">Die Farbe erscheint als Streifen und zarte Fläche hinter den Karten – alle im Board sehen sie.</p>
-        <div role="radiogroup" aria-label="Farbe" className="grid grid-cols-2 gap-2">
-          {swatch(null, 'Keine Farbe', <span className="size-5 shrink-0 rounded-md border border-dashed border-[var(--ink-soft)]" aria-hidden />)}
-          {swatch('brand', 'Markenfarbe', <span className="size-5 shrink-0 rounded-md bg-accent" aria-hidden />)}
+        <p className="text-sm text-[var(--ink-soft)]">{trK("Die Farbe erscheint als Streifen und zarte Fläche hinter den Karten – alle im Board sehen sie.")}</p>
+        <div role="radiogroup" aria-label={trK("Farbe")} className="grid grid-cols-2 gap-2">
+          {swatch(null, trK("Keine Farbe"), <span className="size-5 shrink-0 rounded-md border border-dashed border-[var(--ink-soft)]" aria-hidden />)}
+          {swatch('brand', trK("Markenfarbe"), <span className="size-5 shrink-0 rounded-md bg-accent" aria-hidden />)}
           {LABEL_COLORS.map((c) => swatch(c, LABEL_NAMES[c], <span className={cx('size-5 shrink-0 rounded-md', LABEL_BG[c])} aria-hidden />))}
-          {isCustom && swatch(current, 'Eigene Farbe', <span className="size-5 shrink-0 rounded-md" style={{ background: current! }} aria-hidden />)}
+          {isCustom && swatch(current, trK("Eigene Farbe"), <span className="size-5 shrink-0 rounded-md" style={{ background: current! }} aria-hidden />)}
         </div>
-        <p className="text-xs text-[var(--ink-soft)]">Die Markenfarbe folgt dem Erscheinungsbild des Boards – ändert es sich, ändert sich die Spalte mit.</p>
+        <p className="text-xs text-[var(--ink-soft)]">{trK("Die Markenfarbe folgt dem Erscheinungsbild des Boards – ändert es sich, ändert sich die Spalte mit.")}</p>
         <form
           className="flex flex-col gap-2 rounded-lg border border-[var(--line)] p-3"
           onSubmit={(e) => {
@@ -255,17 +256,17 @@ function ColorDialog({ open, column, onClose, onPick }: { open: boolean; column:
             if (valid) onPick(hex.toLowerCase() as ColumnColor);
           }}
         >
-          <span className="text-sm font-semibold">Eigene Farbe</span>
+          <span className="text-sm font-semibold">{trK("Eigene Farbe")}</span>
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="color"
-              aria-label="Farbe auswählen"
+              aria-label={trK("Farbe auswählen")}
               value={valid ? hex.toLowerCase() : '#3b5bdb'}
               onChange={(e) => setHex(e.target.value)}
               className="h-11 w-14 cursor-pointer rounded-lg border border-[var(--line)] bg-[var(--panel)] p-1 sm:h-9"
             />
             <input
-              aria-label="HEX-Wert"
+              aria-label={trK("HEX-Wert")}
               value={hex}
               onChange={(e) => setHex(e.target.value.trim())}
               maxLength={7}
@@ -274,10 +275,10 @@ function ColorDialog({ open, column, onClose, onPick }: { open: boolean; column:
               aria-invalid={!valid}
             />
             <Button type="submit" disabled={!valid}>
-              Übernehmen
+              {trK("Übernehmen")}
             </Button>
           </div>
-          {!valid && <p className="text-xs text-rose-700 dark:text-rose-300">Bitte als HEX-Wert angeben, z. B. #3b5bdb.</p>}
+          {!valid && <p className="text-xs text-rose-700 dark:text-rose-300">{trK("Bitte als HEX-Wert angeben, z. B. #3b5bdb.")}</p>}
         </form>
       </div>
     </Sheet>
@@ -308,15 +309,15 @@ function GateSide({
   const problems = gate && refs ? gateProblems(gate, refs) : [];
   return (
     <fieldset className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--line)] p-3">
-      <legend className="px-1 text-sm font-semibold">{side === 'entry' ? 'Hineinnehmen' : 'Weitergeben'}</legend>
+      <legend className="px-1 text-sm font-semibold">{side === 'entry' ? trK("Hineinnehmen") : trK("Weitergeben")}</legend>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
-        {side === 'entry' ? 'Bereit für diese Spalte, wenn …' : 'Fertig für die nächste Spalte, wenn …'}
+        {side === 'entry' ? trK("Bereit für diese Spalte, wenn …") : trK("Fertig für die nächste Spalte, wenn …")}
         <textarea
           className={area}
           maxLength={300}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={side === 'entry' ? 'z. B. Ansprechperson und Frist stehen fest' : 'z. B. Vier-Augen-Prüfung erledigt, Checkliste abgehakt'}
+          placeholder={side === 'entry' ? trK("z. B. Ansprechperson und Frist stehen fest") : trK("z. B. Vier-Augen-Prüfung erledigt, Checkliste abgehakt")}
         />
       </label>
       <label className={cx('flex min-h-11 items-center gap-2 text-sm sm:min-h-9', !canGate && 'opacity-60')}>
@@ -327,35 +328,35 @@ function GateSide({
           checked={!!gate}
           onChange={(e) => setGate(e.target.checked ? { when: { op: 'all', items: [] }, ownerOverride: true, message: null } : null)}
         />
-        <Lock size={15} aria-hidden /> Verbindlich: {side === 'entry' ? 'nur hineinlassen' : 'nur weitergeben'}, wenn die Bedingungen erfüllt sind
+        <Lock size={15} aria-hidden /> {trK("Verbindlich:")} {side === 'entry' ? trK("nur hineinlassen") : trK("nur weitergeben")}{trK(", wenn die Bedingungen erfüllt sind")}
       </label>
-      {!canGate && <p className="text-xs text-[var(--ink-soft)]">Verbindliche Regeln ändern nur Besitzer*innen des Boards.</p>}
-      {gate && !canGate && <p className="text-sm">Gilt: {gate.message || `nur wenn ${describeGroup(gate.when, ctx)}`}</p>}
+      {!canGate && <p className="text-xs text-[var(--ink-soft)]">{trK("Verbindliche Regeln ändern nur Besitzer*innen des Boards.")}</p>}
+      {gate && !canGate && <p className="text-sm">{trK("Gilt:")} {gate.message || trK("nur wenn {0}", describeGroup(gate.when, ctx))}</p>}
       {gate && canGate && snapshot && (
         <div className="flex flex-col gap-2 border-l-4 border-amber-300 pl-3 dark:border-amber-700">
           <GroupEditor g={gate.when} s={snapshot} total={countItems(gate.when)} onChange={(when) => setGate({ ...gate, when })} />
-          {!gate.when.items.length && <p className="text-xs text-rose-600">Füge mindestens eine Bedingung hinzu.</p>}
+          {!gate.when.items.length && <p className="text-xs text-rose-600">{trK("Füge mindestens eine Bedingung hinzu.")}</p>}
           {problems.map((p) => (
             <p key={p} className="text-xs text-rose-600">
               {p}
             </p>
           ))}
           <label className="flex flex-col gap-1 text-sm">
-            Eigener Hinweis (statt der Bedingungen, optional)
+            {trK("Eigener Hinweis (statt der Bedingungen, optional)")}
             <input
               className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2.5 text-base sm:min-h-9 sm:text-sm"
               maxLength={200}
               value={gate.message ?? ''}
               onChange={(e) => setGate({ ...gate, message: e.target.value || null })}
-              placeholder="z. B. Freigabe durch eine zweite Person nötig"
+              placeholder={trK("z. B. Freigabe durch eine zweite Person nötig")}
             />
           </label>
           <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9">
             <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={gate.ownerOverride} onChange={(e) => setGate({ ...gate, ownerOverride: e.target.checked })} />
-            Besitzer*innen dürfen mit Begründung übergehen (steht im Verlauf der Karte)
+            {trK("Besitzer*innen dürfen mit Begründung übergehen (steht im Verlauf der Karte)")}
           </label>
           <p className="text-xs text-[var(--ink-soft)]">
-            Gilt beim Ziehen, „Verschieben nach …“, Anlegen in der Spalte und für Automationen. „Die auslösende Person“ ist, wer die Karte verschiebt.
+            {trK("Gilt beim Ziehen, „Verschieben nach …“, Anlegen in der Spalte und für Automationen. „Die auslösende Person“ ist, wer die Karte verschiebt.")}
           </p>
         </div>
       )}
@@ -417,7 +418,7 @@ function RulesDialog({
   const refs = snapshot ? snapshotRefs(snapshot) : null;
   const invalid = [entryGate, exitGate].some((g) => !!g && (!g.when.items.length || (refs ? gateProblems(g, refs).length > 0 : false)));
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={`Spaltenregeln: ${column.title}`} side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Spaltenregeln: {0}", column.title)} side="center">
       <form
         className="flex flex-col gap-3 p-4"
         onSubmit={(e) => {
@@ -432,15 +433,14 @@ function RulesDialog({
         }}
       >
         <p className="text-sm text-[var(--ink-soft)]">
-          Der Hinweistext erscheint im Spaltenkopf und beim Verschieben. Verbindlich gemacht, hält KaBa Karten auf, bis die Bedingungen erfüllt sind – etwa für das
-          Vier-Augen-Prinzip.
+          {trK("Der Hinweistext erscheint im Spaltenkopf und beim Verschieben. Verbindlich gemacht, hält KaBa Karten auf, bis die Bedingungen erfüllt sind – etwa für das Vier-Augen-Prinzip.")}
         </p>
         <GateSide side="entry" text={entry} setText={setEntry} gate={entryGate} setGate={setEntryGate} canGate={canGate} snapshot={snapshot} />
         <GateSide side="exit" text={exit} setText={setExit} gate={exitGate} setGate={setExitGate} canGate={canGate} snapshot={snapshot} />
         {askable.length > 0 && (
           <fieldset className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--line)] p-3">
-            <legend className="px-1 text-sm font-semibold">Beim Hineinziehen fragen nach …</legend>
-            <p className="text-xs text-[var(--ink-soft)]">Wer eine Karte hierher zieht, füllt diese Felder gleich im Dialog aus – etwa „Bezahlt am“. Pflichtfelder müssen ausgefüllt sein.</p>
+            <legend className="px-1 text-sm font-semibold">{trK("Beim Hineinziehen fragen nach …")}</legend>
+            <p className="text-xs text-[var(--ink-soft)]">{trK("Wer eine Karte hierher zieht, füllt diese Felder gleich im Dialog aus – etwa „Bezahlt am“. Pflichtfelder müssen ausgefüllt sein.")}</p>
             {askable.map((f) => {
               const on = ask.fieldIds.includes(f.id);
               const req = ask.required.includes(f.id);
@@ -469,7 +469,7 @@ function RulesDialog({
                         checked={req}
                         onChange={(e) => setAsk({ ...ask, required: e.target.checked ? [...ask.required, f.id] : ask.required.filter((x) => x !== f.id) })}
                       />
-                      Pflicht
+                      {trK("Pflicht")}
                     </label>
                   )}
                 </div>
@@ -481,17 +481,17 @@ function RulesDialog({
           <input type="checkbox" className="mt-0.5 size-5 accent-[var(--color-accent)]" disabled={!canGate} checked={locked} onChange={(e) => setLocked(e.target.checked)} />
           <span>
             <span className="flex items-center gap-1 font-semibold">
-              <Lock size={14} aria-hidden /> Schreibschutz
+              <Lock size={14} aria-hidden /> {trK("Schreibschutz")}
             </span>
-            Karten in dieser Spalte lassen sich nur noch lesen und kommentieren; ändern und herausziehen dürfen nur Besitzer*innen. Automationen ändern sie nicht mehr.
+            {trK("Karten in dieser Spalte lassen sich nur noch lesen und kommentieren; ändern und herausziehen dürfen nur Besitzer*innen. Automationen ändern sie nicht mehr.")}
           </span>
         </label>
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={invalid}>
-            Speichern
+            {trK("Speichern")}
           </Button>
         </div>
       </form>
@@ -503,13 +503,13 @@ function RulesDialog({
 function GateLines({ column }: { column: Column }) {
   const { data: snapshot } = useBoard(column.boardId);
   const ctx = useDescribeContext(snapshot ?? EMPTY_SNAPSHOT);
-  const line = (g: ColumnGate) => g.message || `nur wenn ${describeGroup(g.when, ctx)}`;
+  const line = (g: ColumnGate) => g.message || trK("nur wenn {0}", describeGroup(g.when, ctx));
   return (
     <>
       {column.entryGate && (
         <p>
           <span className="flex items-center gap-1 text-xs font-semibold text-amber-700 uppercase dark:text-amber-400">
-            <Lock size={12} aria-hidden /> Verbindlich hinein
+            <Lock size={12} aria-hidden /> {trK("Verbindlich hinein")}
           </span>
           {line(column.entryGate)}
         </p>
@@ -517,7 +517,7 @@ function GateLines({ column }: { column: Column }) {
       {column.exitGate && (
         <p>
           <span className="flex items-center gap-1 text-xs font-semibold text-amber-700 uppercase dark:text-amber-400">
-            <Lock size={12} aria-hidden /> Verbindlich weiter
+            <Lock size={12} aria-hidden /> {trK("Verbindlich weiter")}
           </span>
           {line(column.exitGate)}
         </p>
@@ -533,7 +533,7 @@ export function RulesHint({ column }: { column: Column }) {
   return (
     <DropdownMenu>
       <DropdownTrigger asChild>
-        <IconButton label={`Spaltenregeln von ${column.title}${gated ? ' (verbindlich)' : ''}`} onPointerDown={(e) => e.stopPropagation()}>
+        <IconButton label={trK("Spaltenregeln von {0}{1}", column.title, gated ? ' (verbindlich)' : '')} onPointerDown={(e) => e.stopPropagation()}>
           {gated ? <Lock size={15} className="text-amber-600 dark:text-amber-400" /> : <ListChecks size={16} />}
         </IconButton>
       </DropdownTrigger>
@@ -541,20 +541,20 @@ export function RulesHint({ column }: { column: Column }) {
         <div className="flex max-w-80 flex-col gap-2 p-2.5 text-sm">
           {column.entryRule && (
             <p>
-              <span className="block text-xs font-semibold text-[var(--ink-soft)] uppercase">Bereit, wenn</span>
+              <span className="block text-xs font-semibold text-[var(--ink-soft)] uppercase">{trK("Bereit, wenn")}</span>
               {column.entryRule}
             </p>
           )}
           {column.exitRule && (
             <p>
-              <span className="block text-xs font-semibold text-[var(--ink-soft)] uppercase">Fertig, wenn</span>
+              <span className="block text-xs font-semibold text-[var(--ink-soft)] uppercase">{trK("Fertig, wenn")}</span>
               {column.exitRule}
             </p>
           )}
           {gated && <GateLines column={column} />}
           {column.locked && (
             <p className="flex items-center gap-1 text-xs font-semibold text-amber-700 uppercase dark:text-amber-400">
-              <Lock size={12} aria-hidden /> Schreibgeschützt
+              <Lock size={12} aria-hidden /> {trK("Schreibgeschützt")}
             </p>
           )}
         </div>
@@ -573,8 +573,8 @@ export function CountBadge({ column, total, shown }: { column: Column; total: nu
         over ? 'bg-rose-600 font-semibold text-white' : 'bg-black/5 text-[var(--ink-soft)] dark:bg-white/10',
       )}
       title={
-        (filtered ? `${shown} von ${total} Karten passen zum Filter. ` : '') +
-        (column.wipLimit ? `${total} von maximal ${column.wipLimit} Karten${over ? ' – Limit überschritten' : ''}` : `${total} Karten`)
+        (filtered ? (trK("{0} von {1} Karten passen zum Filter.", shown, total) + " ") : '') +
+        (column.wipLimit ? trK("{0} von maximal {1} Karten{2}", total, column.wipLimit, over ? (" " + trK("– Limit überschritten")) : '') : trK("{0} Karten", total))
       }
     >
       {filtered ? `${shown} · ${total}` : total}
@@ -633,7 +633,7 @@ export function AddCard({ boardId, columnId, compact, onCreated }: { boardId: st
           compact && 'min-h-10',
         )}
       >
-        <Plus size={16} /> Karte hinzufügen
+        <Plus size={16} /> {trK("Karte hinzufügen")}
       </button>
     );
   return (
@@ -648,7 +648,7 @@ export function AddCard({ boardId, columnId, compact, onCreated }: { boardId: st
         autoFocus
         rows={2}
         value={title}
-        placeholder="Titel der Karte …"
+        placeholder={trK("Titel der Karte …")}
         onChange={(e) => setTitle(e.target.value)}
         onPaste={(e) => {
           // Liste aus Word, Mail, Notizen oder Excel: gleich nachfragen (nur in ein leeres Feld)
@@ -675,10 +675,10 @@ export function AddCard({ boardId, columnId, compact, onCreated }: { boardId: st
       <DueInTitle due={due} />
       <div className="flex gap-2">
         <button type="submit" className="min-h-10 rounded-lg bg-accent px-3 text-sm font-medium text-on-accent">
-          Hinzufügen
+          {trK("Hinzufügen")}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-lg px-3 text-sm hover:bg-black/5">
-          Fertig
+          {trK("Fertig")}
         </button>
       </div>
       <div className="flex flex-wrap gap-1">
@@ -686,7 +686,7 @@ export function AddCard({ boardId, columnId, compact, onCreated }: { boardId: st
           <DropdownMenu>
             <DropdownTrigger asChild>
               <button type="button" className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-sm hover:bg-black/5 dark:hover:bg-white/5" onMouseDown={(e) => e.preventDefault()}>
-                <LayoutTemplate size={15} /> Vorlage
+                <LayoutTemplate size={15} /> {trK("Vorlage")}
               </button>
             </DropdownTrigger>
             <DropdownContent align="start">
@@ -707,7 +707,7 @@ export function AddCard({ boardId, columnId, compact, onCreated }: { boardId: st
         )}
         <button
           type="button"
-          title="Mehrere Karten aus einer Liste, Excel oder CSV"
+          title={trK("Mehrere Karten aus einer Liste, Excel oder CSV")}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             openCardImport({ boardId, columnId, text: title.trim() || undefined });
@@ -716,20 +716,20 @@ export function AddCard({ boardId, columnId, compact, onCreated }: { boardId: st
           }}
           className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-sm hover:bg-black/5 dark:hover:bg-white/5"
         >
-          <ListPlus size={15} /> Liste
+          <ListPlus size={15} /> {trK("Liste")}
         </button>
         <button
           type="button"
-          title="Je Datei eine Karte mit Anhang – oder Dateien in die Spalte ziehen"
+          title={trK("Je Datei eine Karte mit Anhang – oder Dateien in die Spalte ziehen")}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => pickFiles((files) => addFileCards({ boardId, columnId, files, onCreated }))}
           className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-sm hover:bg-black/5 dark:hover:bg-white/5"
         >
-          <Paperclip size={15} /> Dateien
+          <Paperclip size={15} /> {trK("Dateien")}
         </button>
       </div>
       <p id={`addcard-hint-${columnId}`} className="sr-only">
-        Enter legt die Karte an. Mehrere Zeilen einfügen legt auf Wunsch mehrere Karten an.
+        {trK("Enter legt die Karte an. Mehrere Zeilen einfügen legt auf Wunsch mehrere Karten an.")}
       </p>
     </form>
   );
@@ -756,15 +756,15 @@ export function ColumnAggregates({ boardId, column, cards, filtered, className }
   }
   if (!lines.length && !limit) return null;
   return (
-    <div className={cx('flex flex-wrap gap-1', className)} aria-label={`Auswertung ${column.title}${filtered ? ' (gefiltert)' : ''}`}>
+    <div className={cx('flex flex-wrap gap-1', className)} aria-label={trK("Auswertung {0}{1}", column.title, filtered ? ' (gefiltert)' : '')}>
       {lines.map(({ f, text }) => (
-        <span key={f.id} title={`${f.name}${filtered ? ' – nur Karten, die zum Filter passen' : ''}`} className="max-w-full truncate rounded-md bg-black/5 px-1.5 py-px text-[11px] tabular-nums text-[var(--ink-soft)] dark:bg-white/10">
+        <span key={f.id} title={`${f.name}${filtered ? (" " + trK("– nur Karten, die zum Filter passen")) : ''}`} className="max-w-full truncate rounded-md bg-black/5 px-1.5 py-px text-[11px] tabular-nums text-[var(--ink-soft)] dark:bg-white/10">
           <span className="opacity-70">{f.name}:</span> {text}
         </span>
       ))}
       {limit && (
         <span
-          title={`Summenlimit „${limitField!.name}“ (alle Karten der Spalte)${limit.over ? ' – überschritten' : ''}`}
+          title={trK("Summenlimit „{0}“ (alle Karten der Spalte){1}", limitField!.name, limit.over ? (" " + trK("– überschritten")) : '')}
           className={cx('rounded-md px-1.5 py-px text-[11px] tabular-nums', limit.over ? 'bg-rose-600 font-semibold text-white' : 'bg-black/5 text-[var(--ink-soft)] dark:bg-white/10')}
         >
           {limitField!.name}: {limit.text}
@@ -786,7 +786,7 @@ export function BoardColumn({ p, boardId, canEdit }: { p: ColumnRenderProps; boa
     <section
       {...drop.props}
       id={`col-${column.id}`}
-      aria-label={`Spalte ${column.title}`}
+      aria-label={trK("Spalte {0}", column.title)}
       className={cx('relative flex max-h-full min-h-0 w-[min(85vw,300px)] flex-col rounded-2xl sm:w-[288px]', look.className, isOver && 'ring-2 ring-accent/40')}
       style={look.style}
     >
@@ -810,7 +810,7 @@ export function BoardColumn({ p, boardId, canEdit }: { p: ColumnRenderProps; boa
         {children}
         {cards.length === 0 && (
           <div className="flex min-h-16 items-center justify-center rounded-xl border-2 border-dashed border-[var(--line)] text-xs text-[var(--ink-soft)]">
-            {totalCount > 0 ? 'Keine passenden Karten' : 'Hierher ziehen'}
+            {totalCount > 0 ? trK("Keine passenden Karten") : trK("Hierher ziehen")}
           </div>
         )}
       </div>
@@ -833,7 +833,7 @@ export function ListGroup({ p, boardId, canEdit }: { p: ColumnRenderProps; board
   return (
     <section
       {...drop.props}
-      aria-label={`Gruppe ${column.title}`}
+      aria-label={trK("Gruppe {0}", column.title)}
       className={cx(
         'relative mb-3 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--panel)]',
         isOver && 'ring-2 ring-accent/40',
@@ -857,7 +857,7 @@ export function ListGroup({ p, boardId, canEdit }: { p: ColumnRenderProps; board
       {!collapsed && (
         <>
           <div className="flex flex-col divide-y divide-[var(--line)]">{children}</div>
-          {cards.length === 0 && <div className="px-3 py-3 text-xs text-[var(--ink-soft)]">{totalCount > 0 ? 'Keine passenden Karten' : 'Keine Karten – hierher ziehen'}</div>}
+          {cards.length === 0 && <div className="px-3 py-3 text-xs text-[var(--ink-soft)]">{totalCount > 0 ? trK("Keine passenden Karten") : trK("Keine Karten – hierher ziehen")}</div>}
           {canEdit && (
             <div className="border-t border-[var(--line)] px-1.5 py-1">
               <AddCard boardId={boardId} columnId={column.id} compact />
@@ -889,7 +889,7 @@ export function CardMenu({
       <DropdownTrigger asChild>
         <button
           type="button"
-          aria-label={`Aktionen für „${card.title}“`}
+          data-card-actions="" aria-label={trK("Aktionen für „{0}“", card.title)}
           className={menuButtonClass(onImage)}
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
@@ -902,28 +902,28 @@ export function CardMenu({
       </DropdownTrigger>
       <DropdownContent>
         <DropdownItem icon={<Maximize2 size={16} />} onSelect={onOpen}>
-          Öffnen
+          {trK("Öffnen")}
         </DropdownItem>
         <DropdownItem icon={<ArrowRightLeft size={16} />} onSelect={onMove}>
-          Verschieben nach …
+          {trK("Verschieben nach …")}
         </DropdownItem>
         <DropdownItem
           icon={<LayoutTemplate size={16} />}
           onSelect={async () => {
-            const name = window.prompt('Name der Kartenvorlage', card.title);
+            const name = window.prompt(trK("Name der Kartenvorlage"), card.title);
             if (!name?.trim()) return;
             try {
               await api.post(`/api/cards/${card.id}/save-as-template`, { name: name.trim() });
-              toast.info(`Vorlage „${name.trim()}“ gespeichert.`);
+              toast.info(trK("Vorlage „{0}“ gespeichert.", name.trim()));
             } catch (err) {
               toast.error((err as Error).message);
             }
           }}
         >
-          Als Vorlage speichern
+          {trK("Als Vorlage speichern")}
         </DropdownItem>
         <DropdownItem icon={<Archive size={16} />} onSelect={onArchive}>
-          Archivieren
+          {trK("Archivieren")}
         </DropdownItem>
       </DropdownContent>
     </DropdownMenu>
@@ -987,11 +987,11 @@ export const ListRow = memo(function ListRow({
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-soft)]">
           {card.blocked && (
             <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1 text-white">
-              <Ban size={11} /> Blockiert
+              <Ban size={11} /> {trK("Blockiert")}
             </span>
           )}
           {waiting > 0 && (
-            <span className={cx('inline-flex items-center gap-1 rounded px-1', conflict ? 'bg-amber-400 text-amber-950' : 'bg-black/5 dark:bg-white/10')} title="Wartet auf offene Karten">
+            <span className={cx('inline-flex items-center gap-1 rounded px-1', conflict ? 'bg-amber-400 text-amber-950' : 'bg-black/5 dark:bg-white/10')} title={trK("Wartet auf offene Karten")}>
               <Link2 size={11} /> {waiting}
             </span>
           )}

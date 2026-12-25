@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useState, useSyncExternalStore } from 'react';
 import type { BoardSnapshot, CardSummary, CustomField } from '@kaba/shared';
 import { FieldInput } from '../components/card/Fields';
@@ -46,7 +47,7 @@ function EntryAskDialog({ p }: { p: Pending }) {
   const empty = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
   const missing = p.fields.filter((f) => p.required.includes(f.id) && empty(values[f.id]));
   return (
-    <Sheet open onOpenChange={(o) => !o && close()} title={`Nach „${p.column.title}“ verschieben`} side="center">
+    <Sheet open onOpenChange={(o) => !o && close()} title={trK("Nach „{0}“ verschieben", p.column.title)} side="center">
       <form
         className="flex flex-col gap-3 p-4"
         onSubmit={(e) => {
@@ -54,7 +55,7 @@ function EntryAskDialog({ p }: { p: Pending }) {
           // Das zuletzt bearbeitete Feld übernimmt seinen Wert beim Verlassen – darum Fokus erst lösen
           (document.activeElement as HTMLElement | null)?.blur?.();
           setTimeout(() => {
-            if (missing.length) return toast.error(`Bitte noch ausfüllen: ${missing.map((f) => f.name).join(', ')}`);
+            if (missing.length) return toast.error(trK("Bitte noch ausfüllen: {0}", missing.map((f) => f.name).join(', ')));
             setBusy(true);
             void p.done(values).finally(() => {
               setBusy(false);
@@ -75,10 +76,10 @@ function EntryAskDialog({ p }: { p: Pending }) {
         ))}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={close}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={busy}>
-            Verschieben
+            {trK("Verschieben")}
           </Button>
         </div>
       </form>

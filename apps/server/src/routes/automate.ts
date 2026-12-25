@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { Hono } from 'hono';
 import { withPeople } from '../gates.js';
 import { zValidator } from '@hono/zod-validator';
@@ -16,6 +17,7 @@ import {
   ruleWhen,
   type PredicateResult,
   type RuleRefs,
+  builtinInLanguage,
   BUILTIN_TEMPLATES,
   byPosition,
   cardTemplateInputSchema,
@@ -127,12 +129,12 @@ function previewAction(x: AutomationAction, s: AutomationCardState, tz: string):
     case 'clearField':
       return { changes: s.custom[x.fieldId] !== undefined && s.custom[x.fieldId] !== null };
     case 'createCard':
-      return { changes: true, result: `→ „${x.title.replaceAll('{titel}', '…').replaceAll('{Titel}', '…')}“` };
+      return { changes: true, result: `→ „${x.title.replaceAll('{titel}', '…').replaceAll(trK("{Titel}"), '…')}“` };
     case 'calcField': {
       const n = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
       const cur = n(s.custom[x.fieldId]) ?? 0;
       const op = x.fromFieldId ? n(s.custom[x.fromFieldId]) : x.value;
-      if (op === null) return { changes: false, result: 'Feld für den Wert ist leer' };
+      if (op === null) return { changes: false, result: trK("Feld für den Wert ist leer") };
       const next = x.op === 'add' ? cur + op : x.op === 'sub' ? cur - op : x.op === 'mul' ? cur * op : op;
       return { changes: next !== n(s.custom[x.fieldId]), result: `→ ${Math.round(next * 100) / 100}`.replace('.', ',') };
     }
@@ -149,41 +151,41 @@ async function assertFollowTargets(actions: AutomationAction[], boardId: string,
   for (const x of actions) {
     if (x.type !== 'createCard' || !x.boardId || x.boardId === boardId) continue;
     const role = await boardRole(x.boardId, userId);
-    if (role !== 'owner' && role !== 'editor') throw new HTTPException(400, { message: 'Folgekarte: Im Ziel-Board brauchst du Bearbeitungsrecht.' });
+    if (role !== 'owner' && role !== 'editor') throw new HTTPException(400, { message: trK("Folgekarte: Im Ziel-Board brauchst du Bearbeitungsrecht.") });
     const [col] = await db.select({ id: schema.column.id }).from(schema.column).where(and(eq(schema.column.id, x.columnId), eq(schema.column.boardId, x.boardId)));
-    if (!col) throw new HTTPException(400, { message: 'Folgekarte: Die Spalte gehört nicht zum Ziel-Board.' });
+    if (!col) throw new HTTPException(400, { message: trK("Folgekarte: Die Spalte gehört nicht zum Ziel-Board.") });
   }
 }
 
 function predicateNote(p: AutomationPredicate, s: AutomationCardState, tz: string): string | null {
-  if (p.type === 'actor') return 'Geprüft mit dir als auslösender Person';
+  if (p.type === 'actor') return trK("Geprüft mit dir als auslösender Person");
   if (p.type === 'dateWindow') {
     const d = cardDate(s, p.which);
-    if (!d) return p.which === 'start' ? 'Kein Start gesetzt' : 'Keine Frist gesetzt';
-    return `${p.which === 'start' ? 'Start' : 'Frist'} gilt ab ${formatInstantDe(dateBoundary(p.which, d, tz).toISOString(), true, tz)}`;
+    if (!d) return p.which === 'start' ? trK("Kein Start gesetzt") : trK("Keine Frist gesetzt");
+    return trK("{0} gilt ab {1}", p.which === 'start' ? 'Start' : trK("Frist"), formatInstantDe(dateBoundary(p.which, d, tz).toISOString(), true, tz));
   }
   if (p.type === 'effort') {
     const spent = Math.floor(spentMinutes(s, s.now ?? Date.now(), p.includeRunning));
     const est = s.estimateMinutes ?? 0;
-    const running = p.includeRunning && (s.running ?? []).length ? ', Timer läuft' : '';
-    if (p.measure === 'percent' && !(est > 0)) return 'Keine Schätzung – Prozentangabe nicht auswertbar';
-    return est > 0 ? `Aktuell ${minutesText(spent)} von ${minutesText(est)} (${Math.round((spent / est) * 100)} %${running})` : `Aktuell ${minutesText(spent)}${running}`;
+    const running = p.includeRunning && (s.running ?? []).length ? trK(", Timer läuft") : '';
+    if (p.measure === 'percent' && !(est > 0)) return trK("Keine Schätzung – Prozentangabe nicht auswertbar");
+    return est > 0 ? trK("Aktuell {0} von {1} ({2} %{3})", minutesText(spent), minutesText(est), Math.round((spent / est) * 100), running) : trK("Aktuell {0}{1}", minutesText(spent), running);
   }
-  if (p.type === 'predecessors') return (s.predecessorsTotal ?? 0) ? `${s.predecessorsDone ?? 0} von ${s.predecessorsTotal} Vorgängern erledigt` : 'Keine Vorgänger';
+  if (p.type === 'predecessors') return (s.predecessorsTotal ?? 0) ? trK("{0} von {1} Vorgängern erledigt", s.predecessorsDone ?? 0, s.predecessorsTotal) : trK("Keine Vorgänger");
   if (p.type === 'ready') {
-    if (s.ready) return 'Startbereit';
+    if (s.ready) return trK("Startbereit");
     const why: string[] = [];
     const total = s.predecessorsTotal ?? 0;
-    if (!total) why.push('keine Vorgänger');
-    else if ((s.predecessorsDone ?? 0) < total) why.push(`${s.predecessorsDone ?? 0} von ${total} Vorgängern erledigt`);
-    if (s.done) why.push('Karte ist erledigt');
+    if (!total) why.push(trK("keine Vorgänger"));
+    else if ((s.predecessorsDone ?? 0) < total) why.push(trK("{0} von {1} Vorgängern erledigt", s.predecessorsDone ?? 0, total));
+    if (s.done) why.push(trK("Karte ist erledigt"));
     if (s.blocked) why.push('blockiert');
-    if (s.startAt && dateBoundary('start', { iso: s.startAt, hasTime: !!s.startHasTime }, tz).getTime() > (s.now ?? Date.now()) && s.startHasTime) why.push('Start noch nicht erreicht');
-    if (s.startAt && !s.startHasTime && s.startAt.slice(0, 10) > new Date(s.now ?? Date.now()).toLocaleDateString('sv-SE', { timeZone: tz })) why.push('Start noch nicht erreicht');
-    return `Nicht startbereit: ${why.join(', ') || 'wird gleich neu geprüft'}`;
+    if (s.startAt && dateBoundary('start', { iso: s.startAt, hasTime: !!s.startHasTime }, tz).getTime() > (s.now ?? Date.now()) && s.startHasTime) why.push(trK("Start noch nicht erreicht"));
+    if (s.startAt && !s.startHasTime && s.startAt.slice(0, 10) > new Date(s.now ?? Date.now()).toLocaleDateString('sv-SE', { timeZone: tz })) why.push(trK("Start noch nicht erreicht"));
+    return trK("Nicht startbereit: {0}", why.join(', ') || trK("wird gleich neu geprüft"));
   }
-  if (p.type === 'dwell' && s.columnEnteredAt) return `In dieser Spalte seit ${formatInstantDe(s.columnEnteredAt, true, tz)}`;
-  if (p.type === 'inactive' && s.lastActivityAt) return `Zuletzt von einer Person bearbeitet: ${formatInstantDe(s.lastActivityAt, true, tz)}`;
+  if (p.type === 'dwell' && s.columnEnteredAt) return trK("In dieser Spalte seit {0}", formatInstantDe(s.columnEnteredAt, true, tz));
+  if (p.type === 'inactive' && s.lastActivityAt) return trK("Zuletzt von einer Person bearbeitet: {0}", formatInstantDe(s.lastActivityAt, true, tz));
   return null;
 }
 
@@ -191,9 +193,9 @@ function timingNote(t: AutomationInput['trigger'], s: AutomationCardState, tz: s
   if (t.type !== 'dateReached') return null;
   const td = triggerCardDate(s, t);
   const at = dateReachedAt(td.which, t.offset, td.date, tz);
-  if (!at) return t.fieldId ? 'Wartet auf Datum: Das Datumsfeld ist leer.' : t.which === 'start' ? 'Wartet auf Datum: Kein Start gesetzt.' : 'Wartet auf Datum: Keine Frist gesetzt.';
+  if (!at) return t.fieldId ? trK("Wartet auf Datum: Das Datumsfeld ist leer.") : t.which === 'start' ? trK("Wartet auf Datum: Kein Start gesetzt.") : trK("Wartet auf Datum: Keine Frist gesetzt.");
   const text = formatInstantDe(at.toISOString(), true, tz);
-  return at.getTime() < Date.now() ? `Zeitpunkt für diese Karte: ${text} – bereits vergangen, wird nicht nachgeholt.` : `Zeitpunkt für diese Karte: ${text}.`;
+  return at.getTime() < Date.now() ? trK("Zeitpunkt für diese Karte: {0} – bereits vergangen, wird nicht nachgeholt.", text) : trK("Zeitpunkt für diese Karte: {0}.", text);
 }
 
 const summary = (t: { id: string; name: string; description: string; data: BoardTemplateData }, extra: Pick<BoardTemplateSummary, 'builtIn' | 'shared' | 'createdBy'>) =>
@@ -233,22 +235,22 @@ function validateAutomation(a: { trigger: AutomationInput['trigger']; when: NonN
   const bad = (msg: string) => {
     throw new HTTPException(400, { message: msg });
   };
-  if ((a.mode === 'state') !== (a.trigger.type === 'stateMet')) bad('„Sobald erfüllt“ und Auslöser passen nicht zusammen.');
+  if ((a.mode === 'state') !== (a.trigger.type === 'stateMet')) bad(trK("„Sobald erfüllt“ und Auslöser passen nicht zusammen."));
   for (const x of a.actions)
     if (x.type === 'notify' && x.recipients && !x.recipients.assignees && !x.recipients.owner && !x.recipients.watchers && !x.recipients.users.length && !x.recipients.groups.length)
-      bad('Wähle mindestens einen Empfänger für die Nachricht.');
+      bad(trK("Wähle mindestens einen Empfänger für die Nachricht."));
   const problems = ruleProblems(a, refs);
   if (problems.length) bad(problems[0]!);
   for (const x of a.actions) {
-    if (x.type === 'labels' && x.add.some((l) => x.remove.includes(l))) bad('Ein Label kann nicht gleichzeitig hinzugefügt und entfernt werden.');
-    if (x.type === 'labels' && !x.add.length && !x.remove.length) bad('Wähle mindestens ein Label.');
-    if (x.type === 'fieldOptions' && !x.add.length && !x.remove.length) bad('Wähle mindestens eine Auswahl.');
+    if (x.type === 'labels' && x.add.some((l) => x.remove.includes(l))) bad(trK("Ein Label kann nicht gleichzeitig hinzugefügt und entfernt werden."));
+    if (x.type === 'labels' && !x.add.length && !x.remove.length) bad(trK("Wähle mindestens ein Label."));
+    if (x.type === 'fieldOptions' && !x.add.length && !x.remove.length) bad(trK("Wähle mindestens eine Auswahl."));
     if (x.type === 'setField') {
       const f = refs.fields.get(x.fieldId)!;
       try {
         const v = normalizeFieldValue(f as CustomField, x.value);
-        if (v === null) bad(`„${f.name}“: Wert fehlt – zum Leeren „Feld leeren“ wählen.`);
-        if (f.type === 'person' && !refs.members.has(String(v))) bad('Die Person ist nicht im Board.');
+        if (v === null) bad(trK("„{0}“: Wert fehlt – zum Leeren „Feld leeren“ wählen.", f.name));
+        if (f.type === 'person' && !refs.members.has(String(v))) bad(trK("Die Person ist nicht im Board."));
       } catch (err) {
         if (err instanceof FieldValueError) bad(`„${f.name}“: ${err.message}`);
         throw err;
@@ -257,7 +259,7 @@ function validateAutomation(a: { trigger: AutomationInput['trigger']; when: NonN
   }
   // Offensichtliche Schleife: „kommt in Spalte X“ → „nach X verschieben“
   if (a.trigger.type === 'moved' && a.actions.some((x) => x.type === 'move' && x.columnId === (a.trigger as { columnId: string }).columnId))
-    bad('Die Regel würde die Karte in dieselbe Spalte verschieben, die sie auslöst.');
+    bad(trK("Die Regel würde die Karte in dieselbe Spalte verschieben, die sie auslöst."));
 }
 
 /** Eingabe → gespeicherte Form: Version 2 mit `when`, Version 1 bleibt `conditions` */
@@ -288,7 +290,7 @@ export const automate = new Hono<AppEnv>()
       .where(or(eq(schema.boardTemplate.shared, true), eq(schema.boardTemplate.createdBy, user.id)))
       .orderBy(desc(schema.boardTemplate.createdAt));
     const list: BoardTemplateSummary[] = [
-      ...BUILTIN_TEMPLATES.map((t) => summary(t, { builtIn: true, shared: true, createdBy: null })),
+      ...builtinInLanguage(BUILTIN_TEMPLATES).map((t) => summary(t, { builtIn: true, shared: true, createdBy: null })),
       ...rows.map((t) => summary(t, { builtIn: false, shared: t.shared, createdBy: t.createdBy })),
     ];
     return c.json(list);
@@ -300,7 +302,7 @@ export const automate = new Hono<AppEnv>()
     await assertBoard(boardId, user.id, 'editor');
     const body = c.req.valid('json');
     const [me] = await db.select({ isAdmin: schema.user.isAdmin }).from(schema.user).where(eq(schema.user.id, user.id));
-    if (body.shared && !me?.isAdmin) throw new HTTPException(403, { message: 'Nur Admins können Vorlagen für alle freigeben.' });
+    if (body.shared && !me?.isAdmin) throw new HTTPException(403, { message: trK("Nur Admins können Vorlagen für alle freigeben.") });
     const data = await boardToTemplate(boardId, body.includeCards);
     const [t] = await db
       .insert(schema.boardTemplate)
@@ -314,7 +316,7 @@ export const automate = new Hono<AppEnv>()
     const id = uuidParam(c.req.param('id'));
     const [t] = await db.select().from(schema.boardTemplate).where(eq(schema.boardTemplate.id, id));
     const [me] = await db.select({ isAdmin: schema.user.isAdmin }).from(schema.user).where(eq(schema.user.id, user.id));
-    if (!t || (t.createdBy !== user.id && !me?.isAdmin)) throw new HTTPException(404, { message: 'Vorlage nicht gefunden' });
+    if (!t || (t.createdBy !== user.id && !me?.isAdmin)) throw new HTTPException(404, { message: trK("Vorlage nicht gefunden") });
     await db.delete(schema.boardTemplate).where(eq(schema.boardTemplate.id, id));
     return c.body(null, 204);
   })
@@ -344,7 +346,7 @@ export const automate = new Hono<AppEnv>()
     const id = uuidParam(c.req.param('id'));
     const card = await assertCard(id, user.id, 'editor');
     const body = (await c.req.json().catch(() => ({}))) as { name?: string };
-    const name = (body.name ?? card.title).trim().slice(0, 60) || 'Vorlage';
+    const name = (body.name ?? card.title).trim().slice(0, 60) || trK("Vorlage");
     const [labels, items] = await Promise.all([
       db.select({ id: schema.cardLabel.labelId }).from(schema.cardLabel).where(eq(schema.cardLabel.cardId, id)),
       db.select().from(schema.checklistItem).where(eq(schema.checklistItem.cardId, id)),
@@ -470,7 +472,7 @@ export const automate = new Hono<AppEnv>()
     const onlyToggle = Object.keys(body).every((k) => k === 'enabled' || k === 'expectedRevision');
     // Ältere Clients kennen Regelversion 2 nicht – sie dürfen deren Teile nicht beim Speichern verlieren
     if (a.schemaVersion >= 2 && !onlyToggle && !body.schemaVersion)
-      throw new HTTPException(409, { message: 'Diese Regel nutzt neuere Funktionen. Bitte lade KaBa neu, um sie zu bearbeiten.' });
+      throw new HTTPException(409, { message: trK("Diese Regel nutzt neuere Funktionen. Bitte lade KaBa neu, um sie zu bearbeiten.") });
     const refs = await boardRefs(db, a.boardId);
     const touchesRule =
       body.trigger !== undefined || body.conditions !== undefined || body.when !== undefined || body.actions !== undefined || body.schemaVersion !== undefined || body.once !== undefined;
@@ -517,7 +519,7 @@ export const automate = new Hono<AppEnv>()
     });
     if (!row) {
       const [cur] = await db.select().from(schema.automation).where(eq(schema.automation.id, id));
-      return c.json({ error: 'Jemand hat die Regel inzwischen geändert. Deine Änderung ist nicht gespeichert – lade die Regel neu.', current: cur ? automationDto(cur, refs) : null }, 409);
+      return c.json({ error: trK("Jemand hat die Regel inzwischen geändert. Deine Änderung ist nicht gespeichert – lade die Regel neu."), current: cur ? automationDto(cur, refs) : null }, 409);
     }
     return c.json(automationDto(row, refs));
   })
@@ -552,13 +554,13 @@ export const automate = new Hono<AppEnv>()
     );
     const all = [...new Set(actionRecipients.flatMap((x) => x ?? []))];
     const warnings: string[] = [];
-    if (rule.actions.some((x) => x.type === 'archive')) warnings.push('Archiviert die Karte – sie verschwindet aus dem Board.');
+    if (rule.actions.some((x) => x.type === 'archive')) warnings.push(trK("Archiviert die Karte – sie verschwindet aus dem Board."));
     for (const x of rule.actions)
       if (x.type === 'setDate' && !x.onlyIfEmpty && x.which !== 'field' && (x.which === 'start' ? state.startAt : state.dueAt))
-        warnings.push(`Überschreibt ${x.which === 'start' ? 'den vorhandenen Start' : 'die vorhandene Frist'} dieser Karte.`);
+        warnings.push(trK("Überschreibt {0} dieser Karte.", x.which === 'start' ? trK("den vorhandenen Start") : trK("die vorhandene Frist")));
     if (rule.trigger.type === 'stateMet') {
       const n = (await boardCardStates(db, boardId)).filter((c) => !c.archived && evaluateGroup(when, { ...c.state, timeZone: tz }, refs.fields)).length;
-      if (n) warnings.push(`Derzeit passen ${n === 1 ? '1 Karte' : `${n} Karten`} – sie bleiben beim Speichern unberührt.`);
+      if (n) warnings.push(trK("Derzeit passen {0} – sie bleiben beim Speichern unberührt.", n === 1 ? trK("1 Karte") : trK("{0} Karten", n)));
     }
     return c.json({
       problems,
@@ -570,7 +572,7 @@ export const automate = new Hono<AppEnv>()
         ...previewAction(x, evalState, tz),
         ...(actionRecipients[i] ? { recipients: actionRecipients[i] } : {}),
         // Zuweisen löst wie von Hand die übliche Zuweisungsmeldung aus – sichtbar, damit keine Doppelmeldung überrascht
-        ...(x.type === 'assign' ? { note: 'Die Person erhält außerdem die übliche Meldung „Dir zugewiesen“.' } : {}),
+        ...(x.type === 'assign' ? { note: trK("Die Person erhält außerdem die übliche Meldung „Dir zugewiesen“.") } : {}),
       })),
       warnings,
       /** 0.61: „Start/Frist erreicht“ – der konkrete Zeitpunkt für diese Karte */
@@ -580,8 +582,8 @@ export const automate = new Hono<AppEnv>()
       stateNote:
         rule.trigger.type === 'stateMet'
           ? ok
-            ? 'Passt aktuell – eine neue Regel läuft hier erst beim nächsten Eintritt in den Zustand (oder über „Auf bestehende Karten anwenden“).'
-            : 'Passt aktuell nicht – sobald alle Bedingungen erfüllt sind, läuft die Regel einmal.'
+            ? trK("Passt aktuell – eine neue Regel läuft hier erst beim nächsten Eintritt in den Zustand (oder über „Auf bestehende Karten anwenden“).")
+            : trK("Passt aktuell nicht – sobald alle Bedingungen erfüllt sind, läuft die Regel einmal.")
           : null,
       timeZone: tz,
     });
@@ -609,12 +611,12 @@ export const automate = new Hono<AppEnv>()
     if (!a) throw new HTTPException(404);
     await assertBoard(a.boardId, user.id, 'editor');
     const { cardIds, expectedRevision } = c.req.valid('json');
-    if (a.mode !== 'state') throw new HTTPException(400, { message: 'Nur „Sobald erfüllt“-Regeln lassen sich auf bestehende Karten anwenden.' });
-    if (!a.enabled) throw new HTTPException(409, { message: 'Die Regel ist pausiert.' });
-    if (a.revision !== expectedRevision) throw new HTTPException(409, { message: 'Die Regel wurde inzwischen geändert. Bitte die Trefferliste neu laden.' });
+    if (a.mode !== 'state') throw new HTTPException(400, { message: trK("Nur „Sobald erfüllt“-Regeln lassen sich auf bestehende Karten anwenden.") });
+    if (!a.enabled) throw new HTTPException(409, { message: trK("Die Regel ist pausiert.") });
+    if (a.revision !== expectedRevision) throw new HTTPException(409, { message: trK("Die Regel wurde inzwischen geändert. Bitte die Trefferliste neu laden.") });
     const refs = await boardRefs(db, a.boardId);
     const problems = ruleProblems({ trigger: a.trigger, when: ruleWhen(a), actions: a.actions }, refs);
-    if (problems.length) throw new HTTPException(409, { message: `Regel muss repariert werden: ${problems[0]}` });
+    if (problems.length) throw new HTTPException(409, { message: trK("Regel muss repariert werden: {0}", problems[0]) });
     const result = { done: 0, skipped: 0, failed: 0 };
     for (const cardId of [...new Set(cardIds)]) {
       const r = await db.transaction(async (tx) => {
@@ -655,13 +657,13 @@ export const automate = new Hono<AppEnv>()
     if (!a || a.trigger.type !== 'manual') throw new HTTPException(404);
     const card = await assertCard(cardId, user.id, 'editor');
     if (card.boardId !== a.boardId) throw new HTTPException(404);
-    if (!a.enabled) throw new HTTPException(409, { message: 'Die Regel ist pausiert.' });
+    if (!a.enabled) throw new HTTPException(409, { message: trK("Die Regel ist pausiert.") });
     const r = await db.transaction((tx) => applyRuleManually(tx, a, cardId, user.id, opId));
-    if (r.status === 'problem') throw new HTTPException(409, { message: r.message ?? 'Regel muss repariert werden.' });
+    if (r.status === 'problem') throw new HTTPException(409, { message: r.message ?? trK("Regel muss repariert werden.") });
     if (r.status === 'notMet') {
       const names = await previewNames(a.boardId, await boardRefs(db, a.boardId));
       const open = (r.open ?? []).map((p) => describeCondition(p, names));
-      return c.json({ error: r.message ?? `Noch nicht möglich: ${open.join('; ')}.`, open }, 409);
+      return c.json({ error: r.message ?? trK("Noch nicht möglich: {0}.", open.join('; ')), open }, 409);
     }
     return c.json({ status: r.status, result: r.result, message: r.message });
   })

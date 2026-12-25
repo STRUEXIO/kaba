@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Ausfüllsitzungen (intern und öffentlich): Entwurf speichern, Dateien annehmen und ausliefern.
  * Öffentliche Uploads: Inhalt prüfen, Bildmetadaten entfernen, Virenprüfung (D01).
@@ -35,7 +36,7 @@ export async function saveSessionAnswers(session: SessionRow, def: FormDefinitio
     .returning();
   if (!r) {
     const [cur] = await db.select().from(schema.formSession).where(eq(schema.formSession.id, session.id));
-    throw new HTTPException(409, { message: 'Der Entwurf wurde in einem anderen Fenster geändert.', cause: { revision: cur?.revision, answers: cur?.answers } });
+    throw new HTTPException(409, { message: trK("Der Entwurf wurde in einem anderen Fenster geändert."), cause: { revision: cur?.revision, answers: cur?.answers } });
   }
   return { revision: r.revision, expiresAt: r.expiresAt.toISOString(), removed: ev.removed };
 }
@@ -64,24 +65,24 @@ export async function sniff(file: File): Promise<string | null> {
 /** Datei einer Frage annehmen: nur diese Sitzung, diese Frage, erlaubter Typ und Größe */
 export async function acceptUpload(c: Context, session: SessionRow, def: FormDefinition, boardId: string, isPublic: boolean): Promise<FormUploadInfo> {
   const len = Number(c.req.header('content-length') ?? 0);
-  if (len > FORM_UPLOAD_LIMITS.perFile + 64 * 1024) throw new HTTPException(413, { message: 'Die Datei ist zu groß (max. 10 MB).' });
+  if (len > FORM_UPLOAD_LIMITS.perFile + 64 * 1024) throw new HTTPException(413, { message: trK("Die Datei ist zu groß (max. 10 MB).") });
   const body = await c.req.parseBody();
   const file = body.file;
   const key = typeof body.key === 'string' ? body.key : '';
-  if (!(file instanceof File)) throw new HTTPException(400, { message: 'Datei fehlt' });
+  if (!(file instanceof File)) throw new HTTPException(400, { message: trK("Datei fehlt") });
   const m = /^(?:([\w-]+)\[([\w-]{1,64})\]\.)?([\w-]+)$/.exec(key);
   const q = m ? flattenQuestions(def).find((f) => f.q.id === m[3] && (m[1] ? f.section?.id === m[1] && !!f.section.repeat : !f.section?.repeat)) : undefined;
-  if (!q || q.q.type !== 'file') throw new HTTPException(400, { message: 'Unbekannte Dateifrage.' });
-  if (isPublic && !scannerConfigured()) throw new HTTPException(503, { message: 'Dateien können hier gerade nicht angenommen werden.' });
+  if (!q || q.q.type !== 'file') throw new HTTPException(400, { message: trK("Unbekannte Dateifrage.") });
+  if (isPublic && !scannerConfigured()) throw new HTTPException(503, { message: trK("Dateien können hier gerade nicht angenommen werden.") });
   const accept = (q.q.accept?.length ? q.q.accept : (['image', 'pdf', 'text'] as const)).flatMap((a) => FORM_ACCEPT_MIME[a]);
   const max = Math.min(q.q.maxSizeMb ?? 10, 10) * MB;
   const existing = (await sessionUploads(db, session.id)).filter((u) => !u.attachmentId);
-  if (existing.length >= FORM_UPLOAD_LIMITS.files) throw new HTTPException(400, { message: `Höchstens ${FORM_UPLOAD_LIMITS.files} Dateien je Einsendung.` });
-  if (existing.filter((u) => u.questionKey === key).length >= (q.q.maxFiles ?? 5)) throw new HTTPException(400, { message: `Höchstens ${q.q.maxFiles ?? 5} Dateien bei dieser Frage.` });
-  if (file.size > max) throw new HTTPException(413, { message: `Die Datei ist zu groß (max. ${Math.round(max / MB)} MB).` });
-  if (existing.reduce((s, u) => s + u.size, 0) + file.size > FORM_UPLOAD_LIMITS.total) throw new HTTPException(413, { message: 'Zusammen höchstens 30 MB je Einsendung.' });
+  if (existing.length >= FORM_UPLOAD_LIMITS.files) throw new HTTPException(400, { message: trK("Höchstens {0} Dateien je Einsendung.", FORM_UPLOAD_LIMITS.files) });
+  if (existing.filter((u) => u.questionKey === key).length >= (q.q.maxFiles ?? 5)) throw new HTTPException(400, { message: trK("Höchstens {0} Dateien bei dieser Frage.", q.q.maxFiles ?? 5) });
+  if (file.size > max) throw new HTTPException(413, { message: trK("Die Datei ist zu groß (max. {0} MB).", Math.round(max / MB)) });
+  if (existing.reduce((s, u) => s + u.size, 0) + file.size > FORM_UPLOAD_LIMITS.total) throw new HTTPException(413, { message: trK("Zusammen höchstens 30 MB je Einsendung.") });
   const mime = await sniff(file);
-  if (!mime || !accept.includes(mime)) throw new HTTPException(415, { message: 'Dieser Dateityp ist hier nicht erlaubt.' });
+  if (!mime || !accept.includes(mime)) throw new HTTPException(415, { message: trK("Dieser Dateityp ist hier nicht erlaubt.") });
   let buf: Buffer = Buffer.from(await file.arrayBuffer());
   let status: 'ready' | 'failed' = 'ready';
   if (isPublic) {
@@ -91,11 +92,11 @@ export async function acceptUpload(c: Context, session: SessionRow, def: FormDef
         const img = sharp(buf, { failOn: 'error', limitInputPixels: 40_000_000 }).rotate();
         buf = mime === 'image/png' ? await img.png().toBuffer() : mime === 'image/webp' ? await img.webp({ quality: 90 }).toBuffer() : await img.jpeg({ quality: 90 }).toBuffer();
       } catch {
-        throw new HTTPException(415, { message: 'Das Bild ließ sich nicht lesen.' });
+        throw new HTTPException(415, { message: trK("Das Bild ließ sich nicht lesen.") });
       }
     }
     const r = await scanBuffer(buf);
-    if (r === 'error') throw new HTTPException(503, { message: 'Die Dateiprüfung ist gerade nicht erreichbar. Bitte versuche es später noch einmal.' });
+    if (r === 'error') throw new HTTPException(503, { message: trK("Die Dateiprüfung ist gerade nicht erreichbar. Bitte versuche es später noch einmal.") });
     if (r === 'infected') status = 'failed';
   }
   const id = crypto.randomUUID();
@@ -105,7 +106,7 @@ export async function acceptUpload(c: Context, session: SessionRow, def: FormDef
     id,
     sessionId: session.id,
     questionKey: key,
-    filename: file.name.slice(0, 200) || 'Datei',
+    filename: file.name.slice(0, 200) || trK("Datei"),
     mime,
     size: buf.length,
     width: stored?.width ?? null,
@@ -121,9 +122,9 @@ export async function acceptUpload(c: Context, session: SessionRow, def: FormDef
     u = await db.transaction(async (tx) => {
       await tx.select({ id: schema.formSession.id }).from(schema.formSession).where(eq(schema.formSession.id, session.id)).for('update');
       const now = (await sessionUploads(tx, session.id)).filter((x) => !x.attachmentId);
-      if (now.length >= FORM_UPLOAD_LIMITS.files) throw new HTTPException(400, { message: `Höchstens ${FORM_UPLOAD_LIMITS.files} Dateien je Einsendung.` });
-      if (now.filter((x) => x.questionKey === key).length >= (q.q.maxFiles ?? 5)) throw new HTTPException(400, { message: `Höchstens ${q.q.maxFiles ?? 5} Dateien bei dieser Frage.` });
-      if (now.reduce((sum, x) => sum + x.size, 0) + buf.length > FORM_UPLOAD_LIMITS.total) throw new HTTPException(413, { message: 'Zusammen höchstens 30 MB je Einsendung.' });
+      if (now.length >= FORM_UPLOAD_LIMITS.files) throw new HTTPException(400, { message: trK("Höchstens {0} Dateien je Einsendung.", FORM_UPLOAD_LIMITS.files) });
+      if (now.filter((x) => x.questionKey === key).length >= (q.q.maxFiles ?? 5)) throw new HTTPException(400, { message: trK("Höchstens {0} Dateien bei dieser Frage.", q.q.maxFiles ?? 5) });
+      if (now.reduce((sum, x) => sum + x.size, 0) + buf.length > FORM_UPLOAD_LIMITS.total) throw new HTTPException(413, { message: trK("Zusammen höchstens 30 MB je Einsendung.") });
       const [ins] = await tx.insert(schema.formUpload).values(row).returning();
       return ins;
     });
@@ -131,7 +132,7 @@ export async function acceptUpload(c: Context, session: SessionRow, def: FormDef
     if (stored) await deleteUploadFiles(boardId, [id]);
     throw e;
   }
-  if (status === 'failed') throw new HTTPException(422, { message: 'Die Datei wurde bei der Sicherheitsprüfung abgelehnt.', cause: { upload: uploadInfo(u!) } });
+  if (status === 'failed') throw new HTTPException(422, { message: trK("Die Datei wurde bei der Sicherheitsprüfung abgelehnt."), cause: { upload: uploadInfo(u!) } });
   return uploadInfo(u!);
 }
 

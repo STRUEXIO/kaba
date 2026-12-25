@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /*
  * Schnittstelle für die KaBa-App (docs/mobile.md):
  *   GET  /mobile/config            öffentlich – Erkennung, Version, Anmeldeverfahren
@@ -48,7 +49,7 @@ async function limited(c: Context, key: string, windowSec: number, max: number) 
   } catch (e) {
     if (e instanceof RateLimited) {
       c.header('Retry-After', String(e.retryAfter));
-      throw new HTTPException(429, { message: 'Zu viele Versuche. Bitte warte einen Moment.' });
+      throw new HTTPException(429, { message: trK("Zu viele Versuche. Bitte warte einen Moment.") });
     }
     throw e;
   }
@@ -85,9 +86,9 @@ export const mobilePublic = new Hono<AppEnv>()
     const parsed = z
       .object({ email: z.string().trim().email().max(200), password: z.string().min(1).max(200), device })
       .safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) throw new HTTPException(400, { message: 'Bitte E-Mail und Passwort eingeben.' });
+    if (!parsed.success) throw new HTTPException(400, { message: trK("Bitte E-Mail und Passwort eingeben.") });
     const { email, password } = parsed.data;
-    if (!(await loginOptions()).passwordLogin) throw new HTTPException(403, { message: 'Auf diesem Server ist die Anmeldung nur im Browser möglich.' });
+    if (!(await loginOptions()).passwordLogin) throw new HTTPException(403, { message: trK("Auf diesem Server ist die Anmeldung nur im Browser möglich.") });
     await limited(c, `mlogin:ip:${ipKey(c)}`, 600, 30);
     await limited(c, `mlogin:mail:${sha256(email.toLowerCase()).slice(0, 24)}`, 600, 10);
     const headers = new Headers();
@@ -97,11 +98,11 @@ export const mobilePublic = new Hono<AppEnv>()
     const res = await auth.api.signInEmail({ body: { email, password, rememberMe: true }, headers, asResponse: true });
     if (!res.ok) {
       const data = (await res.json().catch(() => null)) as { message?: string; code?: string } | null;
-      if (res.status === 403 && data?.code === 'EMAIL_NOT_VERIFIED') throw new HTTPException(403, { message: 'Bitte bestätige zuerst deine E-Mail-Adresse.' });
-      throw new HTTPException(401, { message: 'E-Mail oder Passwort ist falsch.' });
+      if (res.status === 403 && data?.code === 'EMAIL_NOT_VERIFIED') throw new HTTPException(403, { message: trK("Bitte bestätige zuerst deine E-Mail-Adresse.") });
+      throw new HTTPException(401, { message: trK("E-Mail oder Passwort ist falsch.") });
     }
     const signed = await sessionFromResponse(res);
-    if (!signed) throw new HTTPException(500, { message: 'Anmeldung fehlgeschlagen.' });
+    if (!signed) throw new HTTPException(500, { message: trK("Anmeldung fehlgeschlagen.") });
     const { user } = (await res.json()) as { user: { id: string } };
     return c.json({ token: appToken(signed), user: await userView(user.id) });
   })
@@ -110,10 +111,10 @@ export const mobilePublic = new Hono<AppEnv>()
     const parsed = z
       .object({ code: z.string().regex(/^[A-Za-z0-9_-]{40,64}$/), verifier: z.string().regex(PKCE_RE), device })
       .safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) throw new HTTPException(400, { message: 'Ungültige Anfrage.' });
+    if (!parsed.success) throw new HTTPException(400, { message: trK("Ungültige Anfrage.") });
     await limited(c, `mtoken:ip:${ipKey(c)}`, 600, 30);
     const userId = await redeemHandoff(parsed.data.code, parsed.data.verifier);
-    if (!userId) throw new HTTPException(400, { message: 'Der Anmeldecode ist ungültig oder abgelaufen. Bitte melde dich erneut an.' });
+    if (!userId) throw new HTTPException(400, { message: trK("Der Anmeldecode ist ungültig oder abgelaufen. Bitte melde dich erneut an.") });
     const signed = await createAppSession(userId, appUserAgent(parsed.data.device, c.req.header('user-agent')), clientIp(c));
     return c.json({ token: appToken(signed), user: await userView(userId) });
   });
@@ -122,26 +123,26 @@ export const mobilePublic = new Hono<AppEnv>()
 function requireOwnOrigin(c: Context) {
   const origin = c.req.header('origin');
   const allowed = new Set([new URL(config.publicUrl).origin, ...config.trustedOrigins.map((o) => o.replace(/\/+$/, ''))]);
-  if (!origin || !allowed.has(origin)) throw new HTTPException(403, { message: 'Ungültige Herkunft.' });
+  if (!origin || !allowed.has(origin)) throw new HTTPException(403, { message: trK("Ungültige Herkunft.") });
 }
 
 export const mobile = new Hono<AppEnv>()
   .use('/mobile/*', requireUser)
 
   .post('/mobile/handoff', noGuests, requireSession, async (c) => {
-    if (isMobileRequest(c.req.raw.headers)) throw new HTTPException(403, { message: 'Nur im Browser möglich.' });
+    if (isMobileRequest(c.req.raw.headers)) throw new HTTPException(403, { message: trK("Nur im Browser möglich.") });
     requireOwnOrigin(c);
     const parsed = z
       .object({ challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/), redirect: z.literal(MOBILE_REDIRECT) })
       .safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) throw new HTTPException(400, { message: 'Ungültige Anfrage der App.' });
+    if (!parsed.success) throw new HTTPException(400, { message: trK("Ungültige Anfrage der App.") });
     await limited(c, `mhandoff:${c.get('user').id}`, 600, 20);
     const code = await createHandoff(c.get('user').id, parsed.data.challenge);
     return c.json({ code });
   })
 
   .post('/mobile/logout', async (c) => {
-    if (!isMobileRequest(c.req.raw.headers)) throw new HTTPException(400, { message: 'Nur für die App.' });
+    if (!isMobileRequest(c.req.raw.headers)) throw new HTTPException(400, { message: trK("Nur für die App.") });
     const cookie = c.req.header('cookie') ?? '';
     const signed = decodeURIComponent(cookie.slice(cookie.indexOf('=') + 1));
     await db.delete(schema.session).where(and(eq(schema.session.token, rawToken(signed)), eq(schema.session.userId, c.get('user').id)));
@@ -166,6 +167,6 @@ export const mobile = new Hono<AppEnv>()
       .delete(schema.session)
       .where(and(eq(schema.session.id, c.req.param('id')), eq(schema.session.userId, c.get('user').id), like(schema.session.userAgent, `${APP_UA_PREFIX}%`)))
       .returning({ id: schema.session.id });
-    if (!rows.length) throw new HTTPException(404, { message: 'Nicht gefunden' });
+    if (!rows.length) throw new HTTPException(404, { message: trK("Nicht gefunden") });
     return c.body(null, 204);
   });

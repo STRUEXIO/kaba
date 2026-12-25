@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import type { WSContext } from 'hono/ws';
 import { trustedRequestOrigin } from './request-origin.js';
 import type { ClientMessage, PresenceEntry, ServerMessage } from '@kaba/shared';
@@ -93,7 +94,7 @@ function pump(conn: Conn, boardId: string) {
       }
       if (batch.length < 500) return;
     }
-  }).catch((err) => console.error('Ereignisse konnten nicht zugestellt werden', err));
+  }).catch((err) => console.error(trK("Ereignisse konnten nicht zugestellt werden"), err));
 }
 
 /** Wer ist gerade im Board, und welche Karten sind offen? (pro Person zusammengefasst, mehrere Tabs) */
@@ -149,7 +150,7 @@ onBoardChanged((boardId) => {
         }, 300);
       }
     } catch (e) {
-      console.error('Übersicht benachrichtigen', e);
+      console.error(trK("Übersicht benachrichtigen"), e);
     }
   }, 1500);
 });
@@ -203,7 +204,7 @@ export function wsHandlers(headers: Headers) {
       if (!originAllowed) { ws.close(4403, 'origin-not-allowed'); return; }
       const session = await ready;
       if (!session) {
-        send(ws, { type: 'error', message: 'Nicht angemeldet' });
+        send(ws, { type: 'error', message: trK("Nicht angemeldet") });
         ws.close(4401, 'unauthorized');
         return;
       }
@@ -242,7 +243,7 @@ export function wsHandlers(headers: Headers) {
       }
       if (msg.type === 'subscribe') {
         const role = await boardRole(msg.boardId, conn.userId);
-        if (!role) return send(ws, { type: 'error', message: 'Kein Zugriff auf dieses Board' });
+        if (!role) return send(ws, { type: 'error', message: trK("Kein Zugriff auf dieses Board") });
         // Neuer Cursor (auch bei erneutem Abonnieren nach dem Neuladen des Stands)
         const feed: Feed = { cursor: Math.max(0, Number(msg.after) || 0), chain: Promise.resolve(), queued: false };
         conn.boards.set(msg.boardId, feed);

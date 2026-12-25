@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { memo } from 'react';
 import { CheckSquare, Clock, Repeat } from 'lucide-react';
 import type { BoardTemplateSummary } from '@kaba/shared';
@@ -52,14 +53,14 @@ export function BoardPreview({ preview, mode, empty }: { preview: Preview; mode:
                 ))}
               </ul>
             ) : (
-              <p className="px-3 py-2 text-xs text-[var(--ink-soft)]">Keine Beispielkarten</p>
+              <p className="px-3 py-2 text-xs text-[var(--ink-soft)]">{trK("Keine Beispielkarten")}</p>
             )}
           </section>
         ))}
       </div>
     );
   return (
-    <div className="flex min-h-0 gap-3 overflow-x-auto pb-2 outline-none focus-visible:ring-2 focus-visible:ring-accent" role="list" aria-label="Spalten der Vorschau" tabIndex={0}>
+    <div className="flex min-h-0 gap-3 overflow-x-auto pb-2 outline-none focus-visible:ring-2 focus-visible:ring-accent" role="list" aria-label={trK("Spalten der Vorschau")} tabIndex={0}>
       {preview.columns.map((c, i) => (
         <div
           key={i}
@@ -71,7 +72,7 @@ export function BoardPreview({ preview, mode, empty }: { preview: Preview; mode:
           <div className="flex items-center gap-1.5 px-1 pt-0.5 text-sm font-semibold">
             <span className="min-w-0 flex-1 truncate">{c.title}</span>
             {c.wipLimit != null && (
-              <span className="rounded-full bg-black/5 px-1.5 text-[11px] font-medium text-[var(--ink-soft)] dark:bg-white/10" title="Begrenzung (WIP-Limit)">
+              <span className="rounded-full bg-black/5 px-1.5 text-[11px] font-medium text-[var(--ink-soft)] dark:bg-white/10" title={trK("Begrenzung (WIP-Limit)")}>
                 max. {c.wipLimit}
               </span>
             )}
@@ -79,9 +80,9 @@ export function BoardPreview({ preview, mode, empty }: { preview: Preview; mode:
           </div>
           {(c.entryRule || c.exitRule) && (
             <p className="px-1 text-[11px] leading-snug text-[var(--ink-soft)]">
-              {c.entryRule && <>Rein: {c.entryRule}</>}
+              {c.entryRule && <>{trK("Rein:")} {c.entryRule}</>}
               {c.entryRule && c.exitRule && <br />}
-              {c.exitRule && <>Raus: {c.exitRule}</>}
+              {c.exitRule && <>{trK("Raus:")} {c.exitRule}</>}
             </p>
           )}
           {c.cards.map((card, j) => (
@@ -97,7 +98,7 @@ export function BoardPreview({ preview, mode, empty }: { preview: Preview; mode:
               <CardMeta card={card} />
             </div>
           ))}
-          {(c.total ?? 0) > c.cards.length && <p className="px-1 text-xs text-[var(--ink-soft)]">+ {(c.total ?? 0) - c.cards.length} weitere</p>}
+          {(c.total ?? 0) > c.cards.length && <p className="px-1 text-xs text-[var(--ink-soft)]">+ {(c.total ?? 0) - c.cards.length} {trK("weitere")}</p>}
           {!hasCards && i === 0 && empty && <p className="px-1 text-xs text-[var(--ink-soft)]">{empty}</p>}
         </div>
       ))}
@@ -110,19 +111,19 @@ function CardMeta({ card }: { card: Preview['columns'][number]['cards'][number] 
   return (
     <span className="flex shrink-0 items-center gap-2 text-xs text-[var(--ink-soft)]">
       {card.due && (
-        <span className="inline-flex items-center gap-0.5" title="Mit Frist">
+        <span className="inline-flex items-center gap-0.5" title={trK("Mit Frist")}>
           <Clock size={12} aria-hidden />
-          <span className="sr-only">Frist</span>
+          <span className="sr-only">{trK("Frist")}</span>
         </span>
       )}
       {card.recurring && (
-        <span className="inline-flex items-center gap-0.5" title="Wiederkehrend">
+        <span className="inline-flex items-center gap-0.5" title={trK("Wiederkehrend")}>
           <Repeat size={12} aria-hidden />
-          <span className="sr-only">wiederkehrend</span>
+          <span className="sr-only">{trK("wiederkehrend")}</span>
         </span>
       )}
       {card.checklist > 0 && (
-        <span className="inline-flex items-center gap-0.5" title="Checkliste">
+        <span className="inline-flex items-center gap-0.5" title={trK("Checkliste")}>
           <CheckSquare size={12} aria-hidden />
           {card.checklist}
         </span>

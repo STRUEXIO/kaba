@@ -1,3 +1,4 @@
+import { trK } from '../../../locale';
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { FORM_FIELD_COMPAT, flattenQuestions, formId, resolveOptionMap, suggestOptionMap, type FormDetail, type FormMapping, type FormQuestion, type FormRoute } from '@kaba/shared';
@@ -6,7 +7,7 @@ import { ConditionEditor } from './ConditionEditor';
 import { refsBefore, textToTitle, titleToText, type Def } from './model';
 
 const inp = 'min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-base sm:min-h-9 sm:text-sm';
-const PRIO = ['Keine', 'Niedrig', 'Mittel', 'Hoch', 'Dringend'];
+const PRIO = [trK("Keine"), trK("Niedrig"), trK("Mittel"), trK("Hoch"), trK("Dringend")];
 
 function Box({ title, children, hint }: { title: string; children: React.ReactNode; hint?: string }) {
   return (
@@ -21,14 +22,14 @@ function Box({ title, children, hint }: { title: string; children: React.ReactNo
 }
 
 function Chips<T extends { id: string; name: string }>({ all, value, onChange, label, color }: { all: T[]; value: string[]; onChange: (v: string[]) => void; label: string; color?: (t: T) => string }) {
-  if (!all.length) return <p className="text-xs text-[var(--ink-soft)]">Keine vorhanden.</p>;
+  if (!all.length) return <p className="text-xs text-[var(--ink-soft)]">{trK("Keine vorhanden.")}</p>;
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
       {all.map((x) => (
         <label key={x.id} className="flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--line)] px-3 text-sm has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
           <input type="checkbox" className="sr-only" checked={value.includes(x.id)} onChange={(e) => onChange(e.target.checked ? [...value, x.id] : value.filter((y) => y !== x.id))} />
           {color && <span className={cx('size-2.5 rounded-full', color(x))} aria-hidden />}
-          {x.name || 'Ohne Namen'}
+          {x.name || trK("Ohne Namen")}
         </label>
       ))}
     </div>
@@ -59,11 +60,11 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <div className="flex flex-col gap-4">
-        <Box title="Ziel" hint="Eine angenommene Einsendung wird genau eine normale Karte in dieser Spalte.">
+        <Box title={trK("Ziel")} hint={trK("Eine angenommene Einsendung wird genau eine normale Karte in dieser Spalte.")}>
           <label className="flex flex-col gap-1 text-sm font-medium">
-            Zielspalte
+            {trK("Zielspalte")}
             <select className={inp} value={m.columnId ?? ''} onChange={(e) => set({ columnId: e.target.value || null, columnConfirmed: false })}>
-              <option value="">Bitte wählen …</option>
+              <option value="">{trK("Bitte wählen …")}</option>
               {b.columns.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title}
@@ -74,21 +75,21 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
           {m.columnId && (
             <label className="flex min-h-11 items-center gap-3 text-sm">
               <input type="checkbox" className="size-5" checked={m.columnConfirmed} onChange={(e) => set({ columnConfirmed: e.target.checked })} />
-              Ja, neue Einsendungen landen in „{b.columns.find((c) => c.id === m.columnId)?.title}“.
+              {trK("Ja, neue Einsendungen landen in „")}{b.columns.find((c) => c.id === m.columnId)?.title}“.
             </label>
           )}
           <label className="flex flex-col gap-1 text-sm font-medium">
-            Position in der Spalte
+            {trK("Position in der Spalte")}
             <select className={inp} value={m.placement} onChange={(e) => set({ placement: e.target.value as 'top' | 'bottom' })}>
-              <option value="bottom">Unten anhängen</option>
-              <option value="top">Oben einfügen</option>
+              <option value="bottom">{trK("Unten anhängen")}</option>
+              <option value="top">{trK("Oben einfügen")}</option>
             </select>
           </label>
         </Box>
 
-        <Box title="Karteninhalt">
+        <Box title={trK("Karteninhalt")}>
           <label className="flex flex-col gap-1 text-sm font-medium">
-            Kartentitel
+            {trK("Kartentitel")}
             <input
               className={inp}
               value={titleText}
@@ -100,9 +101,9 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
                 if (!r.unknown.length) set({ title: r.title });
               }}
             />
-            <span className="text-xs font-normal text-[var(--ink-soft)]">Antworten in eckigen Klammern, z. B. [Veranstaltung] · [Anliegen].</span>
+            <span className="text-xs font-normal text-[var(--ink-soft)]">{trK("Antworten in eckigen Klammern, z. B. [Veranstaltung] · [Anliegen].")}</span>
           </label>
-          {titleErr.length > 0 && <p className="text-xs text-rose-700 dark:text-rose-300">Keine Frage „{titleErr[0]}“ gefunden.</p>}
+          {titleErr.length > 0 && <p className="text-xs text-rose-700 dark:text-rose-300">{trK("Keine Frage „")}{titleErr[0]}{trK("“ gefunden.")}</p>}
           <div className="flex flex-wrap gap-1 text-xs">
             {qs
               .filter((q) => q.type !== 'file' && q.type !== 'longtext')
@@ -123,12 +124,12 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
               ))}
           </div>
           <fieldset className="flex flex-col gap-1 text-sm">
-            <legend className="mb-1 font-medium">Beschreibung</legend>
+            <legend className="mb-1 font-medium">{trK("Beschreibung")}</legend>
             <label className="flex min-h-10 items-center gap-2">
-              <input type="radio" checked={m.description.mode === 'summary' && !m.description.questionIds} onChange={() => set({ description: { mode: 'summary', questionIds: null } })} /> Alle Antworten zusammengestellt
+              <input type="radio" checked={m.description.mode === 'summary' && !m.description.questionIds} onChange={() => set({ description: { mode: 'summary', questionIds: null } })} /> {trK("Alle Antworten zusammengestellt")}
             </label>
             <label className="flex min-h-10 items-center gap-2">
-              <input type="radio" checked={m.description.mode === 'summary' && !!m.description.questionIds} onChange={() => set({ description: { mode: 'summary', questionIds: qs.map((q) => q.id) } })} /> Ausgewählte Antworten
+              <input type="radio" checked={m.description.mode === 'summary' && !!m.description.questionIds} onChange={() => set({ description: { mode: 'summary', questionIds: qs.map((q) => q.id) } })} /> {trK("Ausgewählte Antworten")}
             </label>
             {m.description.mode === 'summary' && m.description.questionIds && (
               <div className="ml-6 flex flex-col">
@@ -149,27 +150,27 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
               </div>
             )}
             <label className="flex min-h-10 items-center gap-2">
-              <input type="radio" checked={m.description.mode === 'none'} onChange={() => set({ description: { mode: 'none' } })} /> Keine (Antworten stehen in der Originaleinsendung)
+              <input type="radio" checked={m.description.mode === 'none'} onChange={() => set({ description: { mode: 'none' } })} /> {trK("Keine (Antworten stehen in der Originaleinsendung)")}
             </label>
           </fieldset>
           {b.cardTemplates.length > 0 && (
             <label className="flex flex-col gap-1 text-sm font-medium">
-              Kartenvorlage
+              {trK("Kartenvorlage")}
               <select className={inp} value={m.cardTemplateId ?? ''} onChange={(e) => set({ cardTemplateId: e.target.value || null })}>
-                <option value="">Keine</option>
+                <option value="">{trK("Keine")}</option>
                 {b.cardTemplates.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>
                 ))}
               </select>
-              <span className="text-xs font-normal text-[var(--ink-soft)]">Checkliste, Labels und Frist der Vorlage werden beim Veröffentlichen übernommen.</span>
+              <span className="text-xs font-normal text-[var(--ink-soft)]">{trK("Checkliste, Labels und Frist der Vorlage werden beim Veröffentlichen übernommen.")}</span>
             </label>
           )}
           <label className="flex flex-col gap-1 text-sm font-medium">
-            Kontaktangabe
+            {trK("Kontaktangabe")}
             <select className={inp} value={m.contactQ ?? ''} onChange={(e) => set({ contactQ: e.target.value || null })}>
-              <option value="">Keine</option>
+              <option value="">{trK("Keine")}</option>
               {qs
                 .filter((q) => q.type === 'email' || q.type === 'text' || q.type === 'phone')
                 .map((q) => (
@@ -178,11 +179,11 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
                   </option>
                 ))}
             </select>
-            <span className="text-xs font-normal text-[var(--ink-soft)]">Steht in der Einsendung als Kontakt. Ungeprüft – nie als Absender oder Konto behandelt.</span>
+            <span className="text-xs font-normal text-[var(--ink-soft)]">{trK("Steht in der Einsendung als Kontakt. Ungeprüft – nie als Absender oder Konto behandelt.")}</span>
           </label>
         </Box>
 
-        <Box title="Eigene Felder" hint="Antworten in passende Boardfelder schreiben. Neue Felder legst du im Board unter „Felder“ an.">
+        <Box title={trK("Eigene Felder")} hint={trK("Antworten in passende Boardfelder schreiben. Neue Felder legst du im Board unter „Felder“ an.")}>
           {m.fields.map((f, i) => {
             const field = b.fields.find((x) => x.id === f.fieldId);
             const q = qs.find((x) => x.id === f.q);
@@ -197,8 +198,8 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
             return (
               <div key={i} className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <select className={cx(inp, 'w-auto flex-1')} aria-label="Boardfeld" value={f.fieldId} onChange={(e) => setRow({ fieldId: e.target.value, options: suggest(e.target.value, f.q) })}>
-                    {!field && <option value={f.fieldId}>Gelöschtes Feld</option>}
+                  <select className={cx(inp, 'w-auto flex-1')} aria-label={trK("Boardfeld")} value={f.fieldId} onChange={(e) => setRow({ fieldId: e.target.value, options: suggest(e.target.value, f.q) })}>
+                    {!field && <option value={f.fieldId}>{trK("Gelöschtes Feld")}</option>}
                     {b.fields.map((x) => (
                       <option key={x.id} value={x.id}>
                         {x.name}
@@ -206,7 +207,7 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
                     ))}
                   </select>
                   <span className="text-sm">←</span>
-                  <select className={cx(inp, 'w-auto flex-1')} aria-label="Frage" value={f.q} onChange={(e) => setRow({ q: e.target.value, options: suggest(f.fieldId, e.target.value) })}>
+                  <select className={cx(inp, 'w-auto flex-1')} aria-label={trK("Frage")} value={f.q} onChange={(e) => setRow({ q: e.target.value, options: suggest(f.fieldId, e.target.value) })}>
                     {qs
                       .filter((q) => !field || FORM_FIELD_COMPAT[q.type].includes(field.type) || q.id === f.q)
                       .map((q) => (
@@ -215,7 +216,7 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
                         </option>
                       ))}
                   </select>
-                  <button type="button" className="inline-flex size-10 items-center justify-center rounded-md hover:text-rose-600" aria-label="Zuordnung entfernen" onClick={() => set({ fields: m.fields.filter((_, j) => j !== i) })}>
+                  <button type="button" className="inline-flex size-10 items-center justify-center rounded-md hover:text-rose-600" aria-label={trK("Zuordnung entfernen")} onClick={() => set({ fields: m.fields.filter((_, j) => j !== i) })}>
                     <Trash2 size={15} />
                   </button>
                 </div>
@@ -235,28 +236,28 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
                 if (q) set({ fields: [...m.fields, { fieldId: field.id, q: q.id, options: q.options ? suggestOptionMap(q.options, field.options) : null }] });
               }}
             >
-              <Plus size={14} /> Feld zuordnen
+              <Plus size={14} /> {trK("Feld zuordnen")}
             </Button>
           )}
-          {!b.fields.length && <p className="text-xs text-[var(--ink-soft)]">Das Board hat keine eigenen Felder.</p>}
+          {!b.fields.length && <p className="text-xs text-[var(--ink-soft)]">{trK("Das Board hat keine eigenen Felder.")}</p>}
         </Box>
 
-        <Box title="Termine" hint="Ein Wunschdatum ist keine Frist. Ordne Fristen bewusst zu.">
+        <Box title={trK("Termine")} hint={trK("Ein Wunschdatum ist keine Frist. Ordne Fristen bewusst zu.")}>
           <label className="flex flex-col gap-1 text-sm font-medium">
-            Beginn
+            {trK("Beginn")}
             <select className={inp} value={m.start?.q ?? ''} onChange={(e) => set({ start: e.target.value ? { q: e.target.value } : null })}>
-              <option value="">Nicht setzen</option>
+              <option value="">{trK("Nicht setzen")}</option>
               {qs
                 .filter((q) => q.type === 'date' || q.type === 'datetime')
                 .map((q) => (
                   <option key={q.id} value={q.id}>
-                    Antwort „{q.label}“
+                    {trK("Antwort „")}{q.label}“
                   </option>
                 ))}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium">
-            Fälligkeit
+            {trK("Fälligkeit")}
             <select
               className={inp}
               value={!m.due ? '' : 'q' in m.due ? `q:${m.due.q}` : 'days'}
@@ -265,33 +266,33 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
                 set({ due: !v ? null : v === 'days' ? { days: 7 } : { q: v.slice(2) } });
               }}
             >
-              <option value="">Nicht setzen</option>
-              <option value="days">Feste Frist nach Eingang</option>
+              <option value="">{trK("Nicht setzen")}</option>
+              <option value="days">{trK("Feste Frist nach Eingang")}</option>
               {qs
                 .filter((q) => q.type === 'date' || q.type === 'datetime')
                 .map((q) => (
                   <option key={q.id} value={`q:${q.id}`}>
-                    Antwort „{q.label}“
+                    {trK("Antwort „")}{q.label}“
                   </option>
                 ))}
             </select>
           </label>
           {m.due && 'days' in m.due && (
             <label className="flex items-center gap-2 text-sm">
-              <input className={cx(inp, 'w-20')} inputMode="numeric" value={m.due.days} onChange={(e) => set({ due: { days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) } })} /> Tage nach Eingang
+              <input className={cx(inp, 'w-20')} inputMode="numeric" value={m.due.days} onChange={(e) => set({ due: { days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) } })} /> {trK("Tage nach Eingang")}
             </label>
           )}
         </Box>
       </div>
 
       <div className="flex flex-col gap-4">
-        <Box title="Vorgaben für jede Karte">
+        <Box title={trK("Vorgaben für jede Karte")}>
           <div className="flex flex-col gap-1 text-sm font-medium">
             Labels
             <Chips all={labels} value={m.labelIds} onChange={(v) => set({ labelIds: v })} label="Labels" color={(l) => LABEL_BG[l.color]} />
           </div>
           <label className="flex flex-col gap-1 text-sm font-medium">
-            Priorität
+            {trK("Priorität")}
             <select className={inp} value={m.priority} onChange={(e) => set({ priority: Number(e.target.value) })}>
               {PRIO.map((p, i) => (
                 <option key={i} value={i}>
@@ -301,20 +302,20 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
             </select>
           </label>
           <div className="flex flex-col gap-1 text-sm font-medium">
-            Zuständig
-            <Chips all={b.assignable} value={m.assigneeIds} onChange={(v) => set({ assigneeIds: v })} label="Zuständige" />
-            <span className="text-xs font-normal text-[var(--ink-soft)]">Nur Personen, die das Board bearbeiten dürfen. Verliert jemand den Zugang, bleibt die Karte unzugewiesen und Besitzer erhalten einen Hinweis.</span>
+            {trK("Zuständig")}
+            <Chips all={b.assignable} value={m.assigneeIds} onChange={(v) => set({ assigneeIds: v })} label={trK("Zuständige")} />
+            <span className="text-xs font-normal text-[var(--ink-soft)]">{trK("Nur Personen, die das Board bearbeiten dürfen. Verliert jemand den Zugang, bleibt die Karte unzugewiesen und Besitzer erhalten einen Hinweis.")}</span>
           </div>
           {qs.some((q) => q.type === 'file') && (
             <label className="flex flex-col gap-1 text-sm font-medium">
-              Titelbild aus
+              {trK("Titelbild aus")}
               <select className={inp} value={m.coverQ ?? ''} onChange={(e) => set({ coverQ: e.target.value || null })}>
-                <option value="">Kein Titelbild</option>
+                <option value="">{trK("Kein Titelbild")}</option>
                 {qs
                   .filter((q) => q.type === 'file')
                   .map((q) => (
                     <option key={q.id} value={q.id}>
-                      {q.label} (erstes Bild)
+                      {q.label} {trK("(erstes Bild)")}
                     </option>
                   ))}
               </select>
@@ -322,30 +323,30 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
           )}
         </Box>
 
-        <Box title="Zuordnungsregeln" hint="Von oben nach unten geprüft – die erste passende Regel gewinnt. Passt keine, gilt der Standardfall oben.">
+        <Box title={trK("Zuordnungsregeln")} hint={trK("Von oben nach unten geprüft – die erste passende Regel gewinnt. Passt keine, gilt der Standardfall oben.")}>
           {def.routes.map((r, i) => (
             <div key={r.id} className="flex flex-col gap-2 rounded-lg border border-[var(--line)] p-2.5">
               <div className="flex items-center gap-1">
                 <span className="rounded bg-black/5 px-1.5 text-xs tabular-nums dark:bg-white/10">{i + 1}</span>
-                <input className={cx(inp, 'flex-1')} aria-label={`Name der Regel ${i + 1}`} value={r.name} maxLength={80} onChange={(e) => setRoute(i, { ...r, name: e.target.value })} />
-                <button type="button" className="inline-flex size-10 items-center justify-center rounded-md disabled:opacity-30" aria-label={`Regel „${r.name}“ nach oben`} disabled={i === 0} onClick={() => moveRoute(i, -1)}>
+                <input className={cx(inp, 'flex-1')} aria-label={trK("Name der Regel {0}", i + 1)} value={r.name} maxLength={80} onChange={(e) => setRoute(i, { ...r, name: e.target.value })} />
+                <button type="button" className="inline-flex size-10 items-center justify-center rounded-md disabled:opacity-30" aria-label={trK("Regel „{0}“ nach oben", r.name)} disabled={i === 0} onClick={() => moveRoute(i, -1)}>
                   <ArrowUp size={14} />
                 </button>
-                <button type="button" className="inline-flex size-10 items-center justify-center rounded-md disabled:opacity-30" aria-label={`Regel „${r.name}“ nach unten`} disabled={i === def.routes.length - 1} onClick={() => moveRoute(i, 1)}>
+                <button type="button" className="inline-flex size-10 items-center justify-center rounded-md disabled:opacity-30" aria-label={trK("Regel „{0}“ nach unten", r.name)} disabled={i === def.routes.length - 1} onClick={() => moveRoute(i, 1)}>
                   <ArrowDown size={14} />
                 </button>
-                <button type="button" className="inline-flex size-10 items-center justify-center rounded-md hover:text-rose-600" aria-label={`Regel „${r.name}“ löschen`} onClick={() => setRoute(i, null)}>
+                <button type="button" className="inline-flex size-10 items-center justify-center rounded-md hover:text-rose-600" aria-label={trK("Regel „{0}“ löschen", r.name)} onClick={() => setRoute(i, null)}>
                   <Trash2 size={14} />
                 </button>
               </div>
-              <p className="text-xs font-semibold">Wenn …</p>
-              <ConditionEditor def={def} refs={refsBefore(def, 'end')} value={r.when} onChange={(c) => setRoute(i, { ...r, when: c ?? { mode: 'all', items: [] } })} label="Bedingung" />
-              <p className="text-xs font-semibold">… dann</p>
+              <p className="text-xs font-semibold">{trK("Wenn …")}</p>
+              <ConditionEditor def={def} refs={refsBefore(def, 'end')} value={r.when} onChange={(c) => setRoute(i, { ...r, when: c ?? { mode: 'all', items: [] } })} label={trK("Bedingung")} />
+              <p className="text-xs font-semibold">{trK("… dann")}</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-sm">
-                  Spalte
+                  {trK("Spalte")}
                   <select className={inp} value={r.columnId ?? ''} onChange={(e) => setRoute(i, { ...r, columnId: e.target.value || null })}>
-                    <option value="">wie Standardfall</option>
+                    <option value="">{trK("wie Standardfall")}</option>
                     {b.columns.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.title}
@@ -354,9 +355,9 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
                   </select>
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
-                  Priorität
+                  {trK("Priorität")}
                   <select className={inp} value={r.priority ?? ''} onChange={(e) => setRoute(i, { ...r, priority: e.target.value === '' ? null : Number(e.target.value) })}>
-                    <option value="">wie Standardfall</option>
+                    <option value="">{trK("wie Standardfall")}</option>
                     {PRIO.map((p, j) => (
                       <option key={j} value={j}>
                         {p}
@@ -365,18 +366,18 @@ export function MappingTab({ def, detail, onChange }: { def: Def; detail: FormDe
                   </select>
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
-                  Interne Frist
+                  {trK("Interne Frist")}
                   <span className="flex items-center gap-1.5">
-                    <input className={cx(inp, 'w-20')} inputMode="numeric" placeholder="–" value={r.dueDays ?? ''} onChange={(e) => setRoute(i, { ...r, dueDays: e.target.value === '' ? null : Math.max(0, Math.min(365, Number(e.target.value) || 0)) })} /> Tage
+                    <input className={cx(inp, 'w-20')} inputMode="numeric" placeholder="–" value={r.dueDays ?? ''} onChange={(e) => setRoute(i, { ...r, dueDays: e.target.value === '' ? null : Math.max(0, Math.min(365, Number(e.target.value) || 0)) })} /> {trK("Tage")}
                   </span>
                 </label>
               </div>
               <SetPicker label="Labels" all={labels} color={(l) => LABEL_BG[l.color]} value={r.labels ?? null} onChange={(v) => setRoute(i, { ...r, labels: v })} />
-              <SetPicker label="Zuständige" all={b.assignable} value={r.assignees ?? null} onChange={(v) => setRoute(i, { ...r, assignees: v })} />
+              <SetPicker label={trK("Zuständige")} all={b.assignable} value={r.assignees ?? null} onChange={(v) => setRoute(i, { ...r, assignees: v })} />
             </div>
           ))}
-          <Button type="button" size="sm" variant="ghost" className="self-start" disabled={def.routes.length >= 30} onClick={() => onChange({ ...def, routes: [...def.routes, { id: formId('r'), name: `Regel ${def.routes.length + 1}`, when: { mode: 'all', items: [] } }] })}>
-            <Plus size={14} /> Regel
+          <Button type="button" size="sm" variant="ghost" className="self-start" disabled={def.routes.length >= 30} onClick={() => onChange({ ...def, routes: [...def.routes, { id: formId('r'), name: trK("Regel {0}", def.routes.length + 1), when: { mode: 'all', items: [] } }] })}>
+            <Plus size={14} /> {trK("Regel")}
           </Button>
         </Box>
       </div>
@@ -390,10 +391,10 @@ function SetPicker<T extends { id: string; name: string }>({ label, all, value, 
     <div className="flex flex-col gap-1 text-sm">
       <span className="flex flex-wrap items-center gap-2">
         {label}
-        <select className="min-h-9 rounded-md border border-[var(--line)] bg-[var(--panel)] px-2 text-sm" aria-label={`${label}: Wirkung`} value={value ? value.mode : ''} onChange={(e) => onChange(e.target.value ? { mode: e.target.value as 'add', ids: value?.ids ?? [] } : null)}>
-          <option value="">nicht ändern</option>
-          <option value="add">ergänzen</option>
-          <option value="replace">ersetzen</option>
+        <select className="min-h-9 rounded-md border border-[var(--line)] bg-[var(--panel)] px-2 text-sm" aria-label={trK("{0}: Wirkung", label)} value={value ? value.mode : ''} onChange={(e) => onChange(e.target.value ? { mode: e.target.value as 'add', ids: value?.ids ?? [] } : null)}>
+          <option value="">{trK("nicht ändern")}</option>
+          <option value="add">{trK("ergänzen")}</option>
+          <option value="replace">{trK("ersetzen")}</option>
         </select>
       </span>
       {value && <Chips all={all} value={value.ids} onChange={(ids) => onChange({ ...value, ids })} label={label} color={color} />}
@@ -407,15 +408,15 @@ function OptionMapEditor({ q, fieldOptions, value, onChange }: { q: FormQuestion
   const { map, missing } = resolveOptionMap(opts, fieldOptions, value);
   const current = Object.fromEntries(map);
   return (
-    <div className="ml-2 flex flex-col gap-1 border-l-2 border-[var(--line)] pl-3" role="group" aria-label={`Auswahl „${q.label}“ zuordnen`}>
-      {!value && <p className="text-xs text-[var(--ink-soft)]">Vorschlag nach gleichem Namen – wird beim Veröffentlichen fest übernommen.</p>}
+    <div className="ml-2 flex flex-col gap-1 border-l-2 border-[var(--line)] pl-3" role="group" aria-label={trK("Auswahl „{0}“ zuordnen", q.label)}>
+      {!value && <p className="text-xs text-[var(--ink-soft)]">{trK("Vorschlag nach gleichem Namen – wird beim Veröffentlichen fest übernommen.")}</p>}
       {opts.map((o) => (
         <label key={o.id} className="flex flex-wrap items-center gap-2 text-sm">
           <span className="min-w-24 flex-1 truncate">{o.label}</span>
           <span aria-hidden>→</span>
           <select
             className={cx(inp, 'w-auto flex-1', !map.has(o.id) && 'border-rose-400')}
-            aria-label={`Option für „${o.label}“`}
+            aria-label={trK("Option für „{0}“", o.label)}
             value={map.get(o.id) ?? ''}
             onChange={(e) => {
               const next = { ...current };
@@ -424,7 +425,7 @@ function OptionMapEditor({ q, fieldOptions, value, onChange }: { q: FormQuestion
               onChange(next);
             }}
           >
-            <option value="">– nicht zugeordnet –</option>
+            <option value="">{trK("– nicht zugeordnet –")}</option>
             {fieldOptions.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.label}
@@ -433,7 +434,7 @@ function OptionMapEditor({ q, fieldOptions, value, onChange }: { q: FormQuestion
           </select>
         </label>
       ))}
-      {missing.length > 0 && <p className="text-xs text-rose-700 dark:text-rose-300">Ohne Zuordnung kann das Formular nicht veröffentlicht werden.</p>}
+      {missing.length > 0 && <p className="text-xs text-rose-700 dark:text-rose-300">{trK("Ohne Zuordnung kann das Formular nicht veröffentlicht werden.")}</p>}
     </div>
   );
 }

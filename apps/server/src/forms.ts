@@ -1,3 +1,5 @@
+import { uiRegion } from '@kaba/shared';
+import { trK } from './locale.js';
 /*
  * Formulare (0.30): Prüfung der Zuordnung gegen das Board, Veröffentlichung, Ausfüllsitzungen und die
  * atomare Kartenanlage aus einer Einsendung (T01–T03). Der fachliche Auswerter liegt in packages/shared/forms.ts.
@@ -67,7 +69,7 @@ export interface BoardCtx {
 
 export async function loadBoardCtx(q: Q, boardId: string): Promise<BoardCtx> {
   const [board] = await q.select().from(schema.board).where(eq(schema.board.id, boardId));
-  if (!board) throw new HTTPException(404, { message: 'Board nicht gefunden' });
+  if (!board) throw new HTTPException(404, { message: trK("Board nicht gefunden") });
   const [cols, labels, fields, access] = await Promise.all([
     q.select({ id: schema.column.id, title: schema.column.title, position: schema.column.position }).from(schema.column).where(eq(schema.column.boardId, boardId)),
     q.select({ id: schema.label.id, name: schema.label.name, color: schema.label.color }).from(schema.label).where(eq(schema.label.boardId, boardId)),
@@ -127,59 +129,59 @@ export function checkMapping(def: FormDefinition, ctx: BoardCtx, snapshotMissing
   const m = def.mapping;
   const flat = new Map(flattenQuestions(def).map((f) => [f.q.id, f]));
   const col = (id: string | null | undefined) => !!id && ctx.columns.some((c) => c.id === id);
-  if (!m.columnId || !col(m.columnId)) bad('mapping', 'Bitte eine Zielspalte wählen.');
-  else if (!m.columnConfirmed) bad('mapping', 'Bitte die Zielspalte bestätigen.');
+  if (!m.columnId || !col(m.columnId)) bad('mapping', trK("Bitte eine Zielspalte wählen."));
+  else if (!m.columnConfirmed) bad('mapping', trK("Bitte die Zielspalte bestätigen."));
   const refs = [...m.title.matchAll(/\{\{q:([\w-]+)\}\}/g)].map((x) => x[1]!);
-  if (!m.title.trim()) bad('mapping', 'Der Kartentitel ist leer.');
+  if (!m.title.trim()) bad('mapping', trK("Der Kartentitel ist leer."));
   for (const r of refs) {
     const f = flat.get(r);
-    if (!f) bad('mapping', 'Der Kartentitel verwendet eine Frage, die es nicht mehr gibt.');
-    else if (f.section?.repeat) bad('mapping', `Kartentitel: „${f.q.label}“ liegt in einem wiederholbaren Abschnitt.`);
+    if (!f) bad('mapping', trK("Der Kartentitel verwendet eine Frage, die es nicht mehr gibt."));
+    else if (f.section?.repeat) bad('mapping', trK("Kartentitel: „{0}“ liegt in einem wiederholbaren Abschnitt.", f.q.label));
   }
-  for (const id of m.description.questionIds ?? []) if (!flat.has(id) && !def.pages.some((p) => p.items.some((i) => i.id === id))) bad('mapping', 'Die Beschreibung verwendet eine Frage, die es nicht mehr gibt.');
+  for (const id of m.description.questionIds ?? []) if (!flat.has(id) && !def.pages.some((p) => p.items.some((i) => i.id === id))) bad('mapping', trK("Die Beschreibung verwendet eine Frage, die es nicht mehr gibt."));
   for (const f of m.fields) {
     const field = ctx.fields.find((x) => x.id === f.fieldId);
     const fq = flat.get(f.q);
     if (!field) {
-      bad('mapping', 'Ein zugeordnetes Boardfeld gibt es nicht mehr.');
+      bad('mapping', trK("Ein zugeordnetes Boardfeld gibt es nicht mehr."));
       continue;
     }
     if (!fq) {
-      bad('mapping', `Feld „${field.name}“: Die Frage gibt es nicht mehr.`);
+      bad('mapping', trK("Feld „{0}“: Die Frage gibt es nicht mehr.", field.name));
       continue;
     }
-    if (fq.section?.repeat) bad('mapping', `Feld „${field.name}“: Antworten aus wiederholbaren Abschnitten stehen in der Beschreibung, nicht in Feldern.`);
-    if (!FORM_FIELD_COMPAT[fq.q.type].includes(field.type)) bad('mapping', `Feld „${field.name}“ passt nicht zur Frage „${fq.q.label}“.`);
+    if (fq.section?.repeat) bad('mapping', trK("Feld „{0}“: Antworten aus wiederholbaren Abschnitten stehen in der Beschreibung, nicht in Feldern.", field.name));
+    if (!FORM_FIELD_COMPAT[fq.q.type].includes(field.type)) bad('mapping', trK("Feld „{0}“ passt nicht zur Frage „{1}“.", field.name, fq.q.label));
     if ((field.type === 'select' || field.type === 'multiselect') && (fq.q.type === 'choice' || fq.q.type === 'multichoice')) {
       const { missing } = optionMap(fq.q, field, f.options);
       if (missing.length)
-        bad('mapping', `Feld „${field.name}“: Für ${missing.map((x) => `„${x}“`).join(', ')} ist keine Option des Boardfelds zugeordnet (gelöscht, nicht gewählt oder mehrdeutig).`);
+        bad('mapping', trK("Feld „{0}“: Für {1} ist keine Option des Boardfelds zugeordnet (gelöscht, nicht gewählt oder mehrdeutig).", field.name, missing.map((x) => `„${x}“`).join(', ')));
     }
   }
   const dateQ = (q: string, what: string) => {
     const f = flat.get(q);
-    if (!f || (f.q.type !== 'date' && f.q.type !== 'datetime') || f.section?.repeat) bad('mapping', `${what}: Bitte eine Datumsfrage wählen.`);
+    if (!f || (f.q.type !== 'date' && f.q.type !== 'datetime') || f.section?.repeat) bad('mapping', trK("{0}: Bitte eine Datumsfrage wählen.", what));
   };
-  if (m.start) dateQ(m.start.q, 'Beginn');
-  if (m.due && 'q' in m.due) dateQ(m.due.q, 'Fälligkeit');
+  if (m.start) dateQ(m.start.q, trK("Beginn"));
+  if (m.due && 'q' in m.due) dateQ(m.due.q, trK("Fälligkeit"));
   if (m.coverQ) {
     const f = flat.get(m.coverQ);
-    if (!f || f.q.type !== 'file') bad('mapping', 'Titelbild: Bitte eine Dateifrage wählen.');
+    if (!f || f.q.type !== 'file') bad('mapping', trK("Titelbild: Bitte eine Dateifrage wählen."));
   }
   if (m.contactQ) {
     const f = flat.get(m.contactQ);
-    if (!f || !['email', 'text', 'phone'].includes(f.q.type) || f.section?.repeat) bad('mapping', 'Kontaktangabe: Bitte eine E-Mail-, Telefon- oder Textfrage wählen.');
+    if (!f || !['email', 'text', 'phone'].includes(f.q.type) || f.section?.repeat) bad('mapping', trK("Kontaktangabe: Bitte eine E-Mail-, Telefon- oder Textfrage wählen."));
   }
   const labelOk = (id: string) => ctx.labels.some((l) => l.id === id);
-  for (const id of m.labelIds) if (!labelOk(id)) bad('mapping', 'Ein vorgegebenes Label gibt es nicht mehr.');
-  for (const id of m.assigneeIds) if (!editorUp(ctx.roles.get(id))) bad('mapping', 'Eine vorgesehene Person kann im Board nicht mehr bearbeiten.');
-  if (snapshotMissing) bad('mapping', 'Die gewählte Kartenvorlage gibt es nicht mehr.');
+  for (const id of m.labelIds) if (!labelOk(id)) bad('mapping', trK("Ein vorgegebenes Label gibt es nicht mehr."));
+  for (const id of m.assigneeIds) if (!editorUp(ctx.roles.get(id))) bad('mapping', trK("Eine vorgesehene Person kann im Board nicht mehr bearbeiten."));
+  if (snapshotMissing) bad('mapping', trK("Die gewählte Kartenvorlage gibt es nicht mehr."));
   for (const r of def.routes) {
-    const w = `Regel „${r.name}“`;
-    if (r.columnId && !col(r.columnId)) bad(`route:${r.id}`, `${w}: Die Zielspalte gibt es nicht mehr.`);
-    for (const id of r.labels?.ids ?? []) if (!labelOk(id)) bad(`route:${r.id}`, `${w}: Ein Label gibt es nicht mehr.`);
-    for (const id of r.assignees?.ids ?? []) if (!editorUp(ctx.roles.get(id))) bad(`route:${r.id}`, `${w}: Eine Person kann im Board nicht mehr bearbeiten.`);
-    if (!r.when.items.length) bad(`route:${r.id}`, `${w} hat keine Bedingung. Der Standardfall gilt ohnehin, wenn keine Regel passt.`);
+    const w = trK("Regel „{0}“", r.name);
+    if (r.columnId && !col(r.columnId)) bad(`route:${r.id}`, trK("{0}: Die Zielspalte gibt es nicht mehr.", w));
+    for (const id of r.labels?.ids ?? []) if (!labelOk(id)) bad(`route:${r.id}`, trK("{0}: Ein Label gibt es nicht mehr.", w));
+    for (const id of r.assignees?.ids ?? []) if (!editorUp(ctx.roles.get(id))) bad(`route:${r.id}`, trK("{0}: Eine Person kann im Board nicht mehr bearbeiten.", w));
+    if (!r.when.items.length) bad(`route:${r.id}`, trK("{0} hat keine Bedingung. Der Standardfall gilt ohnehin, wenn keine Regel passt.", w));
   }
   return issues;
 }
@@ -187,16 +189,16 @@ export function checkMapping(def: FormDefinition, ctx: BoardCtx, snapshotMissing
 /** Gespeicherte Beispielantworten als Tests (U03, V01) */
 export function runFormTests(def: FormDefinition, snapshot: CardTemplateSnapshot | null): FormDefIssue[] {
   const issues: FormDefIssue[] = [];
-  if (!def.tests.length) issues.push({ where: 'tests', message: 'Bitte in der Vorschau mindestens eine Beispielantwort als Testfall speichern („Ergebnis prüfen“).', blocking: true });
+  if (!def.tests.length) issues.push({ where: 'tests', message: trK("Bitte in der Vorschau mindestens eine Beispielantwort als Testfall speichern („Ergebnis prüfen“)."), blocking: true });
   for (const t of def.tests) {
     try {
       const ev = evaluateForm(def, normalizeAnswers(def, t.answers));
-      const v = validateForm(def, ev, { uploads: [] }).filter((i) => !/Datei/.test(i.message));
+      const v = validateForm(def, ev, { savedExample: true });
       const card = resolveFormCard(def, ev, { snapshot });
       const errs = [...v.map((i) => i.message), ...card.errors];
-      if (errs.length) issues.push({ where: `test:${t.id}`, message: `Testfall „${t.name}“: ${errs[0]}`, blocking: true });
+      if (errs.length) issues.push({ where: `test:${t.id}`, message: trK("Testfall „{0}“: {1}", t.name, errs[0]), blocking: true });
     } catch (e) {
-      issues.push({ where: `test:${t.id}`, message: `Testfall „${t.name}“ passt nicht mehr zu den Fragen (${(e as Error).message})`, blocking: true });
+      issues.push({ where: `test:${t.id}`, message: trK("Testfall „{0}“ passt nicht mehr zu den Fragen ({1})", t.name, (e as Error).message), blocking: true });
     }
   }
   return issues;
@@ -211,11 +213,11 @@ export async function fullCheck(q: Q, form: FormRow, def: FormDefinition): Promi
     ...runFormTests(def, snapshot),
   ];
   if (!form.access.allTeam && !form.access.groupIds.length && !form.access.userIds.length && !form.publicEnabled)
-    issues.push({ where: 'access', message: 'Unter „Zugang“ festlegen, wer das Formular ausfüllen darf.', blocking: true });
+    issues.push({ where: 'access', message: trK("Unter „Zugang“ festlegen, wer das Formular ausfüllen darf."), blocking: true });
   if (form.publicEnabled && flattenQuestions(def).some((f) => f.q.type === 'file') && !scannerConfigured())
     issues.push({
       where: 'access',
-      message: 'Öffentliche Formulare mit Dateifragen brauchen eine Virenprüfung. Bitte die Administration, KABA_CLAMAV einzurichten – oder entferne die Dateifragen.',
+      message: trK("Öffentliche Formulare mit Dateifragen brauchen eine Virenprüfung. Bitte die Administration, KABA_CLAMAV einzurichten – oder entferne die Dateifragen."),
       blocking: true,
     });
   return { issues, snapshot };
@@ -255,7 +257,7 @@ export async function simulate(q: Q, boardId: string, def: FormDefinition, rawAn
   const hints: string[] = [];
   const assignees = res.assigneeIds.filter((id) => {
     const ok = editorUp(ctx.roles.get(id));
-    if (!ok) hints.push(`${names.get(id) ?? 'Eine Person'} kann im Board nicht mehr bearbeiten – die Karte bliebe unzugewiesen.`);
+    if (!ok) hints.push(trK("{0} kann im Board nicht mehr bearbeiten – die Karte bliebe unzugewiesen.", names.get(id) ?? trK("Eine Person")));
     return ok;
   });
   const flat = new Map(flattenQuestions(def).map((f) => [f.q.id, f.q]));
@@ -266,7 +268,7 @@ export async function simulate(q: Q, boardId: string, def: FormDefinition, rawAn
     return [{ name: field.name, value: fieldDisplay(qq, field, c.value, optionsOf(def, c)) }];
   });
   const dt = (d: FormCardResult['dueAt'], days: number | null) =>
-    d ? (d.hasTime ? new Date(d.iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin' }) : d.iso.slice(0, 10).split('-').reverse().join('.')) : days != null ? `in ${days} ${days === 1 ? 'Tag' : 'Tagen'} ab Eingang` : null;
+    d ? (d.hasTime ? new Date(d.iso).toLocaleString(uiRegion(), { timeZone: 'Europe/Berlin' }) : d.iso.slice(0, 10).split('-').reverse().join('.')) : days != null ? trK("in {0} {1} ab Eingang", days, days === 1 ? trK("Tag") : trK("Tagen")) : null;
   return {
     ev,
     issues,
@@ -274,7 +276,7 @@ export async function simulate(q: Q, boardId: string, def: FormDefinition, rawAn
       column: ctx.columns.find((c) => c.id === res.columnId)?.title ?? null,
       title: res.title,
       description: res.description,
-      labels: res.labelIds.map((id) => ctx.labels.find((l) => l.id === id)?.name || 'Label').filter(Boolean),
+      labels: res.labelIds.map((id) => ctx.labels.find((l) => l.id === id)?.name || trK("Label")).filter(Boolean),
       priority: res.priority,
       assignees: assignees.map((id) => names.get(id) ?? '?'),
       start: dt(res.startAt, null),
@@ -294,12 +296,12 @@ function fieldDisplay(q: FormQuestion, field: CustomField, v: unknown, options?:
   if ((field.type === 'select' || field.type === 'multiselect') && (q.type === 'choice' || q.type === 'multichoice')) {
     // Vorschau zeigt, was im Boardfeld landet (Zieloption), nicht die Formularbeschriftung
     const { map } = optionMap(q, field, options);
-    const label = (id: string) => (field.options as FieldOption[]).find((o) => o.id === map.get(id))?.label ?? '(nicht zugeordnet)';
+    const label = (id: string) => (field.options as FieldOption[]).find((o) => o.id === map.get(id))?.label ?? trK("(nicht zugeordnet)");
     return (Array.isArray(v) ? (v as string[]) : [String(v)]).map(label).join(', ');
   }
   if (Array.isArray(v)) return (v as string[]).map((id) => q.options?.find((o) => o.id === id)?.label ?? '').join(', ');
-  if (typeof v === 'boolean') return v ? 'Ja' : 'Nein';
-  if (typeof v === 'number') return field.type === 'currency' ? v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }) : v.toLocaleString('de-DE');
+  if (typeof v === 'boolean') return v ? trK("Ja") : trK("Nein");
+  if (typeof v === 'number') return field.type === 'currency' ? v.toLocaleString(uiRegion(), { style: 'currency', currency: 'EUR' }) : v.toLocaleString(uiRegion());
   if (q.type === 'choice') return q.options?.find((o) => o.id === v)?.label ?? String(v);
   return String(v);
 }
@@ -367,7 +369,7 @@ export async function goesToWaitlist(q: Q, f: FormRow): Promise<boolean> {
   return f.waitlist && f.maxSubmissions != null && (placesFull(f) || (await waitingCount(q, f.id)) > 0);
 }
 
-export const WAITLIST_LABEL = 'Warteliste';
+export const WAITLIST_LABEL = trK("Warteliste");
 /** Label „Warteliste“ des Boards; legt es an, wenn es fehlt (auch nach dem Löschen) */
 async function waitlistLabel(tx: Tx, boardId: string): Promise<string> {
   const [hit] = await tx.select({ id: schema.label.id }).from(schema.label).where(and(eq(schema.label.boardId, boardId), eq(schema.label.name, WAITLIST_LABEL))).limit(1);
@@ -386,12 +388,12 @@ export async function promoteSubmission(form: FormRow, submissionId: string, use
       .set({ waitlisted: false, promotedAt: new Date() })
       .where(and(eq(schema.formSubmission.id, submissionId), eq(schema.formSubmission.formId, form.id), eq(schema.formSubmission.waitlisted, true)))
       .returning();
-    if (!s) throw new HTTPException(409, { message: 'Diese Einsendung steht nicht (mehr) auf der Warteliste.' });
+    if (!s) throw new HTTPException(409, { message: trK("Diese Einsendung steht nicht (mehr) auf der Warteliste.") });
     await tx.update(schema.boardForm).set({ waitlistCount: dsql`greatest(${schema.boardForm.waitlistCount} - 1, 0)` }).where(eq(schema.boardForm.id, form.id));
     await lockCard(tx, s.cardId);
     const labels = await tx.select({ id: schema.label.id }).from(schema.label).where(and(eq(schema.label.boardId, form.boardId), eq(schema.label.name, WAITLIST_LABEL)));
     if (labels.length) await tx.delete(schema.cardLabel).where(and(eq(schema.cardLabel.cardId, s.cardId), inArray(schema.cardLabel.labelId, labels.map((l) => l.id))));
-    await logActivity(tx, s.cardId, userId, 'automation', { name: `Formular „${form.title}“`, text: 'Von der Warteliste nachgerückt.' });
+    await logActivity(tx, s.cardId, userId, 'automation', { name: trK("Formular „{0}“", form.title), text: trK("Von der Warteliste nachgerückt.") });
     await emitCard(tx, s.cardId, userId);
   });
 }
@@ -446,15 +448,15 @@ export async function publisherLost(q: Q, form: FormRow): Promise<boolean> {
 }
 
 export const CLOSED_TEXT: Record<FormClosedReason, string> = {
-  draft: 'Dieses Formular ist noch nicht veröffentlicht.',
-  paused: 'Dieses Formular nimmt gerade keine Einsendungen an.',
-  archived: 'Dieses Formular gibt es nicht mehr.',
-  notYet: 'Dieses Formular ist noch nicht geöffnet.',
-  closed: 'Die Einsendefrist für dieses Formular ist abgelaufen.',
-  full: 'Dieses Formular hat die maximale Zahl an Einsendungen erreicht.',
-  repair: 'Dieses Formular wird gerade überarbeitet und nimmt vorübergehend keine Einsendungen an.',
-  withdrawn: 'Diese Fassung des Formulars wurde zurückgezogen. Bitte lade das Formular neu.',
-  board: 'Dieses Formular nimmt keine Einsendungen mehr an.',
+  draft: trK("Dieses Formular ist noch nicht veröffentlicht."),
+  paused: trK("Dieses Formular nimmt gerade keine Einsendungen an."),
+  archived: trK("Dieses Formular gibt es nicht mehr."),
+  notYet: trK("Dieses Formular ist noch nicht geöffnet."),
+  closed: trK("Die Einsendefrist für dieses Formular ist abgelaufen."),
+  full: trK("Dieses Formular hat die maximale Zahl an Einsendungen erreicht."),
+  repair: trK("Dieses Formular wird gerade überarbeitet und nimmt vorübergehend keine Einsendungen an."),
+  withdrawn: trK("Diese Fassung des Formulars wurde zurückgezogen. Bitte lade das Formular neu."),
+  board: trK("Dieses Formular nimmt keine Einsendungen mehr an."),
 };
 
 /* ---------- Uploads ---------- */
@@ -478,7 +480,7 @@ export function checkUploadRefs(def: FormDefinition, answers: FormAnswers, uploa
   const check = (key: string, v: unknown) => {
     for (const id of Array.isArray(v) ? (v as string[]) : []) {
       const u = byId.get(id);
-      if (!u || u.key !== key) throw new FormInputError('Eine Datei gehört nicht zu dieser Frage.');
+      if (!u || u.key !== key) throw new FormInputError(trK("Eine Datei gehört nicht zu dieser Frage."));
     }
   };
   for (const f of flattenQuestions(def)) {
@@ -521,10 +523,10 @@ export class FormSubmitError extends HTTPException {}
 export async function submitSession(input: { sessionId: string; userId: string | null; rawAnswers: unknown; attempt: string; contact?: string | null }): Promise<SubmitResult> {
   return db.transaction(async (tx) => {
     const [session] = await tx.select().from(schema.formSession).where(eq(schema.formSession.id, input.sessionId)).for('update');
-    if (!session || (input.userId && session.userId !== input.userId)) throw new HTTPException(404, { message: 'Sitzung nicht gefunden' });
+    if (!session || (input.userId && session.userId !== input.userId)) throw new HTTPException(404, { message: trK("Sitzung nicht gefunden") });
     const [form] = await tx.select().from(schema.boardForm).where(eq(schema.boardForm.id, session.formId)).for('update');
     const [version] = await tx.select().from(schema.formVersion).where(eq(schema.formVersion.id, session.versionId));
-    if (!form || !version) throw new HTTPException(404, { message: 'Formular nicht gefunden' });
+    if (!form || !version) throw new HTTPException(404, { message: trK("Formular nicht gefunden") });
     const def = version.definition;
 
     let answers: FormAnswers;
@@ -539,16 +541,16 @@ export async function submitSession(input: { sessionId: string; userId: string |
     if (session.submittedAt) {
       const [prev] = await tx.select().from(schema.formSubmission).where(eq(schema.formSubmission.sessionId, session.id));
       if (prev && prev.attempt === input.attempt && prev.payloadHash === hash) return confirmation(tx, prev, def, input.userId, form.boardId);
-      throw new HTTPException(409, { message: 'Diese Einsendung ist bereits eingegangen. Für eine weitere Anfrage das Formular neu öffnen.' });
+      throw new HTTPException(409, { message: trK("Diese Einsendung ist bereits eingegangen. Für eine weitere Anfrage das Formular neu öffnen.") });
     }
-    if (session.expiresAt < new Date()) throw new HTTPException(410, { message: 'Die Sitzung ist abgelaufen. Bitte das Formular neu öffnen.' });
+    if (session.expiresAt < new Date()) throw new HTTPException(410, { message: trK("Die Sitzung ist abgelaufen. Bitte das Formular neu öffnen.") });
 
     const ctx = await loadBoardCtx(tx, form.boardId);
     if (await publisherLost(tx, form)) throw new HTTPException(409, { message: CLOSED_TEXT.paused });
     const block = runtimeBlock(form, ctx.board, version);
     if (block) throw new HTTPException(block === 'full' || block === 'closed' ? 410 : 409, { message: CLOSED_TEXT[block] });
     if (input.userId && !(await canSubmitInternal(tx, form, ctx.board, input.userId)))
-      throw new HTTPException(403, { message: 'Du darfst dieses Formular nicht mehr einsenden.' });
+      throw new HTTPException(403, { message: trK("Du darfst dieses Formular nicht mehr einsenden.") });
 
     const uploads = await sessionUploads(tx, session.id);
     const infos = uploads.filter((u) => !u.attachmentId).map(uploadInfo);
@@ -559,35 +561,35 @@ export async function submitSession(input: { sessionId: string; userId: string |
     }
     const ev = evaluateForm(def, answers);
     const issues = validateForm(def, ev, { uploads: infos });
-    if (issues.length) throw new HTTPException(422, { message: 'Bitte die markierten Angaben prüfen.', cause: { issues } });
+    if (issues.length) throw new HTTPException(422, { message: trK("Bitte die markierten Angaben prüfen."), cause: { issues } });
     const res = resolveFormCard(def, ev, { snapshot: version.snapshot, uploads: infos });
     if (res.errors.length) throw new HTTPException(422, { message: res.errors[0]!, cause: { issues: [] } });
 
     // Verweise gegen das Board prüfen: fehlende Ziele blockieren, nie still umleiten (Z03, V02)
     const repair: string[] = [];
     const column = ctx.columns.find((c) => c.id === res.columnId);
-    if (!column) repair.push('Die Zielspalte gibt es nicht mehr.');
+    if (!column) repair.push(trK("Die Zielspalte gibt es nicht mehr."));
     const labelIds = res.labelIds.filter((id) => ctx.labels.some((l) => l.id === id));
-    if (labelIds.length !== res.labelIds.length) repair.push('Ein zugeordnetes Label gibt es nicht mehr.');
+    if (labelIds.length !== res.labelIds.length) repair.push(trK("Ein zugeordnetes Label gibt es nicht mehr."));
     const flat = new Map(flattenQuestions(def).map((f) => [f.q.id, f.q]));
     const custom: Record<string, unknown> = {};
     for (const c of res.custom) {
       const field = ctx.fields.find((f) => f.id === c.fieldId);
       const qq = flat.get(c.q);
       if (!field || !qq) {
-        repair.push('Ein zugeordnetes Boardfeld gibt es nicht mehr.');
+        repair.push(trK("Ein zugeordnetes Boardfeld gibt es nicht mehr."));
         continue;
       }
       const v = toFieldValue(qq, field, c.value, optionsOf(def, c));
       if (v === Symbol.for('missing')) {
-        repair.push(`Im Feld „${field.name}“ fehlt eine Auswahl.`);
+        repair.push(trK("Im Feld „{0}“ fehlt eine Auswahl.", field.name));
         continue;
       }
       try {
         const n = normalizeFieldValue(field, v);
         if (n !== null) custom[field.id] = n;
       } catch {
-        repair.push(`Der Wert für „${field.name}“ passt nicht mehr zum Feld.`);
+        repair.push(trK("Der Wert für „{0}“ passt nicht mehr zum Feld.", field.name));
       }
     }
     if (repair.length) {
@@ -646,9 +648,9 @@ export async function submitSession(input: { sessionId: string; userId: string |
       await addWatchers(tx, cardId, assignees);
     }
     if (lost.length) {
-      await logActivity(tx, cardId, null, 'automation', { name: `Formular „${form.title}“`, text: 'Eine vorgesehene Person hat keinen Zugriff mehr auf das Board. Die Karte ist nicht zugewiesen.' });
+      await logActivity(tx, cardId, null, 'automation', { name: trK("Formular „{0}“", form.title), text: trK("Eine vorgesehene Person hat keinen Zugriff mehr auf das Board. Die Karte ist nicht zugewiesen.") });
       const owners = [...ctx.roles].filter(([, r]) => r === 'owner').map(([id]) => id);
-      await notify(tx, { userIds: owners, type: 'automation', boardId: form.boardId, cardId, actorId: null, text: `Formular „${form.title}“: Eine vorgesehene Person hat keinen Zugriff mehr. Bitte die Zuordnung prüfen.` });
+      await notify(tx, { userIds: owners, type: 'automation', boardId: form.boardId, cardId, actorId: null, text: trK("Formular „{0}“: Eine vorgesehene Person hat keinen Zugriff mehr. Bitte die Zuordnung prüfen.", form.title) });
     }
     // Dateien: geprüfte Uploads werden normale Anhänge (gleiche ID, gleicher Speicherort)
     const used = new Set(res.files);
@@ -716,7 +718,7 @@ export async function submitSession(input: { sessionId: string; userId: string |
       for (const g of gm) toNotify.add(g.id);
     }
     for (const a of assignees) toNotify.delete(a);
-    if (toNotify.size) await notify(tx, { userIds: [...toNotify], type: 'form', boardId: form.boardId, cardId, actorId, text: `${form.title} · ${number}${waitlisted ? ' (Warteliste)' : ''}` });
+    if (toNotify.size) await notify(tx, { userIds: [...toNotify], type: 'form', boardId: form.boardId, cardId, actorId, text: `${form.title} · ${number}${waitlisted ? (" " + trK("(Warteliste)")) : ''}` });
 
     await finishCardCreate(tx, {
       boardId: form.boardId,
@@ -826,7 +828,7 @@ export async function guardFormDependencies(
   const deps = await formDependencies(db, boardId, what);
   if (deps.length && !confirmed)
     throw new HTTPException(409, {
-      message: `Das wird von ${deps.length === 1 ? 'dem Formular' : 'den Formularen'} ${deps.map((d) => `„${d.title}“`).join(', ')} verwendet. Danach nehmen ${deps.length === 1 ? 'es' : 'sie'} keine Einsendungen mehr an, bis die Kartenanlage angepasst ist.`,
+      message: trK("Das wird von {0} {1} verwendet. Danach nehmen {2} keine Einsendungen mehr an, bis die Kartenanlage angepasst ist.", deps.length === 1 ? trK("dem Formular") : trK("den Formularen"), deps.map((d) => `„${d.title}“`).join(', '), deps.length === 1 ? 'es' : 'sie'),
       cause: { formDeps: deps },
     });
   return async () => {

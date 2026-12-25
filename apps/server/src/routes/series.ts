@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 /* 0.66: Serien (wiederkehrende Karten) lesen und ändern */
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
@@ -22,7 +23,7 @@ import {
 
 async function loadSeries(id: string) {
   const [s] = await db.select().from(schema.cardSeries).where(eq(schema.cardSeries.id, id));
-  if (!s) throw new HTTPException(404, { message: 'Serie nicht gefunden' });
+  if (!s) throw new HTTPException(404, { message: trK("Serie nicht gefunden") });
   return s;
 }
 
@@ -34,7 +35,7 @@ async function checkRule(tx: Tx, boardId: string, rule: SeriesRule) {
       .select({ id: schema.column.id })
       .from(schema.column)
       .where(and(eq(schema.column.id, rule.targetColumnId), eq(schema.column.boardId, boardId)));
-    if (!col) throw new HTTPException(400, { message: 'Die Zielspalte gehört nicht zu diesem Board.' });
+    if (!col) throw new HTTPException(400, { message: trK("Die Zielspalte gehört nicht zu diesem Board.") });
   }
 }
 
@@ -67,8 +68,8 @@ export const series = new Hono<AppEnv>()
     const { rule } = c.req.valid('json');
     const seriesId = await txRetry(`series ${id}`, async (tx) => {
       const [cur] = await tx.select().from(schema.card).where(eq(schema.card.id, id)).for('update');
-      if (!cur) throw new HTTPException(404, { message: 'Karte nicht gefunden' });
-      if (cur.completedAt || cur.archivedAt) throw new HTTPException(409, { message: 'Erledigte oder archivierte Karten starten keine Serie.' });
+      if (!cur) throw new HTTPException(404, { message: trK("Karte nicht gefunden") });
+      if (cur.completedAt || cur.archivedAt) throw new HTTPException(409, { message: trK("Erledigte oder archivierte Karten starten keine Serie.") });
       await checkRule(tx, card.boardId, rule as SeriesRule);
       if (cur.seriesId) {
         const [s] = await tx.select().from(schema.cardSeries).where(eq(schema.cardSeries.id, cur.seriesId)).for('update');
@@ -95,11 +96,11 @@ export const series = new Hono<AppEnv>()
     const body = c.req.valid('json');
     const result = await txRetry(`series ${id}`, async (tx) => {
       const [s] = await tx.select().from(schema.cardSeries).where(eq(schema.cardSeries.id, id)).for('update');
-      if (!s) throw new HTTPException(404, { message: 'Serie nicht gefunden' });
+      if (!s) throw new HTTPException(404, { message: trK("Serie nicht gefunden") });
       if (s.version !== body.expectedVersion) return { conflict: true as const };
       let spawned: string | null = null;
       if (body.rule) {
-        if (s.status === 'ended' && body.status !== 'active') throw new HTTPException(409, { message: 'Die Serie ist beendet. Nimm sie zuerst wieder auf.' });
+        if (s.status === 'ended' && body.status !== 'active') throw new HTTPException(409, { message: trK("Die Serie ist beendet. Nimm sie zuerst wieder auf.") });
         await checkRule(tx, s.boardId, body.rule as SeriesRule);
         await updateSeriesRule(tx, s, body.rule as SeriesRule);
         s.rule = body.rule as SeriesRule;
@@ -109,7 +110,7 @@ export const series = new Hono<AppEnv>()
         if (body.status === 'paused') {
           await tx.update(schema.cardSeries).set({ status: 'paused', statusReason: null, version: s.version + 1, updatedAt: new Date() }).where(eq(schema.cardSeries.id, id));
         } else if (body.status === 'ended') {
-          await endSeries(tx, id, 'Beendet');
+          await endSeries(tx, id, trK("Beendet"));
         } else {
           spawned = await resumeSeries(tx, s, user.id);
         }
@@ -118,7 +119,7 @@ export const series = new Hono<AppEnv>()
       return { conflict: false as const };
     });
     const dto = await seriesForCard(db, id);
-    if (result.conflict) return c.json({ conflict: true, message: 'Jemand anderes hat die Serie inzwischen geändert.', series: dto }, 409);
+    if (result.conflict) return c.json({ conflict: true, message: trK("Jemand anderes hat die Serie inzwischen geändert."), series: dto }, 409);
     return c.json(dto);
   })
 
@@ -133,9 +134,9 @@ export const series = new Hono<AppEnv>()
     await assertBoard(s0.boardId, user.id, 'editor');
     const next = await txRetry(`series continue ${id}`, async (tx) => {
       const [s] = await tx.select().from(schema.cardSeries).where(eq(schema.cardSeries.id, id)).for('update');
-      if (!s) throw new HTTPException(404, { message: 'Serie nicht gefunden' });
-      if (s.status !== 'active') throw new HTTPException(409, { message: 'Die Serie ist nicht aktiv. Setze sie zuerst fort.' });
-      if (s.rule.mode === 'calendar') throw new HTTPException(409, { message: 'Kalenderserien legen ihre Karten selbst an.' });
+      if (!s) throw new HTTPException(404, { message: trK("Serie nicht gefunden") });
+      if (s.status !== 'active') throw new HTTPException(409, { message: trK("Die Serie ist nicht aktiv. Setze sie zuerst fort.") });
+      if (s.rule.mode === 'calendar') throw new HTTPException(409, { message: trK("Kalenderserien legen ihre Karten selbst an.") });
       const nextId = await continueSeries(tx, s, user.id);
       await emitOpen(tx, id, user.id, [nextId]);
       return nextId;
@@ -152,8 +153,8 @@ export const series = new Hono<AppEnv>()
     const { cardId } = c.req.valid('json');
     const next = await txRetry(`series skip ${id}`, async (tx) => {
       const [card] = await tx.select().from(schema.card).where(eq(schema.card.id, cardId)).for('update');
-      if (!card || card.seriesId !== id) throw new HTTPException(404, { message: 'Karte gehört nicht zu dieser Serie' });
-      if (card.completedAt || card.archivedAt) throw new HTTPException(409, { message: 'Nur offene Vorkommen lassen sich auslassen.' });
+      if (!card || card.seriesId !== id) throw new HTTPException(404, { message: trK("Karte gehört nicht zu dieser Serie") });
+      if (card.completedAt || card.archivedAt) throw new HTTPException(409, { message: trK("Nur offene Vorkommen lassen sich auslassen.") });
       const [s] = await tx.select().from(schema.cardSeries).where(eq(schema.cardSeries.id, id)).for('update');
       const nextId = await skipCard(tx, s!, card, user.id);
       await emitCard(tx, cardId, user.id);
@@ -172,7 +173,7 @@ export const series = new Hono<AppEnv>()
     const { cardId } = c.req.valid('json');
     await txRetry(`series template ${id}`, async (tx) => {
       const [card] = await tx.select().from(schema.card).where(eq(schema.card.id, cardId));
-      if (!card || card.seriesId !== id) throw new HTTPException(404, { message: 'Karte gehört nicht zu dieser Serie' });
+      if (!card || card.seriesId !== id) throw new HTTPException(404, { message: trK("Karte gehört nicht zu dieser Serie") });
       const [s] = await tx.select().from(schema.cardSeries).where(eq(schema.cardSeries.id, id)).for('update');
       await tx
         .update(schema.cardSeries)

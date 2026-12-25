@@ -1,3 +1,4 @@
+import { trK } from '../locale';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Globe, Mail, MapPin, Phone, Smartphone, Users } from 'lucide-react';
@@ -28,7 +29,7 @@ export function PersonName({ id, name, className, children }: { id: string; name
         e.stopPropagation();
         openPerson(id);
       }}
-      aria-label={`Profil von ${name}`}
+      aria-label={trK("Profil von {0}", name)}
     >
       {children ?? name}
     </button>
@@ -58,8 +59,8 @@ const linkCls = 'text-accent-fg underline underline-offset-2';
 
 function PersonBody({ id }: { id: string }) {
   const { data: p, isLoading, error } = useQuery({ queryKey: ['person', id], queryFn: () => api.get<PersonInfo>(`/api/people/${id}`), staleTime: 60_000 });
-  if (isLoading) return <p className="p-4 text-sm text-[var(--ink-soft)]">Lädt …</p>;
-  if (error || !p) return <p className="p-4 text-sm">{(error as Error)?.message ?? 'Profil nicht verfügbar.'}</p>;
+  if (isLoading) return <p className="p-4 text-sm text-[var(--ink-soft)]">{trK("Lädt …")}</p>;
+  if (error || !p) return <p className="p-4 text-sm">{(error as Error)?.message ?? trK("Profil nicht verfügbar.")}</p>;
   const pr = p.profile;
   const headline = pr ? [pr.jobTitle, pr.company].filter(Boolean).join(' · ') : '';
   return (
@@ -69,38 +70,38 @@ function PersonBody({ id }: { id: string }) {
         <div className="min-w-0">
           <p className="text-lg font-semibold break-words">{p.name}</p>
           {headline && <p className="text-sm text-[var(--ink-soft)]">{headline}</p>}
-          {p.guest && <p className="mt-1 text-xs text-[var(--ink-soft)]">Gast über einen Gastlink</p>}
+          {p.guest && <p className="mt-1 text-xs text-[var(--ink-soft)]">{trK("Gast über einen Gastlink")}</p>}
         </div>
       </div>
       <dl className="flex flex-col divide-y divide-[var(--line)]">
         {p.email && (
-          <Row icon={<Mail size={14} />} label="E-Mail">
+          <Row icon={<Mail size={14} />} label={trK("E-Mail")}>
             <a className={linkCls} href={`mailto:${p.email}`}>
               {p.email}
             </a>
           </Row>
         )}
         {pr?.phone && (
-          <Row icon={<Phone size={14} />} label="Telefon">
+          <Row icon={<Phone size={14} />} label={trK("Telefon")}>
             <a className={linkCls} href={telHref(pr.phone)}>
               {pr.phone}
             </a>
           </Row>
         )}
         {pr?.mobile && (
-          <Row icon={<Smartphone size={14} />} label="Mobil">
+          <Row icon={<Smartphone size={14} />} label={trK("Mobil")}>
             <a className={linkCls} href={telHref(pr.mobile)}>
               {pr.mobile}
             </a>
           </Row>
         )}
         {pr?.department && (
-          <Row icon={<Users size={14} />} label="Abteilung / Bereich">
+          <Row icon={<Users size={14} />} label={trK("Abteilung / Bereich")}>
             {pr.department}
           </Row>
         )}
         {pr?.location && (
-          <Row icon={<MapPin size={14} />} label="Standort">
+          <Row icon={<MapPin size={14} />} label={trK("Standort")}>
             {pr.location}
           </Row>
         )}
@@ -114,11 +115,11 @@ function PersonBody({ id }: { id: string }) {
       </dl>
       {pr?.about && (
         <div>
-          <h3 className="text-xs text-[var(--ink-soft)]">Über mich</h3>
+          <h3 className="text-xs text-[var(--ink-soft)]">{trK("Über mich")}</h3>
           <p className="mt-1 text-sm whitespace-pre-line">{pr.about}</p>
         </div>
       )}
-      {!p.guest && !pr && <p className="text-sm text-[var(--ink-soft)]">{p.name} hat keine weiteren Angaben freigegeben.</p>}
+      {!p.guest && !pr && <p className="text-sm text-[var(--ink-soft)]">{p.name} {trK("hat keine weiteren Angaben freigegeben.")}</p>}
     </div>
   );
 }
@@ -127,7 +128,7 @@ function PersonBody({ id }: { id: string }) {
 export function PersonDialogHost() {
   const id = useSyncExternalStore(subscribe, () => current);
   return (
-    <Sheet open={!!id} onOpenChange={(o) => !o && set(null)} title="Profil" side="center">
+    <Sheet open={!!id} onOpenChange={(o) => !o && set(null)} title={trK("Profil")} side="center">
       {id ? <PersonBody id={id} /> : <span />}
     </Sheet>
   );

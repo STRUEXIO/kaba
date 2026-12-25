@@ -1,3 +1,4 @@
+import { trK, uiRegion } from '../locale';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, CalendarPlus, Copy, KeyRound, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
@@ -9,7 +10,7 @@ import { Button, cx, Sheet } from './ui/ui';
 import { writeClipboard } from '../lib/clipboard';
 
 const inputCls = 'min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-base sm:min-h-10 sm:text-sm';
-const fmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+const fmt = new Intl.DateTimeFormat(uiRegion(), { dateStyle: 'medium', timeStyle: 'short' });
 const when = (iso: string | null, never = 'nie') => (iso ? fmt.format(new Date(iso)) : never);
 
 /** Geheimnis einmalig anzeigen: markierbares Feld + Kopieren */
@@ -23,13 +24,13 @@ export function SecretBox({ label, value, hint, extra }: { label: string; value:
           onClick={async () => {
             try {
               await writeClipboard(value);
-              toast.info('Kopiert.');
+              toast.info(trK("Kopiert."));
             } catch {
-              toast.info('Kopieren nicht möglich – bitte markieren und kopieren.');
+              toast.info(trK("Kopieren nicht möglich – bitte markieren und kopieren."));
             }
           }}
         >
-          <Copy size={16} /> Kopieren
+          <Copy size={16} /> {trK("Kopieren")}
         </Button>
       </div>
       {hint && <p className="text-xs text-[var(--ink-soft)]">{hint}</p>}
@@ -58,7 +59,7 @@ export function CalendarFeedPanel({ boardId }: { boardId: string | null }) {
     try {
       await api.patch(`/api/me/feeds/${feed.id}`, { dates: d });
       void queryClient.invalidateQueries({ queryKey: feedsKey });
-      toast.info('Gespeichert. Kalender-Apps übernehmen das beim nächsten Abruf.');
+      toast.info(trK("Gespeichert. Kalender-Apps übernehmen das beim nächsten Abruf."));
     } catch (err) {
       queryClient.setQueryData(feedsKey, before);
       toast.error((err as Error).message);
@@ -66,7 +67,7 @@ export function CalendarFeedPanel({ boardId }: { boardId: string | null }) {
   };
 
   const create = async () => {
-    if (feed && !window.confirm('Neuen Link erzeugen? Der bisherige Link hört sofort auf zu funktionieren – Kalender damit müssen neu abonniert werden.')) return;
+    if (feed && !window.confirm(trK("Neuen Link erzeugen? Der bisherige Link hört sofort auf zu funktionieren – Kalender damit müssen neu abonniert werden."))) return;
     setBusy(true);
     try {
       setCreated(await api.post<CalendarFeedCreated>('/api/me/feeds', { boardId, dates }));
@@ -82,12 +83,12 @@ export function CalendarFeedPanel({ boardId }: { boardId: string | null }) {
     <div className="flex flex-col gap-3">
       <p className="text-sm text-[var(--ink-soft)]">
         {boardId
-          ? 'Alle Karten dieses Boards mit Datum als Kalender-Abo – z. B. in Outlook, Google Kalender oder auf dem Handy.'
-          : 'Alle Karten mit Datum, für die du zuständig bist – über alle Boards. Kalender-Apps aktualisieren das Abo etwa stündlich.'}{' '}
-        Erledigte Karten bleiben 30 Tage mit ✓ sichtbar.
+          ? trK("Alle Karten dieses Boards mit Datum als Kalender-Abo – z. B. in Outlook, Google Kalender oder auf dem Handy.")
+          : trK("Alle Karten mit Datum, für die du zuständig bist – über alle Boards. Kalender-Apps aktualisieren das Abo etwa stündlich.")}{' '}
+        {trK("Erledigte Karten bleiben 30 Tage mit ✓ sichtbar.")}
       </p>
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-sm font-medium">Was soll im Kalender stehen?</legend>
+        <legend className="mb-1 text-sm font-medium">{trK("Was soll im Kalender stehen?")}</legend>
         {CALENDAR_FEED_DATES.map((o) => (
           <label key={o.value} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg px-1 py-1.5 text-sm hover:bg-black/[0.03] dark:hover:bg-white/5">
             <input
@@ -106,34 +107,34 @@ export function CalendarFeedPanel({ boardId }: { boardId: string | null }) {
       </fieldset>
       {created ? (
         <SecretBox
-          label="Abo-Link"
+          label={trK("Abo-Link")}
           value={created.url}
-          hint="Wer diesen Link kennt, sieht die Fristen. Er wird nur jetzt angezeigt; du kannst jederzeit einen neuen erzeugen."
+          hint={trK("Wer diesen Link kennt, sieht die Fristen. Er wird nur jetzt angezeigt; du kannst jederzeit einen neuen erzeugen.")}
           extra={
             <a href={created.webcalUrl} className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-medium text-accent-fg underline-offset-2 hover:underline">
-              <CalendarPlus size={16} /> In Kalender-App öffnen
+              <CalendarPlus size={16} /> {trK("In Kalender-App öffnen")}
             </a>
           }
         />
       ) : feed ? (
         <p className="text-sm">
-          Abo aktiv seit {when(feed.createdAt)} · zuletzt abgerufen: {when(feed.lastUsedAt, 'noch nie')}
+          {trK("Abo aktiv seit")} {when(feed.createdAt)} {trK("· zuletzt abgerufen:")} {when(feed.lastUsedAt, trK("noch nie"))}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button variant={feed ? undefined : 'primary'} disabled={busy} onClick={create}>
-          {feed ? <RefreshCw size={16} /> : <CalendarPlus size={16} />} {feed ? 'Neuen Link erzeugen' : 'Abo-Link erzeugen'}
+          {feed ? <RefreshCw size={16} /> : <CalendarPlus size={16} />} {feed ? trK("Neuen Link erzeugen") : trK("Abo-Link erzeugen")}
         </Button>
         {feed && (
           <Button
             onClick={async () => {
-              if (!window.confirm('Abo beenden? Der Link funktioniert danach nicht mehr.')) return;
+              if (!window.confirm(trK("Abo beenden? Der Link funktioniert danach nicht mehr."))) return;
               await api.del(`/api/me/feeds/${feed.id}`);
               setCreated(null);
               void queryClient.invalidateQueries({ queryKey: feedsKey });
             }}
           >
-            <Trash2 size={16} /> Abo beenden
+            <Trash2 size={16} /> {trK("Abo beenden")}
           </Button>
         )}
       </div>
@@ -143,7 +144,7 @@ export function CalendarFeedPanel({ boardId }: { boardId: string | null }) {
 
 export function CalendarFeedSheet({ boardId, open, onClose }: { boardId: string; open: boolean; onClose: () => void }) {
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Kalender abonnieren" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Kalender abonnieren")} side="center">
       <div className="p-4">{open && <CalendarFeedPanel boardId={boardId} />}</div>
     </Sheet>
   );
@@ -163,12 +164,11 @@ export function ApiTokensSection() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">API-Zugriff</h2>
+      <h2 className="text-lg font-semibold">{trK("API-Zugriff")}</h2>
       <p className="text-sm text-[var(--ink-soft)]">
-        Persönliche Tokens für Skripte und Werkzeuge wie n8n. Ein Token darf genau das, was du darfst – „nur lesen“ verhindert jede Änderung. Senden
-        als <code className="rounded bg-[var(--column)] px-1">Authorization: Bearer …</code>, Beschreibung unter <code className="rounded bg-[var(--column)] px-1">docs/api.md</code>.
+        {trK("Persönliche Tokens für Skripte und Werkzeuge wie n8n. Ein Token darf genau das, was du darfst – „nur lesen“ verhindert jede Änderung. Senden als")} <code className="rounded bg-[var(--column)] px-1">{trK("Authorization: Bearer …")}</code>{trK(", Beschreibung unter")} <code className="rounded bg-[var(--column)] px-1">docs/api.md</code>.
       </p>
-      {fresh && <SecretBox label="Neuer Token" value={fresh} hint="Nur jetzt sichtbar. Sicher aufbewahren – wer ihn hat, handelt in deinem Namen." />}
+      {fresh && <SecretBox label={trK("Neuer Token")} value={fresh} hint={trK("Nur jetzt sichtbar. Sicher aufbewahren – wer ihn hat, handelt in deinem Namen.")} />}
       {adding ? (
         <form
           className="flex flex-col gap-3 rounded-xl border border-[var(--line)] p-3"
@@ -190,15 +190,15 @@ export function ApiTokensSection() {
           }}
         >
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Wofür?
-            <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} placeholder="z. B. n8n Wochenbericht" autoFocus />
+            {trK("Wofür?")}
+            <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} placeholder={trK("z. B. n8n Wochenbericht")} autoFocus />
           </label>
           <fieldset className="flex flex-wrap gap-2">
-            <legend className="mb-1 text-sm font-medium">Rechte</legend>
+            <legend className="mb-1 text-sm font-medium">{trK("Rechte")}</legend>
             {(
               [
-                ['read', 'Nur lesen'],
-                ['write', 'Lesen und ändern'],
+                ['read', trK("Nur lesen")],
+                ['write', trK("Lesen und ändern")],
               ] as const
             ).map(([v, l]) => (
               <label key={v} className={cx('flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm', scope === v ? 'border-accent bg-accent-soft/50' : 'border-[var(--line)]')}>
@@ -208,26 +208,26 @@ export function ApiTokensSection() {
             ))}
           </fieldset>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Gültig
+            {trK("Gültig")}
             <select className={inputCls} value={expires} onChange={(e) => setExpires(e.target.value)}>
-              <option value="30">30 Tage</option>
-              <option value="90">90 Tage</option>
-              <option value="365">1 Jahr</option>
-              <option value="">unbegrenzt</option>
+              <option value="30">{trK("30 Tage")}</option>
+              <option value="90">{trK("90 Tage")}</option>
+              <option value="365">{trK("1 Jahr")}</option>
+              <option value="">{trK("unbegrenzt")}</option>
             </select>
           </label>
           <div className="flex justify-end gap-2">
             <Button type="button" onClick={() => setAdding(false)}>
-              Abbrechen
+              {trK("Abbrechen")}
             </Button>
             <Button type="submit" variant="primary" disabled={!name.trim()}>
-              Token erzeugen
+              {trK("Token erzeugen")}
             </Button>
           </div>
         </form>
       ) : (
         <Button className="self-start" onClick={() => (setFresh(null), setAdding(true))}>
-          <KeyRound size={16} /> Neuer Token
+          <KeyRound size={16} /> {trK("Neuer Token")}
         </Button>
       )}
       {!!tokens?.length && (
@@ -241,15 +241,15 @@ export function ApiTokensSection() {
                     {t.name} <span className="font-mono text-xs font-normal text-[var(--ink-soft)]">{t.prefix}…</span>
                   </p>
                   <p className="truncate text-xs text-[var(--ink-soft)]">
-                    {t.scope === 'read' ? 'nur lesen' : 'lesen und ändern'} · zuletzt benutzt: {when(t.lastUsedAt)} ·{' '}
-                    {expired ? <span className="text-rose-600">abgelaufen</span> : t.expiresAt ? `gültig bis ${when(t.expiresAt)}` : 'ohne Ablauf'}
+                    {t.scope === 'read' ? trK("nur lesen") : trK("lesen und ändern")} {trK("· zuletzt benutzt:")} {when(t.lastUsedAt)} ·{' '}
+                    {expired ? <span className="text-rose-600">{trK("abgelaufen")}</span> : t.expiresAt ? trK("gültig bis {0}", when(t.expiresAt)) : trK("ohne Ablauf")}
                   </p>
                 </div>
                 <button
-                  aria-label={`Token „${t.name}“ widerrufen`}
+                  aria-label={trK("Token „{0}“ widerrufen", t.name)}
                   className="inline-flex size-10 items-center justify-center rounded-md text-[var(--ink-soft)] hover:text-rose-600"
                   onClick={async () => {
-                    if (!window.confirm(`Token „${t.name}“ widerrufen? Skripte damit funktionieren sofort nicht mehr.`)) return;
+                    if (!window.confirm(trK("Token „{0}“ widerrufen? Skripte damit funktionieren sofort nicht mehr.", t.name))) return;
                     await api.del(`/api/me/tokens/${t.id}`);
                     void queryClient.invalidateQueries({ queryKey: tokensKey });
                   }}
@@ -268,11 +268,11 @@ export function ApiTokensSection() {
 /* ---------- Webhooks ---------- */
 
 const GROUPS: [string, string][] = [
-  ['card', 'Karten'],
-  ['comment', 'Kommentare'],
-  ['column', 'Spalten'],
-  ['members', 'Mitglieder'],
-  ['board', 'Board, Labels, Felder'],
+  ['card', trK("Karten")],
+  ['comment', trK("Kommentare")],
+  ['column', trK("Spalten")],
+  ['members', trK("Mitglieder")],
+  ['board', trK("Board, Labels, Felder")],
 ];
 
 export function WebhooksSheet({ boardId, open, onClose }: { boardId: string; open: boolean; onClose: () => void }) {
@@ -290,7 +290,7 @@ export function WebhooksSheet({ boardId, open, onClose }: { boardId: string; ope
   };
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && close()} title={editing ? (editing === 'new' ? 'Neuer Webhook' : 'Webhook bearbeiten') : log ? 'Zustellungen' : 'Webhooks'}>
+    <Sheet open={open} onOpenChange={(o) => !o && close()} title={editing ? (editing === 'new' ? trK("Neuer Webhook") : trK("Webhook bearbeiten")) : log ? trK("Zustellungen") : 'Webhooks'}>
       {editing ? (
         <WebhookEditor
           boardId={boardId}
@@ -306,14 +306,13 @@ export function WebhooksSheet({ boardId, open, onClose }: { boardId: string; ope
       ) : (
         <div className="flex flex-col gap-3 p-4">
           <p className="text-sm text-[var(--ink-soft)]">
-            KaBa schickt Änderungen an diesem Board als JSON per POST an eine Adresse – etwa an n8n, Zapier oder ein eigenes Skript. Jede Lieferung ist
-            mit einem Schlüssel signiert (Header <code>X-KaBa-Signature</code>).
+            {trK("KaBa schickt Änderungen an diesem Board als JSON per POST an eine Adresse – etwa an n8n, Zapier oder ein eigenes Skript. Jede Lieferung ist mit einem Schlüssel signiert (Header")} <code>X-KaBa-Signature</code>).
           </p>
-          {secret && <SecretBox label="Signaturschlüssel" value={secret} hint="Nur jetzt sichtbar. Im Empfänger hinterlegen, um Lieferungen zu prüfen." />}
+          {secret && <SecretBox label={trK("Signaturschlüssel")} value={secret} hint={trK("Nur jetzt sichtbar. Im Empfänger hinterlegen, um Lieferungen zu prüfen.")} />}
           <Button variant="primary" className="self-start" onClick={() => (setSecret(null), setEditing('new'))}>
-            <Plus size={16} /> Neuer Webhook
+            <Plus size={16} /> {trK("Neuer Webhook")}
           </Button>
-          {hooks && !hooks.length && <p className="text-sm text-[var(--ink-soft)]">Noch keine Webhooks.</p>}
+          {hooks && !hooks.length && <p className="text-sm text-[var(--ink-soft)]">{trK("Noch keine Webhooks.")}</p>}
           <ul className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
             {hooks?.map((h) => (
               <li key={h.id} className="flex flex-col gap-2 px-3 py-2.5">
@@ -325,13 +324,13 @@ export function WebhooksSheet({ boardId, open, onClose }: { boardId: string; ope
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-mono text-sm">{h.url}</p>
                     <p className="text-xs text-[var(--ink-soft)]">
-                      {h.events.length ? GROUPS.filter(([g]) => h.events.includes(g)).map(([, l]) => l).join(', ') : 'alle Ereignisse'} ·{' '}
-                      {!h.enabled ? 'pausiert' : h.lastDeliveryAt ? `zuletzt ${when(h.lastDeliveryAt)}` : 'noch nichts gesendet'}
+                      {h.events.length ? GROUPS.filter(([g]) => h.events.includes(g)).map(([, l]) => l).join(', ') : trK("alle Ereignisse")} ·{' '}
+                      {!h.enabled ? trK("pausiert") : h.lastDeliveryAt ? trK("zuletzt {0}", when(h.lastDeliveryAt)) : trK("noch nichts gesendet")}
                     </p>
                     {h.lastError && (
                       <p className="text-xs text-rose-600">
                         {h.lastError}
-                        {h.enabled && h.nextAttemptAt ? ` · nächster Versuch ${when(h.nextAttemptAt)}` : ''}
+                        {h.enabled && h.nextAttemptAt ? (" " + trK("· nächster Versuch {0}", when(h.nextAttemptAt))) : ''}
                       </p>
                     )}
                   </div>
@@ -340,27 +339,27 @@ export function WebhooksSheet({ boardId, open, onClose }: { boardId: string; ope
                   <Button
                     onClick={async () => {
                       const r = await api.post<{ status: number | null; error: string | null }>(`/api/webhooks/${h.id}/test`).catch((e: Error) => ({ status: null, error: e.message }));
-                      if (r.error) toast.error(`Test fehlgeschlagen: ${r.error}`);
-                      else toast.info(`Test angekommen (Antwort ${r.status}).`);
+                      if (r.error) toast.error(trK("Test fehlgeschlagen: {0}", r.error));
+                      else toast.info(trK("Test angekommen (Antwort {0}).", r.status));
                       void queryClient.invalidateQueries({ queryKey: ['webhook-log', h.id] });
                     }}
                   >
-                    <Send size={15} /> Testen
+                    <Send size={15} /> {trK("Testen")}
                   </Button>
-                  <Button onClick={() => setLog(h)}>Zustellungen</Button>
+                  <Button onClick={() => setLog(h)}>{trK("Zustellungen")}</Button>
                   <Button
                     onClick={async () => {
                       await api.patch(`/api/webhooks/${h.id}`, { enabled: !h.enabled });
                       void refresh();
                     }}
                   >
-                    {h.enabled ? 'Pausieren' : 'Fortsetzen'}
+                    {h.enabled ? trK("Pausieren") : trK("Fortsetzen")}
                   </Button>
-                  <Button onClick={() => (setSecret(null), setEditing(h))}>Bearbeiten</Button>
+                  <Button onClick={() => (setSecret(null), setEditing(h))}>{trK("Bearbeiten")}</Button>
                   <Button
-                    aria-label="Webhook löschen"
+                    aria-label={trK("Webhook löschen")}
                     onClick={async () => {
-                      if (!window.confirm(`Webhook an ${h.url} löschen?`)) return;
+                      if (!window.confirm(trK("Webhook an {0} löschen?", h.url))) return;
                       await api.del(`/api/webhooks/${h.id}`);
                       void refresh();
                     }}
@@ -403,14 +402,14 @@ function WebhookEditor({ boardId, initial, onDone }: { boardId: string; initial:
       }}
     >
       <button type="button" onClick={() => onDone()} className="inline-flex min-h-9 items-center gap-1 self-start text-sm text-[var(--ink-soft)] hover:text-[var(--ink)]">
-        <ArrowLeft size={16} /> Zurück
+        <ArrowLeft size={16} /> {trK("Zurück")}
       </button>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Adresse (URL)
+        {trK("Adresse (URL)")}
         <input className={inputCls} type="url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://n8n.example.com/webhook/…" inputMode="url" />
       </label>
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-sm font-medium">Ereignisse (nichts gewählt = alle)</legend>
+        <legend className="mb-1 text-sm font-medium">{trK("Ereignisse (nichts gewählt = alle)")}</legend>
         {GROUPS.map(([g, l]) => (
           <label key={g} className="flex min-h-11 items-center gap-3 text-sm">
             <input
@@ -428,17 +427,17 @@ function WebhookEditor({ boardId, initial, onDone }: { boardId: string; initial:
           type="button"
           className="self-start"
           onClick={async () => {
-            if (!window.confirm('Neuen Signaturschlüssel erzeugen? Der Empfänger muss danach den neuen Schlüssel verwenden.')) return;
+            if (!window.confirm(trK("Neuen Signaturschlüssel erzeugen? Der Empfänger muss danach den neuen Schlüssel verwenden."))) return;
             const r = await api.post<{ secret: string }>(`/api/webhooks/${initial.id}/secret`);
             onDone(r.secret);
           }}
         >
-          <RefreshCw size={16} /> Neuer Schlüssel
+          <RefreshCw size={16} /> {trK("Neuer Schlüssel")}
         </Button>
       )}
       <div className="flex justify-end">
         <Button type="submit" variant="primary" disabled={busy || !url.trim()}>
-          {initial ? 'Speichern' : 'Anlegen'}
+          {initial ? trK("Speichern") : trK("Anlegen")}
         </Button>
       </div>
     </form>
@@ -450,10 +449,10 @@ function DeliveryLog({ hook, onBack }: { hook: WebhookInfo; onBack: () => void }
   return (
     <div className="flex flex-col gap-3 p-4">
       <button type="button" onClick={onBack} className="inline-flex min-h-9 items-center gap-1 self-start text-sm text-[var(--ink-soft)] hover:text-[var(--ink)]">
-        <ArrowLeft size={16} /> Zurück
+        <ArrowLeft size={16} /> {trK("Zurück")}
       </button>
       <p className="truncate font-mono text-sm">{hook.url}</p>
-      {data && !data.length && <p className="text-sm text-[var(--ink-soft)]">Noch keine Zustellungen.</p>}
+      {data && !data.length && <p className="text-sm text-[var(--ink-soft)]">{trK("Noch keine Zustellungen.")}</p>}
       <ul className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] text-sm">
         {data?.map((d) => (
           <li key={d.id} className="flex flex-col px-3 py-2">

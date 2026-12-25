@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { SymbolPicker } from '../ui/SymbolPicker';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -40,7 +41,7 @@ export function AreaFormDialog({
   }, [open, area, nav?.teams]);
   const teams = nav?.teams ?? [];
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={area ? 'Bereich bearbeiten' : 'Neuer Bereich'} side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={area ? trK("Bereich bearbeiten") : trK("Neuer Bereich")} side="center">
       <form
         className="flex flex-col gap-4 p-4"
         onSubmit={async (e) => {
@@ -71,14 +72,14 @@ export function AreaFormDialog({
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
-            placeholder="z. B. Kundenprojekte"
+            placeholder={trK("z. B. Kundenprojekte")}
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Beschreibung (optional)
+          {trK("Beschreibung (optional)")}
           <input className={field} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
-        <label className="flex min-h-11 items-center gap-3 text-sm">Farbe <input aria-label="Bereichsfarbe" type="color" value={color??'#64748b'} onChange={e=>setColor(e.target.value)} className="h-11 w-14" /><button type="button" onClick={()=>setColor(null)} className="min-h-11 px-2 underline">Zurücksetzen</button></label>
+        <label className="flex min-h-11 items-center gap-3 text-sm">{trK("Farbe")} <input aria-label={trK("Bereichsfarbe")} type="color" value={color??'#64748b'} onChange={e=>setColor(e.target.value)} className="h-11 w-14" /><button type="button" onClick={()=>setColor(null)} className="min-h-11 px-2 underline">{trK("Zurücksetzen")}</button></label>
         <SymbolPicker value={icon} onChange={setIcon} />
         {!area && teams.length > 1 && (
           <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -94,15 +95,15 @@ export function AreaFormDialog({
         )}
         {!area && (
           <p className="text-xs text-[var(--ink-soft)]">
-            Du wirst Verwalter des Bereichs. Ein Bereich ordnet Boards – er gibt niemandem Zugriff darauf. Freigaben regelst du weiter im jeweiligen Board.
+            {trK("Du wirst Verwalter des Bereichs. Ein Bereich ordnet Boards – er gibt niemandem Zugriff darauf. Freigaben regelst du weiter im jeweiligen Board.")}
           </p>
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !name.trim() || (!area && !teamId)}>
-            {area ? 'Speichern' : 'Anlegen'}
+            {area ? trK("Speichern") : trK("Anlegen")}
           </Button>
         </div>
       </form>
@@ -130,7 +131,7 @@ export function FolderFormDialog({
     if (open) setName(folder?.name ?? '');
   }, [open, folder]);
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={folder ? 'Ordner umbenennen' : 'Neuer Ordner'} side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={folder ? trK("Ordner umbenennen") : trK("Neuer Ordner")} side="center">
       <form
         className="flex flex-col gap-4 p-4"
         onSubmit={async (e) => {
@@ -154,14 +155,14 @@ export function FolderFormDialog({
       >
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Name
-          <input className={field} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="z. B. Kunde Müller" />
+          <input className={field} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder={trK("z. B. Kunde Müller")} />
         </label>
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onClose}>
-            Abbrechen
+            {trK("Abbrechen")}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
-            {folder ? 'Speichern' : 'Anlegen'}
+            {folder ? trK("Speichern") : trK("Anlegen")}
           </Button>
         </div>
       </form>
@@ -190,11 +191,10 @@ export function AreaMembersDialog({ area, open, onClose, onLeft }: { area: NavAr
   };
   const candidates = (team?.members ?? []).filter((m) => !members?.some((x) => x.id === m.id));
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={`Mitglieder von „${area.name}“`} side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Mitglieder von „{0}“", area.name)} side="center">
       <div className="flex flex-col gap-4 p-4">
         <p className="text-sm text-[var(--ink-soft)]">
-          Mitglieder sehen die Struktur dieses Bereichs und legen hier eigene Boards an. Das gibt keinen Zugriff auf Boards – den regeln die Freigaben im
-          jeweiligen Board.
+          {trK("Mitglieder sehen die Struktur dieses Bereichs und legen hier eigene Boards an. Das gibt keinen Zugriff auf Boards – den regeln die Freigaben im jeweiligen Board.")}
         </p>
         {manage && candidates.length > 0 && (
           <form
@@ -205,15 +205,15 @@ export function AreaMembersDialog({ area, open, onClose, onLeft }: { area: NavAr
               const who = candidates.find((c) => c.id === adding);
               void run(
                 () => api.put(`/api/areas/${area.id}/members/${adding}`, { role: 'member' }),
-                `${who?.name ?? 'Die Person'} sieht jetzt die Struktur des Bereichs.`,
+                trK("{0} sieht jetzt die Struktur des Bereichs.", who?.name ?? trK("Die Person")),
               );
               setAdding('');
             }}
           >
             <label className="min-w-0 flex-1 basis-full sm:basis-auto">
-              <span className="sr-only">Teammitglied hinzufügen</span>
+              <span className="sr-only">{trK("Teammitglied hinzufügen")}</span>
               <select className={field} value={adding} onChange={(e) => setAdding(e.target.value)}>
-                <option value="">Teammitglied wählen …</option>
+                <option value="">{trK("Teammitglied wählen …")}</option>
                 {candidates.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -222,24 +222,24 @@ export function AreaMembersDialog({ area, open, onClose, onLeft }: { area: NavAr
               </select>
             </label>
             <Button type="submit" variant="primary" disabled={!adding}>
-              <UserPlus size={16} aria-hidden /> Hinzufügen
+              <UserPlus size={16} aria-hidden /> {trK("Hinzufügen")}
             </Button>
           </form>
         )}
-        <ul aria-label="Mitglieder des Bereichs" className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
+        <ul aria-label={trK("Mitglieder des Bereichs")} className="flex flex-col divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
           {members?.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
               <Avatar user={m} size={30} />
               <div className="min-w-[55%] flex-1 sm:min-w-0">
                 <p className="truncate text-sm font-medium">
                   {m.name}
-                  {m.id === me?.id && ' (du)'}
+                  {m.id === me?.id && trK(" (du)")}
                 </p>
                 <p className="truncate text-xs text-[var(--ink-soft)]">{m.email}</p>
               </div>
               {manage ? (
                 <select
-                  aria-label={`Rolle von ${m.name} im Bereich`}
+                  aria-label={trK("Rolle von {0} im Bereich", m.name)}
                   className={`${field} ml-10 w-auto flex-1 sm:ml-0 sm:flex-none`}
                   value={m.role}
                   onChange={(e) => void run(() => api.put(`/api/areas/${area.id}/members/${m.id}`, { role: e.target.value as AreaRole }))}
@@ -252,18 +252,18 @@ export function AreaMembersDialog({ area, open, onClose, onLeft }: { area: NavAr
               )}
               {m.id === me?.id ? (
                 <IconButton
-                  label="Bereich verlassen"
+                  label={trK("Bereich verlassen")}
                   onClick={() => {
                     if (
                       !window.confirm(
-                        `„${area.name}“ verlassen?\n\nDu siehst die Struktur des Bereichs dann nicht mehr. Deine Boardfreigaben bleiben bestehen.`,
+                        trK("„{0}“ verlassen?\n\nDu siehst die Struktur des Bereichs dann nicht mehr. Deine Boardfreigaben bleiben bestehen.", area.name),
                       )
                     )
                       return;
                     void run(async () => {
                       await api.del(`/api/areas/${area.id}/members/${m.id}`);
                       onLeft();
-                    }, 'Du hast den Bereich verlassen. Deine Boards findest du weiter unter „Alle Boards“.');
+                    }, trK("Du hast den Bereich verlassen. Deine Boards findest du weiter unter „Alle Boards“."));
                   }}
                 >
                   <LogOut size={16} />
@@ -271,9 +271,9 @@ export function AreaMembersDialog({ area, open, onClose, onLeft }: { area: NavAr
               ) : (
                 manage && (
                   <IconButton
-                    label={`${m.name} aus dem Bereich entfernen`}
+                    label={trK("{0} aus dem Bereich entfernen", m.name)}
                     onClick={() => {
-                      if (!window.confirm(`${m.name} aus „${area.name}“ entfernen? Boardfreigaben bleiben bestehen.`)) return;
+                      if (!window.confirm(trK("{0} aus „{1}“ entfernen? Boardfreigaben bleiben bestehen.", m.name, area.name))) return;
                       void run(() => api.del(`/api/areas/${area.id}/members/${m.id}`));
                     }}
                   >

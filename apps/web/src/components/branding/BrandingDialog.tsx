@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ImagePlus, Monitor, Moon, RotateCcw, Smartphone, Sun, Trash2 } from 'lucide-react';
@@ -23,11 +24,11 @@ export type BrandTargetUi = { scope: 'instance' } | { scope: 'team'; teamId: str
 const endpoint = (t: BrandTargetUi) => (t.scope === 'instance' ? '/api/branding/instance' : t.scope === 'team' ? `/api/teams/${t.teamId}/branding` : `/api/boards/${t.boardId}/branding`);
 const keyOf = (t: BrandTargetUi) => ['branding', t.scope, t.scope === 'instance' ? '' : t.scope === 'team' ? t.teamId : t.boardId];
 const SCOPE_HINT: Record<BrandTargetUi['scope'], string> = {
-  instance: 'Gilt für Anmeldung, Übersicht und alle Teams und Boards, die diesen Wert übernehmen.',
-  team: 'Gilt für alle Boards des Teams, die diesen Wert übernehmen. Boards mit eigener Gestaltung bleiben unverändert.',
-  board: 'Gilt für alle, die dieses Board sehen – auch für Gäste. Hell/Dunkel wählt jede Person selbst.',
+  instance: trK("Gilt für Anmeldung, Übersicht und alle Teams und Boards, die diesen Wert übernehmen."),
+  team: trK("Gilt für alle Boards des Teams, die diesen Wert übernehmen. Boards mit eigener Gestaltung bleiben unverändert."),
+  board: trK("Gilt für alle, die dieses Board sehen – auch für Gäste. Hell/Dunkel wählt jede Person selbst."),
 };
-const PARENT_NAME: Record<BrandTargetUi['scope'], string> = { instance: 'KaBa-Standard', team: 'Installation', board: 'Team bzw. Installation' };
+const PARENT_NAME: Record<BrandTargetUi['scope'], string> = { instance: 'KaBa-Standard', team: 'Installation', board: trK("Team bzw. Installation") };
 
 type AssetMap = BrandingEditState['assets'];
 
@@ -90,18 +91,18 @@ export function BrandingDialog({ target, open, onClose }: { target: BrandTargetU
   const dirty = !!data && !!draft && JSON.stringify(draft) !== JSON.stringify(data.values);
 
   const close = () => {
-    if (dirty && !window.confirm('Ungespeicherte Änderungen am Erscheinungsbild verwerfen?')) return;
+    if (dirty && !window.confirm(trK("Ungespeicherte Änderungen am Erscheinungsbild verwerfen?"))) return;
     onClose();
   };
 
   const save = async (version: number) => {
     if (!draft) return;
     if (draft.background.mode === 'image' && !draft.background.image) {
-      toast.error('Bitte zuerst ein Hintergrundbild hochladen – oder eine andere Art wählen.');
+      toast.error(trK("Bitte zuerst ein Hintergrundbild hochladen – oder eine andere Art wählen."));
       return;
     }
     if (draft.logo.mode === 'custom' && !draft.logo.main) {
-      toast.error('Bitte zuerst ein Hauptlogo hochladen – oder „Standard übernehmen“ bzw. „Kein Logo“ wählen.');
+      toast.error(trK("Bitte zuerst ein Hauptlogo hochladen – oder „Standard übernehmen“ bzw. „Kein Logo“ wählen."));
       return;
     }
     setBusy(true);
@@ -113,7 +114,7 @@ export function BrandingDialog({ target, open, onClose }: { target: BrandTargetU
       setConflict(null);
       void qc.invalidateQueries({ queryKey: ['boards'] });
       if (target.scope === 'instance') void qc.invalidateQueries({ queryKey: ['config'] });
-      toast.info('Erscheinungsbild gespeichert.');
+      toast.info(trK("Erscheinungsbild gespeichert."));
       onClose();
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
@@ -125,7 +126,7 @@ export function BrandingDialog({ target, open, onClose }: { target: BrandTargetU
     }
   };
 
-  const title = target.scope === 'instance' ? 'Erscheinungsbild der Installation' : target.scope === 'team' ? `Erscheinungsbild – ${target.name}` : `Erscheinungsbild – ${target.name}`;
+  const title = target.scope === 'instance' ? trK("Erscheinungsbild der Installation") : target.scope === 'team' ? trK("Erscheinungsbild – {0}", target.name) : trK("Erscheinungsbild – {0}", target.name);
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && close()} title={title} side="wide" onEscapeKeyDown={(e) => dirty && (e.preventDefault(), close())}>
@@ -134,7 +135,7 @@ export function BrandingDialog({ target, open, onClose }: { target: BrandTargetU
           {(error as Error).message}
         </p>
       ) : !data || !draft ? (
-        <p className="p-4 text-sm text-[var(--ink-soft)]">Lade …</p>
+        <p className="p-4 text-sm text-[var(--ink-soft)]">{trK("Lade …")}</p>
       ) : (
         <div className="flex min-h-full flex-col">
           <div className="grid flex-1 grid-cols-1 gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -142,21 +143,21 @@ export function BrandingDialog({ target, open, onClose }: { target: BrandTargetU
               <p className="text-sm text-[var(--ink-soft)]">{SCOPE_HINT[target.scope]}</p>
               {!data.canEdit && (
                 <p className="rounded-lg bg-[var(--column)] p-3 text-sm" role="status">
-                  {target.scope === 'board' ? 'Nur Boardbesitzer ändern das gemeinsame Erscheinungsbild.' : 'Nur Teamadministratoren und -besitzer ändern das Erscheinungsbild.'}
+                  {target.scope === 'board' ? trK("Nur Boardbesitzer ändern das gemeinsame Erscheinungsbild.") : trK("Nur Teamadministratoren und -besitzer ändern das Erscheinungsbild.")}
                 </p>
               )}
               <fieldset disabled={!data.canEdit} className="flex min-w-0 flex-col gap-4">
                 <LogoSection target={target} draft={draft} setDraft={setDraft} assets={assets} setAssets={setAssets} parent={data.parent} />
                 <ColorSection draft={draft} setDraft={setDraft} parent={data.parent} scope={target.scope} />
-                <Section title="Kopfzeile" origin={draft.header === 'inherit' ? `${BRAND_ORIGIN_TEXT[data.parent.headerOrigin]}: ${data.parent.header === 'tinted' ? 'dezent in Markenfarbe' : 'neutral'}` : undefined}>
+                <Section title={trK("Kopfzeile")} origin={draft.header === 'inherit' ? `${BRAND_ORIGIN_TEXT[data.parent.headerOrigin]}: ${data.parent.header === 'tinted' ? trK("dezent in Markenfarbe") : 'neutral'}` : undefined}>
                   <Choice
                     name="header"
                     value={draft.header}
                     onChange={(v) => setDraft({ ...draft, header: v as BrandingValues['header'] })}
                     options={[
-                      { value: 'inherit', label: `Standard übernehmen (${PARENT_NAME[target.scope]})` },
+                      { value: 'inherit', label: trK("Standard übernehmen ({0})", PARENT_NAME[target.scope]) },
                       { value: 'neutral', label: 'Neutral' },
-                      { value: 'tinted', label: 'Dezent in Markenfarbe' },
+                      { value: 'tinted', label: trK("Dezent in Markenfarbe") },
                     ]}
                   />
                 </Section>
@@ -168,7 +169,7 @@ export function BrandingDialog({ target, open, onClose }: { target: BrandTargetU
           <div className="pb-safe sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] bg-[var(--panel)] px-3 py-2 sm:px-4">
             {conflict !== null ? (
               <div role="alert" className="flex flex-1 flex-wrap items-center gap-2 text-sm">
-                <span className="flex-1">Inzwischen hat jemand anderes das Erscheinungsbild geändert.</span>
+                <span className="flex-1">{trK("Inzwischen hat jemand anderes das Erscheinungsbild geändert.")}</span>
                 <Button
                   onClick={() => {
                     loadedVersion.current = null;
@@ -176,27 +177,27 @@ export function BrandingDialog({ target, open, onClose }: { target: BrandTargetU
                     void refetch();
                   }}
                 >
-                  Neu laden
+                  {trK("Neu laden")}
                 </Button>
                 <Button variant="primary" disabled={busy} onClick={() => void save(conflict)}>
-                  Meine Änderungen übernehmen
+                  {trK("Meine Änderungen übernehmen")}
                 </Button>
               </div>
             ) : (
               <>
                 <span className="basis-full text-xs text-[var(--ink-soft)] sm:basis-auto sm:flex-1" aria-live="polite">
-                  {dirty ? 'Ungespeicherte Änderungen – sichtbar erst nach dem Speichern.' : ''}
+                  {dirty ? trK("Ungespeicherte Änderungen – sichtbar erst nach dem Speichern.") : ''}
                 </span>
                 {data.canEdit && target.scope !== 'instance' && JSON.stringify(draft) !== JSON.stringify(EMPTY_BRANDING) && (
                   <Button variant="ghost" onClick={() => setDraft(EMPTY_BRANDING)}>
-                    <RotateCcw size={15} aria-hidden /> <span className="sm:hidden">Zurücksetzen</span>
-                    <span className="max-sm:hidden">Auf Standard zurücksetzen</span>
+                    <RotateCcw size={15} aria-hidden /> <span className="sm:hidden">{trK("Zurücksetzen")}</span>
+                    <span className="max-sm:hidden">{trK("Auf Standard zurücksetzen")}</span>
                   </Button>
                 )}
-                <Button onClick={close}>Abbrechen</Button>
+                <Button onClick={close}>{trK("Abbrechen")}</Button>
                 {data.canEdit && (
                   <Button variant="primary" disabled={!dirty || busy} onClick={() => void save(data.version)}>
-                    Änderungen speichern
+                    {trK("Änderungen speichern")}
                   </Button>
                 )}
               </>
@@ -282,7 +283,7 @@ function LogoSection({
           className={cx('flex h-16 w-32 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] p-2', dark ? 'bg-[#1f2228]' : 'bg-white')}
           aria-hidden={!a}
         >
-          {a ? <img src={a.url} alt={`${label} (Vorschau)`} className="max-h-full max-w-full object-contain" /> : <span className={cx('text-xs', dark ? 'text-slate-400' : 'text-slate-500')}>{key === 'main' ? 'Noch kein Logo' : 'Optional'}</span>}
+          {a ? <img src={a.url} alt={trK("{0} (Vorschau)", label)} className="max-h-full max-w-full object-contain" /> : <span className={cx('text-xs', dark ? 'text-slate-400' : 'text-slate-500')}>{key === 'main' ? trK("Noch kein Logo") : 'Optional'}</span>}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-sm font-medium">{label}</span>
@@ -290,7 +291,7 @@ function LogoSection({
           <div className="flex flex-wrap gap-2">
             <label className={cx('inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--line)] px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5', uploading && 'opacity-60')}>
               <ImagePlus size={15} aria-hidden />
-              {uploading === key ? 'Lädt hoch …' : a ? 'Ersetzen' : 'Hochladen'}
+              {uploading === key ? trK("Lädt hoch …") : a ? trK("Ersetzen") : trK("Hochladen")}
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -305,8 +306,8 @@ function LogoSection({
               />
             </label>
             {a && key !== 'main' && logo.mode === 'custom' && (
-              <Button size="sm" variant="ghost" onClick={() => setDraft({ ...draft, logo: { ...logo, [key]: null } })} aria-label={`${label} entfernen`}>
-                <Trash2 size={14} aria-hidden /> Entfernen
+              <Button size="sm" variant="ghost" onClick={() => setDraft({ ...draft, logo: { ...logo, [key]: null } })} aria-label={trK("{0} entfernen", label)}>
+                <Trash2 size={14} aria-hidden /> {trK("Entfernen")}
               </Button>
             )}
           </div>
@@ -317,7 +318,7 @@ function LogoSection({
   return (
     <Section
       title="Logo"
-      origin={logo.mode === 'inherit' ? `${BRAND_ORIGIN_TEXT[parent.logoOrigin]}: ${parent.logo ? 'Logo' : 'kein Logo'}` : logo.mode === 'none' ? 'Kein Logo – auch kein übergeordnetes.' : undefined}
+      origin={logo.mode === 'inherit' ? `${BRAND_ORIGIN_TEXT[parent.logoOrigin]}: ${parent.logo ? 'Logo' : trK("kein Logo")}` : logo.mode === 'none' ? trK("Kein Logo – auch kein übergeordnetes.") : undefined}
     >
       <Choice
         name="logo"
@@ -327,17 +328,17 @@ function LogoSection({
           else setDraft({ ...draft, logo: { mode: v as 'inherit' | 'none' } });
         }}
         options={[
-          { value: 'inherit', label: `Standard übernehmen (${PARENT_NAME[target.scope]})` },
-          { value: 'custom', label: target.scope === 'board' ? 'Eigenes Logo (ersetzt das übernommene)' : 'Eigenes Logo' },
-          { value: 'none', label: 'Kein Logo' },
+          { value: 'inherit', label: trK("Standard übernehmen ({0})", PARENT_NAME[target.scope]) },
+          { value: 'custom', label: target.scope === 'board' ? trK("Eigenes Logo (ersetzt das übernommene)") : trK("Eigenes Logo") },
+          { value: 'none', label: trK("Kein Logo") },
         ]}
       />
       {logo.mode === 'custom' && (
         <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-3">
-          {slot('main', 'Hauptlogo', 'PNG, JPEG oder WebP, max. 5 MB. Transparenz bleibt erhalten, nichts wird beschnitten.')}
-          {logo.main && slot('dark', 'Für den dunklen Modus', 'Optional. Fehlt sie, steht das Hauptlogo im Dunkeln auf einer hellen Fläche.', true)}
-          {logo.main && slot('mark', 'Signet', 'Optional, möglichst quadratisch – für schmale Bildschirme.')}
-          {!logo.main && <p className="text-xs text-amber-800 dark:text-amber-200">Lade ein Hauptlogo hoch, um zu speichern.</p>}
+          {slot('main', trK("Hauptlogo"), trK("PNG, JPEG oder WebP, max. 5 MB. Transparenz bleibt erhalten, nichts wird beschnitten."))}
+          {logo.main && slot('dark', trK("Für den dunklen Modus"), trK("Optional. Fehlt sie, steht das Hauptlogo im Dunkeln auf einer hellen Fläche."), true)}
+          {logo.main && slot('mark', 'Signet', trK("Optional, möglichst quadratisch – für schmale Bildschirme."))}
+          {!logo.main && <p className="text-xs text-amber-800 dark:text-amber-200">{trK("Lade ein Hauptlogo hoch, um zu speichern.")}</p>}
         </div>
       )}
     </Section>
@@ -354,19 +355,19 @@ function ColorSection({ draft, setDraft, parent, scope }: { draft: BrandingValue
   const report = a.mode === 'custom' ? accentReport(a.hex) : null;
   const set = (hex: string) => setDraft({ ...draft, accent: { mode: 'custom', hex } });
   return (
-    <Section title="Markenfarbe" origin={a.mode === 'inherit' ? `${BRAND_ORIGIN_TEXT[parent.accentOrigin]}: ${parent.accent ?? 'KaBa-Blau'}` : undefined}>
+    <Section title={trK("Markenfarbe")} origin={a.mode === 'inherit' ? `${BRAND_ORIGIN_TEXT[parent.accentOrigin]}: ${parent.accent ?? 'KaBa-Blau'}` : undefined}>
       <Choice
         name="accent"
         value={a.mode}
         onChange={(v) => (v === 'custom' ? set(parent.accent ?? '#3b5bdb') : setDraft({ ...draft, accent: { mode: 'inherit' } }))}
         options={[
-          { value: 'inherit', label: `Standard übernehmen (${PARENT_NAME[scope]})` },
-          { value: 'custom', label: 'Eigene Farbe' },
+          { value: 'inherit', label: trK("Standard übernehmen ({0})", PARENT_NAME[scope]) },
+          { value: 'custom', label: trK("Eigene Farbe") },
         ]}
       />
       {a.mode === 'custom' && (
         <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-3">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Vorschläge">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={trK("Vorschläge")}>
             {BRAND_PALETTE.map((p) => (
               <button
                 key={p.hex}
@@ -383,11 +384,11 @@ function ColorSection({ draft, setDraft, parent, scope }: { draft: BrandingValue
           </div>
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-1 text-sm font-medium">
-              Farbe wählen
+              {trK("Farbe wählen")}
               <input type="color" className="h-11 w-16 cursor-pointer rounded-lg border border-[var(--line)] bg-[var(--panel)] p-1" value={a.hex} onChange={(e) => set(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-medium">
-              HEX-Wert
+              {trK("HEX-Wert")}
               <input
                 className="min-h-11 w-32 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 font-mono text-base sm:min-h-9 sm:text-sm"
                 value={text}
@@ -402,12 +403,12 @@ function ColorSection({ draft, setDraft, parent, scope }: { draft: BrandingValue
             </label>
           </div>
           <p id="hex-hint" className={cx('text-xs', valid ? 'text-[var(--ink-soft)]' : 'text-rose-700 dark:text-rose-300')} role={valid ? undefined : 'alert'}>
-            {valid ? 'z. B. #0b7285' : 'Bitte als HEX-Wert eingeben, z. B. #0b7285.'}
+            {valid ? 'z. B. #0b7285' : trK("Bitte als HEX-Wert eingeben, z. B. #0b7285.")}
           </p>
           {report?.some((r) => r.adjusted || r.darkText) && (
             <p className="rounded-lg bg-[var(--column)] p-2.5 text-xs">
-              Für Schrift, Links und Buttons nutzt KaBa abgeleitete Töne, damit alles gut lesbar bleibt
-              {report.some((r) => r.darkText) ? ' – auf Buttons mit dunkler Schrift' : ''}. Die Originalfarbe bleibt deine Markenfarbe.
+              {trK("Für Schrift, Links und Buttons nutzt KaBa abgeleitete Töne, damit alles gut lesbar bleibt")}
+              {report.some((r) => r.darkText) ? (" " + trK("– auf Buttons mit dunkler Schrift")) : ''}{trK(". Die Originalfarbe bleibt deine Markenfarbe.")}
             </p>
           )}
         </div>
@@ -443,26 +444,26 @@ function PreviewPane({ eff, name }: { eff: ReturnType<typeof effective>; name: s
   return (
     <div className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-0 lg:self-start">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="mr-auto text-sm font-semibold">Vorschau</h3>
+        <h3 className="mr-auto text-sm font-semibold">{trK("Vorschau")}</h3>
         {toggle({
           value: device,
           set: setDevice as (v: never) => void,
           options: [
             { v: 'desktop', label: 'Desktop', icon: <Monitor size={14} aria-hidden /> },
-            { v: 'mobile', label: 'Mobil', icon: <Smartphone size={14} aria-hidden /> },
+            { v: 'mobile', label: trK("Mobil"), icon: <Smartphone size={14} aria-hidden /> },
           ],
         })}
         {toggle({
           value: mode,
           set: setMode as (v: never) => void,
           options: [
-            { v: 'light', label: 'Hell', icon: <Sun size={14} aria-hidden /> },
-            { v: 'dark', label: 'Dunkel', icon: <Moon size={14} aria-hidden /> },
+            { v: 'light', label: trK("Hell"), icon: <Sun size={14} aria-hidden /> },
+            { v: 'dark', label: trK("Dunkel"), icon: <Moon size={14} aria-hidden /> },
           ],
         })}
       </div>
       <BrandPreview logo={eff.logo} accent={eff.accent} header={eff.header} background={eff.background} mode={mode} device={device} name={name} />
-      <p className="text-xs text-[var(--ink-soft)]">Beispielinhalte – keine echte Karte wird verändert.</p>
+      <p className="text-xs text-[var(--ink-soft)]">{trK("Beispielinhalte – keine echte Karte wird verändert.")}</p>
     </div>
   );
 }
@@ -476,16 +477,16 @@ const GRADIENTS: [string, string][] = [
 ];
 const FOCUS: { x: number; y: number; label: string }[] = [
   { x: 0, y: 0, label: 'oben links' },
-  { x: 50, y: 0, label: 'oben Mitte' },
-  { x: 100, y: 0, label: 'oben rechts' },
-  { x: 0, y: 50, label: 'Mitte links' },
-  { x: 50, y: 50, label: 'Mitte' },
-  { x: 100, y: 50, label: 'Mitte rechts' },
-  { x: 0, y: 100, label: 'unten links' },
-  { x: 50, y: 100, label: 'unten Mitte' },
-  { x: 100, y: 100, label: 'unten rechts' },
+  { x: 50, y: 0, label: trK("oben Mitte") },
+  { x: 100, y: 0, label: trK("oben rechts") },
+  { x: 0, y: 50, label: trK("Mitte links") },
+  { x: 50, y: 50, label: trK("Mitte") },
+  { x: 100, y: 50, label: trK("Mitte rechts") },
+  { x: 0, y: 100, label: trK("unten links") },
+  { x: 50, y: 100, label: trK("unten Mitte") },
+  { x: 100, y: 100, label: trK("unten rechts") },
 ];
-const BG_TEXT: Record<string, string> = { neutral: 'neutral', solid: 'Farbe', gradient: 'Verlauf', image: 'Bild' };
+const BG_TEXT: Record<string, string> = { neutral: 'neutral', solid: trK("Farbe"), gradient: trK("Verlauf"), image: trK("Bild") };
 
 /** Boardhintergrund: erst die Art, dann nur die passenden Optionen (U01, V05) */
 function BackgroundSection({
@@ -534,8 +535,8 @@ function BackgroundSection({
   const img = bg.mode === 'image' ? assets[bg.image] : undefined;
   return (
     <Section
-      title="Boardhintergrund"
-      origin={bg.mode === 'inherit' ? `${BRAND_ORIGIN_TEXT[parent.backgroundOrigin]}: ${BG_TEXT[parent.background.mode] ?? 'neutral'}` : 'Hinter den Spalten in Board- und Listenansicht. Karten, Tabelle, Kalender und Zeitleiste bleiben ruhig.'}
+      title={trK("Boardhintergrund")}
+      origin={bg.mode === 'inherit' ? `${BRAND_ORIGIN_TEXT[parent.backgroundOrigin]}: ${BG_TEXT[parent.background.mode] ?? 'neutral'}` : trK("Hinter den Spalten in Board- und Listenansicht. Karten, Tabelle, Kalender und Zeitleiste bleiben ruhig.")}
     >
       <Choice
         name="background"
@@ -551,31 +552,31 @@ function BackgroundSection({
           }
         }}
         options={[
-          { value: 'inherit', label: `Standard übernehmen (${PARENT_NAME[target.scope]})` },
+          { value: 'inherit', label: trK("Standard übernehmen ({0})", PARENT_NAME[target.scope]) },
           { value: 'neutral', label: 'Neutral' },
-          { value: 'solid', label: 'Einfarbig' },
-          { value: 'gradient', label: 'Ruhiger Verlauf' },
-          { value: 'image', label: 'Eigenes Bild' },
+          { value: 'solid', label: trK("Einfarbig") },
+          { value: 'gradient', label: trK("Ruhiger Verlauf") },
+          { value: 'image', label: trK("Eigenes Bild") },
         ]}
       />
       {bg.mode === 'solid' && (
         <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-3">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Hintergrundfarben">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={trK("Hintergrundfarben")}>
             {BG_PRESETS.map((c) => (
-              <button key={c} type="button" aria-label={`Farbe ${c}`} aria-pressed={bg.color === c} onClick={() => set({ mode: 'solid', color: c })} className={cx('size-11 rounded-lg border-2 sm:size-9', bg.color === c ? 'border-[var(--ink)]' : 'border-[var(--line)]')} style={{ background: c }} />
+              <button key={c} type="button" aria-label={trK("Farbe {0}", c)} aria-pressed={bg.color === c} onClick={() => set({ mode: 'solid', color: c })} className={cx('size-11 rounded-lg border-2 sm:size-9', bg.color === c ? 'border-[var(--ink)]' : 'border-[var(--line)]')} style={{ background: c }} />
             ))}
           </div>
-          {colorInput('Eigene Farbe', bg.color, (v) => set({ mode: 'solid', color: v }))}
+          {colorInput(trK("Eigene Farbe"), bg.color, (v) => set({ mode: 'solid', color: v }))}
         </div>
       )}
       {bg.mode === 'gradient' && (
         <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-3">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Verläufe">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={trK("Verläufe")}>
             {GRADIENTS.map(([a, b]) => (
               <button
                 key={a + b}
                 type="button"
-                aria-label={`Verlauf ${a} bis ${b}`}
+                aria-label={trK("Verlauf {0} bis {1}", a, b)}
                 aria-pressed={bg.from === a && bg.to === b}
                 onClick={() => set({ mode: 'gradient', from: a, to: b })}
                 className={cx('h-11 w-16 rounded-lg border-2 sm:h-9', bg.from === a && bg.to === b ? 'border-[var(--ink)]' : 'border-[var(--line)]')}
@@ -584,8 +585,8 @@ function BackgroundSection({
             ))}
           </div>
           <div className="flex flex-wrap gap-4">
-            {colorInput('Von', bg.from, (v) => set({ ...bg, from: v }))}
-            {colorInput('Bis', bg.to, (v) => set({ ...bg, to: v }))}
+            {colorInput(trK("Von"), bg.from, (v) => set({ ...bg, from: v }))}
+            {colorInput(trK("Bis"), bg.to, (v) => set({ ...bg, to: v }))}
           </div>
         </div>
       )}
@@ -594,12 +595,12 @@ function BackgroundSection({
           <div className="flex flex-wrap items-center gap-2">
             <label className={cx('inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--line)] px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5', uploading && 'opacity-60')}>
               <ImagePlus size={15} aria-hidden />
-              {uploading ? 'Lädt hoch …' : img ? 'Bild ersetzen' : 'Bild hochladen'}
+              {uploading ? trK("Lädt hoch …") : img ? trK("Bild ersetzen") : trK("Bild hochladen")}
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 className="sr-only"
-                aria-label={img ? 'Hintergrundbild ersetzen' : 'Hintergrundbild hochladen'}
+                aria-label={img ? trK("Hintergrundbild ersetzen") : trK("Hintergrundbild hochladen")}
                 disabled={uploading}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -608,12 +609,12 @@ function BackgroundSection({
                 }}
               />
             </label>
-            <span className="text-xs text-[var(--ink-soft)]">PNG, JPEG oder WebP, max. 10 MB und 25 Megapixel.</span>
+            <span className="text-xs text-[var(--ink-soft)]">{trK("PNG, JPEG oder WebP, max. 10 MB und 25 Megapixel.")}</span>
           </div>
           {img && (
             <>
               <fieldset className="flex flex-col gap-1.5">
-                <legend className="mb-1 text-sm font-medium">Wichtigster Bildbereich</legend>
+                <legend className="mb-1 text-sm font-medium">{trK("Wichtigster Bildbereich")}</legend>
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="relative aspect-[16/10] w-48 overflow-hidden rounded-lg border border-[var(--line)]" style={{ backgroundImage: `url("${img.url}")`, backgroundSize: 'cover', backgroundPosition: `${bg.focusX}% ${bg.focusY}%` }}>
                     <div className="absolute inset-0 grid grid-cols-3 grid-rows-3">
@@ -621,7 +622,7 @@ function BackgroundSection({
                         <button
                           key={f.label}
                           type="button"
-                          aria-label={`Bildbereich ${f.label}`}
+                          aria-label={trK("Bildbereich {0}", f.label)}
                           aria-pressed={bg.focusX === f.x && bg.focusY === f.y}
                           onClick={() => set({ ...bg, focusX: f.x, focusY: f.y })}
                           className="flex items-center justify-center border border-white/30 hover:bg-white/20"
@@ -631,28 +632,28 @@ function BackgroundSection({
                       ))}
                     </div>
                   </div>
-                  <p className="max-w-56 text-xs text-[var(--ink-soft)]">Dieser Bereich bleibt sichtbar, wenn das Bild auf schmalen Bildschirmen beschnitten wird. Die Vorschau „Mobil“ zeigt den Ausschnitt.</p>
+                  <p className="max-w-56 text-xs text-[var(--ink-soft)]">{trK("Dieser Bereich bleibt sichtbar, wenn das Bild auf schmalen Bildschirmen beschnitten wird. Die Vorschau „Mobil“ zeigt den Ausschnitt.")}</p>
                 </div>
               </fieldset>
               <div>
                 <span className="mb-1 block text-sm font-medium" id="dim-label">
-                  Abschwächung
+                  {trK("Abschwächung")}
                 </span>
                 <Choice
                   name="dim"
                   value={bg.dim}
                   onChange={(v) => set({ ...bg, dim: v as 'calm' | 'balanced' | 'strong' })}
                   options={[
-                    { value: 'calm', label: 'Ruhig – Bild nur angedeutet' },
-                    { value: 'balanced', label: 'Ausgewogen' },
-                    { value: 'strong', label: 'Deutlich' },
+                    { value: 'calm', label: trK("Ruhig – Bild nur angedeutet") },
+                    { value: 'balanced', label: trK("Ausgewogen") },
+                    { value: 'strong', label: trK("Deutlich") },
                   ]}
                 />
               </div>
-              {colorInput('Farbe, falls das Bild nicht lädt oder ausgeblendet ist', bg.color, (v) => set({ ...bg, color: v }))}
+              {colorInput(trK("Farbe, falls das Bild nicht lädt oder ausgeblendet ist"), bg.color, (v) => set({ ...bg, color: v }))}
             </>
           )}
-          {!img && <p className="text-xs text-amber-800 dark:text-amber-200">Lade ein Bild hoch, um zu speichern.</p>}
+          {!img && <p className="text-xs text-amber-800 dark:text-amber-200">{trK("Lade ein Bild hoch, um zu speichern.")}</p>}
         </div>
       )}
     </Section>

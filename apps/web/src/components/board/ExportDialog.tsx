@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useMemo, useState } from 'react';
 import { Download, FileDown, Info } from 'lucide-react';
 import {
@@ -125,10 +126,10 @@ export function ExportDialog({
       });
       if (!res.ok) {
         const d = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new ApiError(res.status, d.error ?? `Fehler ${res.status}`);
+        throw new ApiError(res.status, d.error ?? trK("Fehler {0}", res.status));
       }
       const blob = await res.blob();
-      const name = decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'Karten.csv');
+      const name = decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? trK("Karten.csv"));
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -137,7 +138,7 @@ export function ExportDialog({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      toast.info(count?.n === 1 ? '1 Karte exportiert.' : `${count?.n ?? ''} Karten exportiert.`.trim());
+      toast.info(count?.n === 1 ? trK("1 Karte exportiert.") : trK("{0} Karten exportiert.", count?.n ?? '').trim());
       onClose();
     } catch (e) {
       toast.error((e as Error).message);
@@ -152,26 +153,26 @@ export function ExportDialog({
   const tableFields = fields.filter((f) => f !== 'board').length;
   const tooWide = format === 'pdf' && layout === 'table' && tableFields > tableMax;
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Karten exportieren" side="center">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={trK("Karten exportieren")} side="center">
       <div className="flex flex-col gap-4 p-4">
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-semibold">Umfang</legend>
+          <legend className="mb-1 text-sm font-semibold">{trK("Umfang")}</legend>
           {scopes.map((s) => (
             <label key={s} className="flex min-h-11 items-center gap-2.5 text-sm sm:min-h-9">
               <input type="radio" name="export-scope" className="size-5 accent-[var(--color-accent)]" checked={scope === s} onChange={() => setScope(s)} />
-              {s === 'filtered' && tplFilter ? 'Filter der Vorlage' : EXPORT_SCOPE_TEXT[s]}
+              {s === 'filtered' && tplFilter ? trK("Filter der Vorlage") : EXPORT_SCOPE_TEXT[s]}
               {s === 'selected' && selectedIds ? ` (${selectedIds.length})` : ''}
             </label>
           ))}
-          {scope === 'all' && filtered && <p className="text-xs text-[var(--ink-soft)]">Deine aktuellen Filter werden dabei nicht angewendet.</p>}
+          {scope === 'all' && filtered && <p className="text-xs text-[var(--ink-soft)]">{trK("Deine aktuellen Filter werden dabei nicht angewendet.")}</p>}
           <label className="mt-1 flex min-h-11 items-center gap-2.5 text-sm sm:min-h-9">
             <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={archived} onChange={(e) => setArchived(e.target.checked)} />
-            Archivierte Karten einschließen
+            {trK("Archivierte Karten einschließen")}
           </label>
         </fieldset>
 
         <p className="rounded-lg bg-[var(--column)] p-3 text-sm" role="status" aria-live="polite">
-          {count === null ? 'Zähle …' : tooMany ? `${count.n} Karten – zu viele für einen ${format === 'pdf' ? 'PDF-Bericht' : 'Export'} (höchstens ${max}). Bitte filtere enger.` : `${count.n} ${count.n === 1 ? 'Karte wird' : 'Karten werden'} exportiert.`}
+          {count === null ? trK("Zähle …") : tooMany ? trK("{0} Karten – zu viele für einen {1} (höchstens {2}). Bitte filtere enger.", count.n, format === 'pdf' ? trK("PDF-Bericht") : 'Export', max) : `${count.n} ${count.n === 1 ? trK("Karte wird") : trK("Karten werden")} exportiert.`}
         </p>
 
         {pdfOk && (
@@ -180,8 +181,8 @@ export function ExportDialog({
             <div className="flex flex-wrap gap-x-5">
               {(
                 [
-                  ['csv', 'Tabelle (CSV)'],
-                  ['pdf', 'Bericht (PDF)'],
+                  ['csv', trK("Tabelle (CSV)")],
+                  ['pdf', trK("Bericht (PDF)")],
                 ] as const
               ).map(([k, l]) => (
                 <label key={k} className="flex min-h-11 items-center gap-2.5 text-sm sm:min-h-9">
@@ -194,7 +195,7 @@ export function ExportDialog({
         )}
         {format === 'pdf' && (
           <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-semibold">Darstellung</legend>
+            <legend className="mb-1 text-sm font-semibold">{trK("Darstellung")}</legend>
             {(Object.keys(REPORT_LAYOUT_TEXT) as ReportLayout[]).map((k) => (
               <label key={k} className="flex min-h-11 items-center gap-2.5 text-sm sm:min-h-9">
                 <input type="radio" name="report-layout" className="size-5 accent-[var(--color-accent)]" checked={layout === k} onChange={() => setLayout(k)} />
@@ -204,24 +205,24 @@ export function ExportDialog({
             {layout === 'table' && (
               <label className="flex min-h-11 items-center gap-2.5 text-sm sm:min-h-9">
                 <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={landscape} onChange={(e) => setLandscape(e.target.checked)} />
-                Querformat (mehr Spalten)
+                {trK("Querformat (mehr Spalten)")}
               </label>
             )}
             <label className="flex min-h-11 items-center gap-2.5 text-sm sm:min-h-9">
               <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} />
-              Nach Spalten gruppieren
+              {trK("Nach Spalten gruppieren")}
             </label>
             <label className="flex min-h-11 items-center gap-2.5 text-sm sm:min-h-9">
               <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={summary} onChange={(e) => setSummary(e.target.checked)} />
-              Zusammenfassung mit Zahlen
+              {trK("Zusammenfassung mit Zahlen")}
             </label>
             <label className="flex min-h-11 items-center gap-2.5 text-sm sm:min-h-9">
               <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={kanban} onChange={(e) => setKanban(e.target.checked)} />
-              Zusätzlich Kanban-Seiten (Spalten nebeneinander)
+              {trK("Zusätzlich Kanban-Seiten (Spalten nebeneinander)")}
             </label>
             <label className="flex min-h-11 items-center gap-2.5 text-sm sm:min-h-9">
               <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={compact} onChange={(e) => setCompact(e.target.checked)} />
-              Kompakt (weniger Abstände, gleiche Schriftgröße)
+              {trK("Kompakt (weniger Abstände, gleiche Schriftgröße)")}
             </label>
             {layout === 'sheets' &&
               (Object.keys(CARD_SHEET_TEXT) as (keyof CardSheetOptions)[]).map((k) => (
@@ -234,11 +235,11 @@ export function ExportDialog({
         )}
         {(format === 'csv' || layout === 'table') && (
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-semibold">{format === 'pdf' ? 'Spalten der Tabelle' : 'Spalten in der Datei'}</legend>
+          <legend className="mb-1 text-sm font-semibold">{format === 'pdf' ? trK("Spalten der Tabelle") : trK("Spalten in der Datei")}</legend>
           {tooWide && (
             <p className="text-sm text-amber-800 dark:text-amber-300" role="alert">
-              {tableFields} Spalten sind zu viele für eine lesbare Tabelle – höchstens {tableMax}
-              {landscape ? '' : ' im Hochformat'}. Wähle weniger Spalten{landscape ? '' : ', Querformat'} oder Kartenblätter.
+              {tableFields} {trK("Spalten sind zu viele für eine lesbare Tabelle – höchstens")} {tableMax}
+              {landscape ? '' : (" " + trK("im Hochformat"))}{trK(". Wähle weniger Spalten")}{landscape ? '' : trK(", Querformat")} {trK("oder Kartenblätter.")}
             </p>
           )}
           <div className="grid grid-cols-1 gap-x-4 min-[420px]:grid-cols-2">
@@ -256,15 +257,15 @@ export function ExportDialog({
           <Info size={14} className="mt-0.5 shrink-0" aria-hidden />
           <span>
             {format === 'pdf'
-              ? 'PDF mit Seitenzahlen, Datenstand und Zeitzone; Tabellenköpfe wiederholen sich auf jeder Seite.'
-              : 'CSV für Excel und andere Tabellenprogramme (Semikolon, UTF-8).'}{' '}
-            „Erledigt“ heißt: Haken gesetzt. Die Datei ist eigenständig – ein späterer Entzug des Zugangs holt sie nicht zurück.
+              ? trK("PDF mit Seitenzahlen, Datenstand und Zeitzone; Tabellenköpfe wiederholen sich auf jeder Seite.")
+              : trK("CSV für Excel und andere Tabellenprogramme (Semikolon, UTF-8).")}{' '}
+            {trK("„Erledigt“ heißt: Haken gesetzt. Die Datei ist eigenständig – ein späterer Entzug des Zugangs holt sie nicht zurück.")}
           </span>
         </p>
         {format === 'pdf' && (
           <label className="flex min-h-11 items-center gap-2.5 text-sm sm:min-h-9">
             <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={branding} onChange={(e) => setBranding(e.target.checked)} />
-            Logo und Farbe des Boards verwenden
+            {trK("Logo und Farbe des Boards verwenden")}
           </label>
         )}
         {!meX?.isGuest && (
@@ -307,21 +308,20 @@ export function ExportDialog({
         {format === 'pdf' && <ReportStatus r={report} />}
         {!meX?.isGuest && (snapshot.board.role === 'editor' || snapshot.board.role === 'owner') && (
           <div className="flex flex-col gap-1 rounded-lg border border-[var(--line)] p-3 text-sm" data-project-export="">
-            <span className="font-semibold">Nach Werft umziehen</span>
+            <span className="font-semibold">{trK("Nach Werft umziehen")}</span>
             <span className="text-xs text-[var(--ink-soft)]">
-              Das ganze Board als Paket für Werft: Spalten, Labels, Karten mit Beschreibung, Checklisten, Kommentaren, Abhängigkeiten und Dateien. Regeln,
-              Formulare, Freigaben und Gastzugänge kommen nicht mit. Das Board bleibt hier unverändert.
+              {trK("Das ganze Board als Paket für Werft: Spalten, Labels, Karten mit Beschreibung, Checklisten, Kommentaren, Abhängigkeiten und Dateien. Regeln, Formulare, Freigaben und Gastzugänge kommen nicht mit. Das Board bleibt hier unverändert.")}
             </span>
             <a className="mt-1 inline-flex min-h-11 items-center gap-2 self-start font-medium text-[var(--color-accent)] underline sm:min-h-9" href={`/api/boards/${snapshot.board.id}/export/project.zip`} download>
-              <Download size={16} aria-hidden /> Projektpaket herunterladen (.zip)
+              <Download size={16} aria-hidden /> {trK("Projektpaket herunterladen (.zip)")}
             </a>
           </div>
         )}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>{format === 'pdf' && report.job ? 'Schließen' : 'Abbrechen'}</Button>
+          <Button onClick={onClose}>{format === 'pdf' && report.job ? trK("Schließen") : trK("Abbrechen")}</Button>
           {format === 'csv' ? (
             <Button variant="primary" disabled={busy || !fields.length || !count || count.n === 0 || tooMany} onClick={() => void download()}>
-              <Download size={16} aria-hidden /> CSV herunterladen
+              <Download size={16} aria-hidden /> {trK("CSV herunterladen")}
             </Button>
           ) : (
             <Button
@@ -343,7 +343,7 @@ export function ExportDialog({
                 })
               }
             >
-              <FileDown size={16} aria-hidden /> {report.job?.status === 'done' ? 'Neu erstellen' : 'PDF erstellen'}
+              <FileDown size={16} aria-hidden /> {report.job?.status === 'done' ? trK("Neu erstellen") : 'PDF erstellen'}
             </Button>
           )}
         </div>

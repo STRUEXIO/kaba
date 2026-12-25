@@ -1,3 +1,4 @@
+import { trK } from '../../../src/locale';
 import type { Board } from '@kaba/shared/native';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -33,7 +34,7 @@ export default function BoardList() {
       ListEmptyComponent={
         q.isLoading ? undefined : (
           <Text style={{ color: t.inkSoft, fontSize: 16, textAlign: 'center', marginTop: 40 }}>
-            Noch keine Boards. Neue Boards legst du derzeit in der Weboberfläche an.
+            {trK("Noch keine Boards. Neue Boards legst du derzeit in der Weboberfläche an.")}
           </Text>
         )
       }
@@ -51,7 +52,7 @@ export default function BoardList() {
           <Row
             t={t}
             title={item.title}
-            subtitle={[item.favorite ? '★ Favorit' : null, item.teamName].filter(Boolean).join(' · ') || null}
+            subtitle={[item.favorite ? trK("★ Favorit") : null, item.teamName].filter(Boolean).join(' · ') || null}
             last={index === boards.length - 1}
             onPress={() => router.push({ pathname: '/boards/[id]', params: { id: item.id, title: item.title } })}
             right={<View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: item.brand?.accent ?? t.line }} />}

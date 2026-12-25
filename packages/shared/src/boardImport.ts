@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 /*
  * Import ohne Trello (0.29): „Aufgaben als Text“, CSV/Excel und die KaBa-Datei.
  * Ohne zod, damit der Browser die Vorschau selbst berechnet; der Server prüft den fertigen Plan
@@ -104,12 +105,12 @@ class PlanBuilder {
   }
 
   column(title: string): string {
-    const t = title.trim().slice(0, 200) || 'Offen';
+    const t = title.trim().slice(0, 200) || trK("Offen");
     const k = t.toLowerCase();
     const hit = this.colByName.get(k);
     if (hit) return hit;
     if (this.columns.length >= IMPORT_LIMITS.columns) {
-      this.warnings.add(`Mehr als ${IMPORT_LIMITS.columns} Spalten – weitere Karten landen in der letzten Spalte.`);
+      this.warnings.add(trK("Mehr als {0} Spalten – weitere Karten landen in der letzten Spalte.", IMPORT_LIMITS.columns));
       return this.columns.at(-1)!.key;
     }
     const key = `c${this.columns.length}`;
@@ -125,7 +126,7 @@ class PlanBuilder {
     const hit = this.labelByName.get(k);
     if (hit) return hit;
     if (this.labels.length >= IMPORT_LIMITS.labels) {
-      this.warnings.add(`Mehr als ${IMPORT_LIMITS.labels} Labels – weitere werden weggelassen.`);
+      this.warnings.add(trK("Mehr als {0} Labels – weitere werden weggelassen.", IMPORT_LIMITS.labels));
       return null;
     }
     const colors = LABEL_COLORS.filter((c) => c !== 'gray');
@@ -137,15 +138,15 @@ class PlanBuilder {
 
   card(columnKey: string, c: Partial<ImportCard> & { title: string }): ImportCard | null {
     if (this.cards.length >= IMPORT_LIMITS.cards) {
-      this.warnings.add(`Höchstens ${IMPORT_LIMITS.cards.toLocaleString('de-DE')} Karten je Import – der Rest wird weggelassen.`);
+      this.warnings.add(trK("Höchstens {0} Karten je Import – der Rest wird weggelassen.", IMPORT_LIMITS.cards.toLocaleString('de-DE')));
       return null;
     }
     const checklist = (c.checklist ?? []).filter((x) => x.text.trim());
-    if (checklist.length > IMPORT_LIMITS.checklist) this.warnings.add(`Checklisten werden nach ${IMPORT_LIMITS.checklist} Punkten gekürzt.`);
+    if (checklist.length > IMPORT_LIMITS.checklist) this.warnings.add(trK("Checklisten werden nach {0} Punkten gekürzt.", IMPORT_LIMITS.checklist));
     const card: ImportCard = {
       key: `k${this.cards.length}`,
       columnKey,
-      title: c.title.trim().slice(0, 500) || 'Ohne Titel',
+      title: c.title.trim().slice(0, 500) || trK("Ohne Titel"),
       description: c.description ?? '',
       attachments: [],
       labelKeys: c.labelKeys ?? [],
@@ -165,7 +166,7 @@ class PlanBuilder {
   }
 
   plan(title: string): ImportPlan {
-    if (!this.columns.length) this.column('Offen');
+    if (!this.columns.length) this.column(trK("Offen"));
     return { title: title.slice(0, 200), description: '', columns: this.columns, labels: this.labels, members: this.members, cards: this.cards };
   }
 }
@@ -248,29 +249,29 @@ export function parseTextImport(text: string, now = new Date()): ParsedImport {
         title = title.replace(dm[0], dm[1]!);
       } else badDates++;
     }
-    current = b.card(col ?? b.column('Offen'), { title: title.replace(/\s{2,}/g, ' '), labelKeys, dueAt, allDay, completed });
+    current = b.card(col ?? b.column(trK("Offen")), { title: title.replace(/\s{2,}/g, ' '), labelKeys, dueAt, allDay, completed });
     if (current) desc.set(current, []);
   }
   for (const [card, lines] of desc) card.description = lines.join('\n');
-  if (badDates) b.warnings.add(`${badDates} Datum${badDates === 1 ? '' : 'sangaben'} nicht erkannt – sie bleiben im Titel.`);
-  return { plan: b.plan(boardTitle || 'Importiertes Board'), warnings: [...b.warnings] };
+  if (badDates) b.warnings.add(trK("{0} Datum{1} nicht erkannt – sie bleiben im Titel.", badDates, badDates === 1 ? '' : trK("sangaben")));
+  return { plan: b.plan(boardTitle || trK("Importiertes Board")), warnings: [...b.warnings] };
 }
 
 /* ---------- CSV ---------- */
 
 export type CsvField = 'title' | 'column' | 'description' | 'labels' | 'due' | 'start' | 'checklist' | 'completed' | 'progress' | 'priority' | 'assignees';
 export const CSV_FIELD_LABELS: Record<CsvField, string> = {
-  title: 'Titel',
-  column: 'Spalte',
-  description: 'Beschreibung',
+  title: trK("Titel"),
+  column: trK("Spalte"),
+  description: trK("Beschreibung"),
   labels: 'Labels',
-  due: 'Fällig',
+  due: trK("Fällig"),
   start: 'Start',
-  checklist: 'Checkliste',
-  completed: 'Erledigt',
-  progress: 'Fortschritt',
-  priority: 'Priorität',
-  assignees: 'Zuständig',
+  checklist: trK("Checkliste"),
+  completed: trK("Erledigt"),
+  progress: trK("Fortschritt"),
+  priority: trK("Priorität"),
+  assignees: trK("Zuständig"),
 };
 
 const norm = (s: string) =>
@@ -389,7 +390,7 @@ export function parseTableImport(rows: string[][], now = new Date()): ParsedImpo
   const filled = (r: string[]) => r.some((c) => c.trim());
   // Führende Leerzeilen weg; Leerzeilen in der Tabelle selbst werden unten übersprungen
   while (rows.length && !filled(rows[0]!)) rows = rows.slice(1);
-  if (!rows.some(filled)) return { plan: b.plan('Importiertes Board'), warnings: ['Keine Zeilen gefunden.'], mapping: [] };
+  if (!rows.some(filled)) return { plan: b.plan(trK("Importiertes Board")), warnings: [trK("Keine Zeilen gefunden.")], mapping: [] };
   // 0.72: Todoist/TickTick haben eigene Aufbauten (Abschnittszeilen bzw. Metadaten über der Tabelle)
   const exp = findExport(rows);
   if (exp) return exp.kind === 'todoist' ? parseTodoist(rows, exp.at, now) : parseTickTick(rows, exp.at, now);
@@ -416,7 +417,7 @@ export function parseTableImport(rows: string[][], now = new Date()): ParsedImpo
       // Keine Überschriften: erste Spalte = Titel, alle Zeilen sind Karten
       idx.set('title', 0);
       body = rows;
-      b.warnings.add('Keine Überschriften erkannt – die erste Spalte wird als Kartentitel verwendet.');
+      b.warnings.add(trK("Keine Überschriften erkannt – die erste Spalte wird als Kartentitel verwendet."));
     }
     found = { at: -1, idx };
   }
@@ -424,7 +425,7 @@ export function parseTableImport(rows: string[][], now = new Date()): ParsedImpo
   const noHeader = body === rows;
   const mapping = [...idx.entries()]
     .sort((a, b2) => a[1] - b2[1])
-    .map(([field, i]) => ({ field, header: noHeader ? `Spalte ${i + 1}` : header[i]!.trim() || `Spalte ${i + 1}` }));
+    .map(([field, i]) => ({ field, header: noHeader ? trK("Spalte {0}", i + 1) : header[i]!.trim() || trK("Spalte {0}", i + 1) }));
   const get = (r: string[], f: CsvField) => {
     const i = idx.get(f);
     return i === undefined ? '' : (r[i] ?? '').trim();
@@ -476,7 +477,7 @@ export function parseTableImport(rows: string[][], now = new Date()): ParsedImpo
   for (const p of parsed) {
     if (parentOf(p)) continue;
     const r = p.r;
-    const col = b.column(get(r, 'column') || 'Offen');
+    const col = b.column(get(r, 'column') || trK("Offen"));
     const labelKeys = (labelCols.length ? cells(r, labelCols) : get(r, 'labels').split(/[,;|]/))
       .map((l) => b.label(l))
       .filter((k): k is string => !!k);
@@ -535,11 +536,11 @@ export function parseTableImport(rows: string[][], now = new Date()): ParsedImpo
       deps += keys.length;
     }
   }
-  if (source) b.warnings.add(`${source === 'asana' ? 'Asana' : 'Jira'}-Export erkannt.${subtasks ? ` ${subtasks} Unteraufgabe${subtasks === 1 ? ' wird' : 'n werden'} zur Checkliste der übergeordneten Karte.` : ''}${deps ? ` ${deps} Abhängigkeit${deps === 1 ? '' : 'en'} werden verknüpft.` : ''}`);
-  if (badDates) b.warnings.add(`${badDates} Datum${badDates === 1 ? '' : 'sangaben'} nicht erkannt – sie werden weggelassen.`);
-  if (empty) b.warnings.add(`${empty} Zeile${empty === 1 ? '' : 'n'} ohne Titel übersprungen.`);
-  if (found.at > 0) b.warnings.add(`Die ersten ${found.at} Zeilen (z. B. Planname, Exportdatum) wurden übersprungen – die Tabelle beginnt in Zeile ${found.at + 1}.`);
-  return { plan: b.plan('Importiertes Board'), warnings: [...b.warnings], mapping, ...(source ? { source } : {}) };
+  if (source) b.warnings.add(trK("{0}-Export erkannt.{1}{2}", source === 'asana' ? 'Asana' : 'Jira', subtasks ? (" " + trK("{0} Unteraufgabe{1} zur Checkliste der übergeordneten Karte.", subtasks, subtasks === 1 ? trK(" wird") : trK("n werden"))) : '', deps ? (" " + (deps === 1 ? trK("1 Abhängigkeit wird verknüpft.") : trK("{0} Abhängigkeiten werden verknüpft.", deps))) : ''));
+  if (badDates) b.warnings.add(trK("{0} Datum{1} nicht erkannt – sie werden weggelassen.", badDates, badDates === 1 ? '' : trK("sangaben")));
+  if (empty) b.warnings.add(trK("{0} Zeile{1} ohne Titel übersprungen.", empty, empty === 1 ? '' : 'n'));
+  if (found.at > 0) b.warnings.add(trK("Die ersten {0} Zeilen (z. B. Planname, Exportdatum) wurden übersprungen – die Tabelle beginnt in Zeile {1}.", found.at, found.at + 1));
+  return { plan: b.plan(trK("Importiertes Board")), warnings: [...b.warnings], mapping, ...(source ? { source } : {}) };
 }
 
 /* ---------- 0.72: Todoist und TickTick ---------- */
@@ -612,13 +613,13 @@ function parseTodoist(rows: string[][], at: number, now: Date): ParsedImport {
       if (!due) {
         if (/every|jeden|jede|alle|täglich|wöchentlich|monatlich|daily|weekly|monthly/i.test(dateRaw)) {
           recurring++;
-          note = `Wiederholung in Todoist: „${dateRaw}“`;
+          note = trK("Wiederholung in Todoist: „{0}“", dateRaw);
         } else badDates++;
       }
     }
     const responsible = g(r, 'responsible');
     const memberKeys = responsible ? [b.member(responsible.replace(/\s*\(\d+\)$/, ''))].filter((k): k is string => !!k) : [];
-    column ??= b.column('Aufgaben');
+    column ??= b.column(trK("Aufgaben"));
     last = b.card(column, {
       title: title || content,
       description: [g(r, 'description'), note].filter(Boolean).join('\n\n'),
@@ -629,10 +630,10 @@ function parseTodoist(rows: string[][], at: number, now: Date): ParsedImport {
       allDay: due ? due.allDay : true,
     });
   }
-  b.warnings.add(`Todoist-Export erkannt.${subtasks ? ` ${subtasks} Unteraufgabe${subtasks === 1 ? ' wird' : 'n werden'} zur Checkliste.` : ''}`);
-  if (recurring) b.warnings.add(`${recurring} Wiederholung${recurring === 1 ? '' : 'en'} aus Todoist stehen als Hinweis in der Beschreibung – richte sie bei Bedarf unter „Wiederholung“ neu ein.`);
-  if (badDates) b.warnings.add(`${badDates} Datum${badDates === 1 ? '' : 'sangaben'} nicht erkannt – sie werden weggelassen.`);
-  return { plan: b.plan('Todoist-Projekt'), warnings: [...b.warnings], source: 'todoist' };
+  b.warnings.add(trK("Todoist-Export erkannt.{0}", subtasks ? (" " + trK("{0} Unteraufgabe{1} zur Checkliste.", subtasks, subtasks === 1 ? trK(" wird") : trK("n werden"))) : ''));
+  if (recurring) b.warnings.add(trK("{0} Wiederholung{1} aus Todoist stehen als Hinweis in der Beschreibung – richte sie bei Bedarf unter „Wiederholung“ neu ein.", recurring, recurring === 1 ? '' : 'en'));
+  if (badDates) b.warnings.add(trK("{0} Datum{1} nicht erkannt – sie werden weggelassen.", badDates, badDates === 1 ? '' : trK("sangaben")));
+  return { plan: b.plan(trK("Todoist-Projekt")), warnings: [...b.warnings], source: 'todoist' };
 }
 
 /** TickTick-Zeitpunkt („2026-10-29T23:00:00+0000“); ganztägig = Kalendertag in der Zeitzone des Geräts */
@@ -670,7 +671,7 @@ function parseTickTick(rows: string[][], at: number, now: Date): ParsedImport {
       continue;
     }
     // Mehrere Listen: Liste als Spalte; eine Liste mit Kanban-Spalten: diese
-    const colName = (lists.size > 1 ? g(r, 'listname') : g(r, 'columnname') || g(r, 'listname')) || 'Aufgaben';
+    const colName = (lists.size > 1 ? g(r, 'listname') : g(r, 'columnname') || g(r, 'listname')) || trK("Aufgaben");
     const content = g(r, 'content');
     const isChecklist = /^(y|yes|true|1)$/i.test(g(r, 'ischecklist'));
     const checklist: { text: string; done: boolean }[] = [];
@@ -691,7 +692,7 @@ function parseTickTick(rows: string[][], at: number, now: Date): ParsedImport {
       .filter((k): k is string => !!k);
     const card = b.card(b.column(colName), {
       title,
-      description: [descLines.join('\n').trim(), repeat ? `Wiederholung in TickTick: ${repeat}` : ''].filter(Boolean).join('\n\n'),
+      description: [descLines.join('\n').trim(), repeat ? trK("Wiederholung in TickTick: {0}", repeat) : ''].filter(Boolean).join('\n\n'),
       labelKeys: [...new Set(labelKeys)],
       priority: TICKTICK_PRIO[g(r, 'priority')] ?? 0,
       dueAt: due?.iso ?? null,
@@ -709,10 +710,10 @@ function parseTickTick(rows: string[][], at: number, now: Date): ParsedImport {
     if (parent && parent.checklist.length < IMPORT_LIMITS.checklist) {
       parent.checklist.push({ text: s2.title.slice(0, 1000), done: s2.done });
       subtasks++;
-    } else b.card(b.column('Aufgaben'), { title: s2.title, completed: s2.done });
+    } else b.card(b.column(trK("Aufgaben")), { title: s2.title, completed: s2.done });
   }
-  b.warnings.add(`TickTick-Datensicherung erkannt.${subtasks ? ` ${subtasks} Unteraufgabe${subtasks === 1 ? ' wird' : 'n werden'} zur Checkliste.` : ''}`);
-  if (badDates) b.warnings.add(`${badDates} Datum${badDates === 1 ? '' : 'sangaben'} nicht erkannt – sie werden weggelassen.`);
+  b.warnings.add(trK("TickTick-Datensicherung erkannt.{0}", subtasks ? (" " + trK("{0} Unteraufgabe{1} zur Checkliste.", subtasks, subtasks === 1 ? trK(" wird") : trK("n werden"))) : ''));
+  if (badDates) b.warnings.add(trK("{0} Datum{1} nicht erkannt – sie werden weggelassen.", badDates, badDates === 1 ? '' : trK("sangaben")));
   return { plan: b.plan(lists.size === 1 ? [...lists][0]! : 'TickTick'), warnings: [...b.warnings], source: 'ticktick' };
 }
 

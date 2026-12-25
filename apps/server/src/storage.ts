@@ -1,3 +1,4 @@
+import { trK } from './locale.js';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
@@ -14,7 +15,7 @@ import { VARIANT_WIDTHS } from './serialize.js';
 /** Lokaler Dateispeicher (Volume). S3-kompatibler Speicher folgt als Option. */
 export function storagePath(key: string): string {
   const p = path.resolve(config.dataDir, 'files', key);
-  if (!p.startsWith(path.resolve(config.dataDir, 'files') + path.sep)) throw new Error('Ungültiger Pfad');
+  if (!p.startsWith(path.resolve(config.dataDir, 'files') + path.sep)) throw new Error(trK("Ungültiger Pfad"));
   return p;
 }
 
@@ -80,7 +81,7 @@ export async function imageVariants(
     const tiny = await img.clone().resize({ width: 24 }).blur(1).webp({ quality: 40 }).toBuffer();
     return { width, height, placeholder: `data:image/webp;base64,${tiny.toString('base64')}`, variants: { webp } };
   } catch (err) {
-    console.warn('Bildverarbeitung fehlgeschlagen', err);
+    console.warn(trK("Bildverarbeitung fehlgeschlagen"), err);
     return null;
   }
 }
@@ -135,7 +136,7 @@ async function decodeHeif(buf: Buffer): Promise<Buffer | null> {
       const child = spawn(HEIF_CONVERT, ['-q', '92', input, out], { stdio: 'ignore', env: { PATH: process.env.PATH ?? '/usr/bin:/bin' } });
       const timer = setTimeout(() => {
         child.kill('SIGKILL');
-        reject(new Error('Zeitgrenze'));
+        reject(new Error(trK("Zeitgrenze")));
       }, 60_000);
       child.on('error', (e) => {
         clearTimeout(timer);
@@ -151,7 +152,7 @@ async function decodeHeif(buf: Buffer): Promise<Buffer | null> {
     const file = existsSync(out) ? out : (await readdir(work)).filter((f) => f.endsWith('.jpg')).sort().map((f) => path.join(work, f))[0];
     return file ? await readFile(file) : null;
   } catch (err) {
-    console.warn('HEIC/HEIF nicht lesbar', err instanceof Error ? err.message : err);
+    console.warn(trK("HEIC/HEIF nicht lesbar"), err instanceof Error ? err.message : err);
     return null;
   } finally {
     await rm(work, { recursive: true, force: true });

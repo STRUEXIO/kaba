@@ -1,3 +1,4 @@
+import { trK } from '../../locale';
 import { useEffect, useState, type DragEvent } from 'react';
 import { AlertCircle, FilePlus2, LoaderCircle } from 'lucide-react';
 import { cancelFileCards, dismissFileCards, retryFileCards, useFileCards } from '../../lib/fileCards';
@@ -32,7 +33,7 @@ export function useFileDrop(enabled: boolean, onFiles: (files: File[]) => void) 
       const items = Array.from(e.dataTransfer.items).filter((i) => i.kind === 'file');
       const all = items.length ? items.map((i) => ({ file: i.getAsFile(), folder: !!i.webkitGetAsEntry?.()?.isDirectory })) : Array.from(e.dataTransfer.files, (file) => ({ file, folder: false }));
       const files = all.flatMap((x) => (x.file && !x.folder ? [x.file] : []));
-      if (all.some((x) => x.folder)) toast.error('Ordner werden nicht übernommen. Öffne den Ordner und ziehe die Dateien daraus hierher.');
+      if (all.some((x) => x.folder)) toast.error(trK("Ordner werden nicht übernommen. Öffne den Ordner und ziehe die Dateien daraus hierher."));
       onFiles(files);
     },
   };
@@ -49,7 +50,7 @@ export function FileDropHint({ count }: { count: number | null }) {
       className="pointer-events-none absolute inset-0 z-20 flex items-start justify-center rounded-2xl border-2 border-dashed border-accent bg-accent/10 px-2 pt-11"
     >
       <span className="sticky top-2 flex items-center gap-1.5 rounded-lg bg-[var(--panel)] px-3 py-2 text-sm font-medium shadow-lg">
-        <FilePlus2 size={16} className="shrink-0" /> {count > 1 ? `${count} Dateien → ${count} Karten` : count === 1 ? 'Karte aus Datei anlegen' : 'Je Datei eine Karte'}
+        <FilePlus2 size={16} className="shrink-0" /> {count > 1 ? trK("{0} Dateien → {1} Karten", count, count) : count === 1 ? trK("Karte aus Datei anlegen") : trK("Je Datei eine Karte")}
       </span>
     </div>
   );
@@ -78,7 +79,7 @@ export function FileCardsStatus() {
   if (!s.running && !s.failures.length) return null;
   return (
     <section
-      aria-label="Karten aus Dateien"
+      aria-label={trK("Karten aus Dateien")}
       className="fixed bottom-36 left-4 z-50 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 text-sm shadow-xl sm:bottom-6"
     >
       {s.running && (
@@ -86,13 +87,13 @@ export function FileCardsStatus() {
           <LoaderCircle size={16} className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
           <div className="min-w-0 flex-1">
             <p role="status" className="font-medium tabular-nums">
-              Datei {Math.min(s.done + 1, s.total)} von {s.total} …
+              {trK("Datei")} {Math.min(s.done + 1, s.total)} {trK("von")} {s.total} …
             </p>
             <p className="truncate text-xs text-[var(--ink-soft)]">{s.current}</p>
           </div>
           {s.total - s.done > 1 && (
-            <Button type="button" variant="ghost" onClick={cancelFileCards} title="Die laufende Datei wird noch fertig, der Rest nicht mehr hochgeladen">
-              Rest abbrechen
+            <Button type="button" variant="ghost" onClick={cancelFileCards} title={trK("Die laufende Datei wird noch fertig, der Rest nicht mehr hochgeladen")}>
+              {trK("Rest abbrechen")}
             </Button>
           )}
         </div>
@@ -100,7 +101,7 @@ export function FileCardsStatus() {
       {s.failures.length > 0 && (
         <div role="alert" className="flex flex-col gap-1">
           <p className="flex items-center gap-1.5 font-medium text-rose-700 dark:text-rose-300">
-            <AlertCircle size={16} className="shrink-0" aria-hidden /> {s.failures.length === 1 ? 'Eine Datei wurde' : `${s.failures.length} Dateien wurden`} nicht übernommen
+            <AlertCircle size={16} className="shrink-0" aria-hidden /> {s.failures.length === 1 ? trK("Eine Datei wurde nicht übernommen") : trK("{0} Dateien wurden nicht übernommen", s.failures.length)}
           </p>
           <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto">
             {s.failures.map((f, i) => (
@@ -115,10 +116,10 @@ export function FileCardsStatus() {
       {!s.running && s.failures.length > 0 && (
         <div className="flex gap-2">
           <Button type="button" variant="primary" onClick={retryFileCards}>
-            Erneut versuchen
+            {trK("Erneut versuchen")}
           </Button>
           <Button type="button" variant="ghost" onClick={dismissFileCards}>
-            Schließen
+            {trK("Schließen")}
           </Button>
         </div>
       )}

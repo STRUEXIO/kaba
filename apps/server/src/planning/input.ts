@@ -1,3 +1,4 @@
+import { trK } from '../locale.js';
 import { z } from 'zod';
 import { planDayValid, planZoneValid } from '@kaba/shared';
 export const planOp = z
@@ -5,8 +6,8 @@ export const planOp = z
   .min(8)
   .max(64)
   .regex(/^[a-zA-Z0-9_-]+$/);
-export const planDay = z.string().refine(planDayValid, 'Ungültiges Datum.');
-export const planZone = z.string().refine(planZoneValid, 'Ungültige Zeitzone.');
+export const planDay = z.string().refine(planDayValid, trK("Ungültiges Datum."));
+export const planZone = z.string().refine(planZoneValid, trK("Ungültige Zeitzone."));
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const windows = z
   .array(
@@ -15,7 +16,7 @@ const windows = z
       .strict()
       .refine(
         (w) => w.start !== w.end,
-        'Beginn und Ende müssen verschieden sein.',
+        trK("Beginn und Ende müssen verschieden sein."),
       ),
   )
   .max(8);
@@ -57,17 +58,17 @@ export const blockInput = z
   .strict()
   .refine(
     (b) => (b.kind === 'task') === (b.taskId !== null),
-    'Aufgabenbezug und Blockart passen nicht zusammen.',
+    trK("Aufgabenbezug und Blockart passen nicht zusammen."),
   )
   .refine(
     (b) => b.taskId !== null || b.title.length > 0,
-    'Bitte einen Titel angeben.',
+    trK("Bitte einen Titel angeben."),
   )
   .refine(
     (b) =>
       Date.parse(b.end) - Date.parse(b.start) >= 60000 &&
       Date.parse(b.end) - Date.parse(b.start) <= 86400000,
-    'Dauer muss zwischen einer Minute und 24 Stunden liegen.',
+    trK("Dauer muss zwischen einer Minute und 24 Stunden liegen."),
   );
 export const deleteInput = z
   .object({ opId: planOp, expectedVersion: z.number().int().min(1) })
